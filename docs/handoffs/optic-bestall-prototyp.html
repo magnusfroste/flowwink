@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beställ – Optic Tunnels (prototyp)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:hsl(220 25% 8%);--panel:hsl(220 25% 12%);--line:hsl(220 15% 24%);--line2:hsl(220 12% 42%);--fg:hsl(214 20% 95%);--mut:hsl(212 14% 70%);
+--teal:hsl(190 75% 31%);--teal-h:hsl(190 75% 36%);--cyan:hsl(191 62% 62%);--plum:hsl(307 45% 66%);--warn:hsl(38 85% 68%);
+--paper:hsl(210 25% 97%);--ink:hsl(220 30% 14%);--ink2:hsl(218 14% 40%);--rule:hsl(214 16% 84%);--gap-ink:hsl(307 55% 33%);
+--serif:Lora,Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0;line-height:1.18}p{margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.proto{background:hsl(38 60% 16%);color:hsl(40 85% 88%);font-size:14px;padding:9px 24px;text-align:center}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:32px;padding:18px 0}header svg{display:block;height:36px;width:auto}
+nav{display:flex;gap:28px;margin-left:auto;font-size:14px;color:var(--mut)}nav b{color:var(--fg);font-weight:500;box-shadow:0 8px 0 -6px var(--cyan)}
+.intro{padding:56px 0 44px;max-width:720px}.intro h1{font-size:clamp(34px,5vw,52px);font-weight:700}.intro p{margin-top:16px;color:var(--mut);font-size:18px;max-width:58ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:56px;align-items:start;padding-bottom:96px}
+section.step{border-top:1px solid var(--line);padding:32px 0 44px}section.step[hidden]{display:none}
+.step h2{font-size:26px;font-weight:600}.step>p{color:var(--mut);margin-top:8px;max-width:62ch}.body{margin-top:24px}
+h3{font-size:19px;font-weight:600}.sub+.sub{margin-top:36px}.sub>h3{margin-bottom:4px}.lab{display:block;font-weight:500;font-size:15px;margin:22px 0 10px}
+/* products */
+.prod{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 16px;padding:20px 0;border-bottom:1px solid var(--line);cursor:pointer}.prod:first-child{padding-top:4px}.prod:last-child{border:0}
+.prod input{width:20px;height:20px;margin:3px 0 0;accent-color:hsl(190 75% 40%)}.prod strong{font:600 19px/1.3 var(--serif)}.prod p{grid-column:2/-1;color:var(--mut);max-width:60ch}
+.prod em{font-style:normal;font-size:14px;color:var(--cyan);white-space:nowrap;align-self:center}.prod em.talk{color:var(--plum)}
+/* choices */
+.opts{display:grid;gap:10px}.opts.row{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.opt{position:relative;display:block;border:1px solid var(--line);border-radius:8px;padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--line2)}.opt input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.opt:has(input:checked){border-color:var(--cyan);background:hsl(191 45% 15%)}.opt:has(input:focus-visible){outline:2px solid var(--cyan);outline-offset:2px}
+.opt b{font-weight:600;display:block}.opt span{color:var(--mut);font-size:14.5px}.opt:has(input:checked) span{color:hsl(200 20% 80%)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:9px 0;cursor:pointer}.chk input{width:19px;height:19px;margin-top:2px;flex:none;accent-color:hsl(190 75% 40%)}.chk span span{color:var(--mut)}
+/* fields */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}.fields .w{grid-column:1/-1}.f label{display:block;font-size:14.5px;font-weight:500;margin-bottom:6px}
+.f input,.addr input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:12px 14px;min-height:48px}.f input::placeholder,.addr input::placeholder{color:hsl(212 10% 58%)}
+.f small{display:block;color:var(--mut);font-size:13.5px;margin-top:6px}.err{color:hsl(6 90% 76%)!important}.f.bad input,.addr.bad input{border-color:hsl(6 80% 64%)}
+.addr{display:flex;gap:10px}.btn{border:0;border-radius:8px;background:var(--teal);color:#fff;font-weight:600;padding:12px 22px;min-height:48px;white-space:nowrap}.btn:hover{background:var(--teal-h)}
+.btn.line{background:none;border:1px solid var(--line2);color:var(--fg)}.btn.line:hover{border-color:var(--fg)}
+.try{margin-top:12px;font-size:14.5px;color:var(--mut)}.try button{background:none;border:0;padding:6px 2px;margin:0 8px 0 0;color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.res{margin-top:20px;border-radius:8px;background:var(--panel);padding:18px 20px}.res b{display:block;font:600 18px/1.3 var(--serif);margin-bottom:4px}.res p{color:var(--mut);max-width:60ch}.res .btn{margin-top:14px}
+/* path drawing */
+.path{margin-top:22px;background:var(--panel);border-radius:8px;padding:8px 12px 14px}.path svg{width:100%;height:auto;display:block}.path p{color:var(--mut);font-size:14.5px;padding:0 8px}
+.range{display:flex;align-items:center;gap:18px}.range input{flex:1;accent-color:hsl(190 75% 42%);height:32px}.range output{font-weight:600;min-width:124px;text-align:right;font-variant-numeric:tabular-nums}
+/* the order, as paper */
+.paper{position:sticky;top:24px;background:var(--paper);color:var(--ink);border-radius:4px;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.sheet{overflow:auto;padding:30px 30px 8px;font-size:14px;line-height:1.5}.sheet h2{font-size:23px;font-weight:700}.sheet .no{color:var(--ink2);margin-top:4px}
+.sheet h3{font-size:15.5px;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.sheet dl{display:grid;grid-template-columns:118px minmax(0,1fr);gap:5px 12px;margin:0}.sheet dt{color:var(--ink2)}.sheet dd{margin:0;overflow-wrap:anywhere}
+.gap{color:var(--gap-ink);border-bottom:1px dotted currentColor}.svc{margin-bottom:12px}.svc b{display:block}.svc span{color:var(--ink2)}
+.sum{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.sum td{padding:4px 0;vertical-align:top}.sum td+td{text-align:right;white-space:nowrap;padding-left:12px}.sum tr.mut td{color:var(--ink2)}
+.sheet ol{margin:0;padding-left:20px}.sheet li{margin:3px 0}
+.total{border-top:1px solid var(--rule);padding:16px 30px 20px}.total div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.total strong{font:700 24px/1.2 var(--serif);font-variant-numeric:tabular-nums}.total small{color:var(--ink2);font-size:13.5px}
+.flash{animation:fl 1.1s ease-out}@keyframes fl{from{background:hsl(191 60% 84%)}to{background:transparent}}
+.sign{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}.sign p{color:var(--mut);font-size:14.5px;flex:1 1 260px}
+.next{list-style:none;counter-reset:n;margin:28px 0 0;padding:0}.next li{counter-increment:n;display:grid;grid-template-columns:36px 1fr;padding:16px 0;border-top:1px solid var(--line)}.next li:before{content:counter(n);font:600 20px/1.3 var(--serif);color:var(--cyan)}.next b{display:block}.next span{grid-column:2;color:var(--mut)}
+.bar{display:none}
+@media(max-width:1000px){nav{display:none}.cols{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:120px}.paper{position:fixed;inset:auto 0 0 0;top:auto;max-height:88vh;border-radius:14px 14px 0 0;z-index:5}.paper:not(.open) .sheet,.paper:not(.open) .total{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:var(--ink);padding:14px 22px;min-height:60px;text-align:left}.bar b{font-variant-numeric:tabular-nums}.bar u{text-underline-offset:3px}.sheet{padding:8px 22px}.total{padding:14px 22px 18px}.intro{padding:36px 0 32px}}
+@media(max-width:560px){.wrap{padding:0 18px}.fields{grid-template-columns:1fr}.addr{flex-direction:column}.prod{grid-template-columns:24px minmax(0,1fr)}.prod em{grid-column:2;grid-row:3}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="proto">Prototyp. Alla priser är påhittade exempel, adressökningen är simulerad och inget skickas.</div>
+<div class="wrap">
+<header><a href="https://www.optictunnels.com/" aria-label="Optic Tunnels"><svg xmlns="http://www.w3.org/2000/svg" width="240" height="52" viewBox="0 0 240 52" fill="none"><g clip-path="url(#clip0_1_10)"><path d="M81.615 32.7797C79.5285 34.8638 76.9893 35.9046 73.9974 35.9046C71.0055 35.9046 68.4711 34.8638 66.394 32.7797C64.3169 30.6957 63.2795 28.1432 63.2795 25.1224C63.2795 22.1015 64.3169 19.5491 66.394 17.465C68.4711 15.3809 71.0055 14.3401 73.9974 14.3401C76.9893 14.3401 79.5285 15.3833 81.615 17.465C83.7015 19.5491 84.746 22.1015 84.746 25.1224C84.746 28.1432 83.7015 30.698 81.615 32.7797ZM69.2444 29.9931C70.5246 31.2658 72.1089 31.9045 73.9974 31.9045C75.8859 31.9045 77.4726 31.2681 78.7504 29.9931C80.0306 28.7204 80.6696 27.0953 80.6696 25.12C80.6696 23.1447 80.0306 21.5149 78.7504 20.2304C77.4702 18.9459 75.8859 18.3048 73.9974 18.3048C72.1089 18.3048 70.5222 18.9459 69.2444 20.2304C67.9642 21.5149 67.3252 23.1447 67.3252 25.12C67.3252 27.0953 67.9642 28.7204 69.2444 29.9931Z" fill="white"></path><path d="M96.025 20.2611C98.0125 20.2611 99.71 21.0157 101.118 22.5273C102.525 24.0389 103.228 25.8888 103.228 28.0817C103.228 30.2746 102.523 32.1245 101.118 33.6361C99.71 35.1477 98.0125 35.9023 96.025 35.9023C94.0375 35.9023 92.3636 35.1808 91.2413 33.7401V41.4141H87.4313V20.6751H91.2413V22.4232C92.3636 20.9826 93.9573 20.2611 96.025 20.2611ZM92.3942 31.0907C93.1628 31.8713 94.1365 32.2617 95.3177 32.2617C96.4989 32.2617 97.4773 31.8713 98.2553 31.0907C99.0334 30.3101 99.4224 29.3094 99.4224 28.0841C99.4224 26.8587 99.0334 25.8581 98.2553 25.0774C97.4773 24.2968 96.4989 23.9065 95.3177 23.9065C94.1365 23.9065 93.1628 24.2968 92.3942 25.0774C91.6256 25.8581 91.2437 26.8611 91.2437 28.0841C91.2437 29.3071 91.628 30.3101 92.3942 31.0907Z" fill="white"></path><path d="M114.037 24.3488H110.701V30.5111C110.701 31.0245 110.829 31.4006 111.086 31.6372C111.34 31.8737 111.715 32.0085 112.208 32.0369C112.701 32.0653 113.309 32.063 114.037 32.0227V35.4883C111.418 35.784 109.574 35.538 108.502 34.7479C107.429 33.9578 106.891 32.5455 106.891 30.5111V24.3488H104.322V20.6751H106.891V17.6826L110.701 16.5259V20.6727H114.037V24.3465V24.3488Z" fill="white"></path><path d="M118.614 18.8986C117.984 18.8986 117.437 18.6667 116.975 18.2031C116.513 17.7394 116.282 17.1906 116.282 16.559C116.282 15.9274 116.513 15.3739 116.975 14.9008C117.437 14.4276 117.984 14.1887 118.614 14.1887C119.243 14.1887 119.818 14.4253 120.283 14.9008C120.745 15.3739 120.976 15.9274 120.976 16.559C120.976 17.1906 120.745 17.7394 120.283 18.2031C119.821 18.6667 119.264 18.8986 118.614 18.8986ZM116.725 35.4907V20.6775H120.535V35.4907H116.725Z" fill="white"></path><path d="M131.046 35.9046C128.82 35.9046 126.967 35.1547 125.479 33.6526C123.991 32.1528 123.249 30.2958 123.249 28.0817C123.249 25.8675 123.991 24.0129 125.479 22.5108C126.964 21.011 128.82 20.2587 131.046 20.2587C132.481 20.2587 133.792 20.6041 134.973 21.2948C136.155 21.9856 137.051 22.9153 137.661 24.0791L134.384 26.0047C134.089 25.392 133.641 24.9094 133.04 24.5522C132.439 24.1974 131.765 24.02 131.017 24.02C129.876 24.02 128.931 24.4008 128.183 25.1602C127.436 25.9195 127.061 26.8942 127.061 28.0793C127.061 29.2645 127.436 30.2083 128.183 30.9677C128.931 31.727 129.876 32.1079 131.017 32.1079C131.786 32.1079 132.47 31.9352 133.068 31.5898C133.67 31.2444 134.118 30.7642 134.412 30.1539L137.72 32.0511C137.069 33.2173 136.155 34.1494 134.973 34.8496C133.792 35.5498 132.484 35.9023 131.046 35.9023V35.9046Z" fill="white"></path><path d="M153.693 14.7517V18.662H148.113V35.4907H144.039V18.662H138.489V14.7517H153.696H153.693Z" fill="white"></path><path d="M163.171 20.6751H166.981V35.4883H163.171V33.8301C162.244 35.2139 160.78 35.9047 158.772 35.9047C157.157 35.9047 155.822 35.3629 154.771 34.2748C153.717 33.189 153.191 31.6868 153.191 29.7707V20.6751H157.001V29.2953C157.001 30.2841 157.267 31.0387 157.798 31.5615C158.331 32.0843 159.038 32.3468 159.925 32.3468C160.908 32.3468 161.695 32.0417 162.287 31.429C162.879 30.8163 163.173 29.8985 163.173 28.6731V20.6751H163.171Z" fill="white"></path><path d="M178.673 20.2611C180.288 20.2611 181.62 20.8052 182.674 21.891C183.727 22.9768 184.253 24.4789 184.253 26.395V35.4907H180.443V26.8705C180.443 25.8841 180.177 25.1271 179.646 24.6043C179.116 24.0815 178.406 23.8189 177.52 23.8189C176.534 23.8189 175.749 24.1265 175.157 24.7368C174.568 25.3495 174.271 26.2673 174.271 27.4927V35.4907H170.461V20.6774H174.271V22.3357C175.195 20.9542 176.662 20.2611 178.67 20.2611H178.673Z" fill="white"></path><path d="M195.711 20.2611C197.324 20.2611 198.658 20.8052 199.712 21.891C200.764 22.9768 201.292 24.4789 201.292 26.395V35.4907H197.482V26.8705C197.482 25.8841 197.216 25.1271 196.685 24.6043C196.152 24.0815 195.445 23.8189 194.559 23.8189C193.573 23.8189 192.788 24.1265 192.196 24.7368C191.604 25.3495 191.31 26.2673 191.31 27.4927V35.4907H187.5V20.6774H191.31V22.3357C192.234 20.9542 193.7 20.2611 195.709 20.2611H195.711Z" fill="white"></path><path d="M207.757 29.6524C208.268 31.5094 209.657 32.4367 211.92 32.4367C213.377 32.4367 214.478 31.9423 215.228 30.9559L218.298 32.7348C216.841 34.8496 214.695 35.9046 211.861 35.9046C209.421 35.9046 207.462 35.1642 205.986 33.6834C204.51 32.2025 203.772 30.3361 203.772 28.0841C203.772 25.832 204.501 23.9916 205.958 22.4989C207.415 21.0086 209.284 20.2611 211.569 20.2611C213.733 20.2611 215.52 21.011 216.928 22.5131C218.335 24.0153 219.04 25.8722 219.04 28.0841C219.04 28.5785 218.991 29.1012 218.892 29.6548H207.759L207.757 29.6524ZM207.698 26.6907H215.228C215.011 25.683 214.563 24.9331 213.884 24.4387C213.205 23.9443 212.432 23.6983 211.567 23.6983C210.543 23.6983 209.697 23.9609 209.027 24.4837C208.358 25.0064 207.915 25.7421 207.698 26.6907Z" fill="white"></path><path d="M221.695 35.4907V13.8622H225.505V35.4907H221.695Z" fill="white"></path><path d="M232.382 24.8835C232.382 25.2785 232.644 25.6002 233.165 25.8463C233.686 26.0923 234.32 26.3099 235.07 26.4992C235.818 26.686 236.565 26.925 237.315 27.2112C238.062 27.4974 238.696 27.9776 239.22 28.6471C239.741 29.3189 240.002 30.1587 240.002 31.1664C240.002 32.6875 239.437 33.8584 238.305 34.6769C237.173 35.4954 235.761 35.907 234.068 35.907C231.036 35.907 228.971 34.7313 227.867 32.3823L231.175 30.5159C231.607 31.8004 232.573 32.4415 234.068 32.4415C235.426 32.4415 236.105 32.018 236.105 31.1688C236.105 30.7737 235.843 30.452 235.322 30.206C234.801 29.96 234.165 29.7376 233.417 29.5389C232.67 29.3426 231.92 29.0942 231.173 28.7985C230.426 28.5028 229.789 28.0344 229.268 27.391C228.747 26.7499 228.485 25.9432 228.485 24.9757C228.485 23.5138 229.02 22.3641 230.095 21.5244C231.168 20.6846 232.503 20.2659 234.096 20.2659C235.296 20.2659 236.39 20.5379 237.374 21.0796C238.357 21.6237 239.135 22.3973 239.705 23.405L236.456 25.1815C235.985 24.1738 235.197 23.6699 234.094 23.6699C233.601 23.6699 233.193 23.7787 232.868 23.9964C232.543 24.214 232.38 24.5097 232.38 24.8858L232.382 24.8835Z" fill="white"></path><path d="M26.9386 0.0190103C12.1844 -0.553458 0 11.3217 0 26.0001H4.46776C4.46776 14.1344 14.087 4.48284 25.913 4.48284C37.739 4.48284 47.3582 14.1344 47.3582 26.0001C47.3582 28.8009 46.8207 31.4811 45.8446 33.9366C46.0922 32.503 46.1889 31.0198 46.1181 29.5011C45.6207 18.9389 36.994 10.4583 26.4576 10.1791C15.0536 9.87635 5.68195 19.095 5.68195 30.4686H9.03218C9.03218 21.1294 16.605 13.5335 25.9106 13.5335C35.2163 13.5335 42.7891 21.1317 42.7891 30.4686C42.7891 32.0205 42.5746 33.5226 42.1832 34.9538C42.2091 34.5847 42.2256 34.211 42.2256 33.8372C42.2256 24.8102 34.9075 17.4675 25.9106 17.4675C16.9138 17.4675 9.59566 24.8102 9.59566 33.8372H11.8307C11.8307 25.8298 18.5052 19.3576 26.5637 19.7219C33.6909 20.0459 39.5143 25.7801 39.9646 32.9241C40.1367 35.654 39.5285 38.2301 38.3473 40.4561C38.8117 38.954 39.0145 37.3383 38.899 35.6634C38.4581 29.2551 33.3396 24.065 26.9574 23.5612C19.3068 22.958 12.8893 29.0327 12.8893 36.5836H14.0068C14.0068 29.688 19.8633 24.136 26.8466 24.6777C32.6394 25.1248 37.3099 29.7968 37.772 35.6067C37.7814 35.7391 37.7909 35.8716 37.798 36.0017C38.0667 41.6507 33.8394 46.4599 28.2565 47.2429C27.4903 47.3517 26.7052 47.4061 25.9083 47.4061V52.0001C40.5375 52.0001 52.373 39.7748 51.8024 24.9734C51.2861 11.4778 40.3867 0.541802 26.9386 0.0190103Z" fill="url(#paint0_linear_1_10)"></path></g><defs><linearGradient id="paint0_linear_1_10" x1="17.9866" y1="-9.0979" x2="33.2689" y2="55.2108" gradientUnits="userSpaceOnUse"><stop stop-color="#8E0063"></stop><stop offset="0.09" stop-color="#890767"></stop><stop offset="0.22" stop-color="#7E1B73"></stop><stop offset="0.37" stop-color="#6C3C87"></stop><stop offset="0.55" stop-color="#526AA3"></stop><stop offset="0.74" stop-color="#32A4C7"></stop><stop offset="0.95" stop-color="#0AEBF2"></stop><stop offset="1" stop-color="#00FFFF"></stop></linearGradient><clipPath id="clip0_1_10"><rect width="240" height="52" fill="white"></rect></clipPath></defs></svg></a><nav aria-hidden="true"><span>Tjänster</span><span>Tanken bakom</span><b>Beställ</b><span>Kontakt</span></nav></header>
+<div class="intro"><h1>Beställ er anslutning direkt</h1><p>Se vad som går att leverera till er adress, välj och underteckna. Ordern fylls i medan ni väljer. Det är den ni skriver under.</p></div>
+<div class="cols"><main id="main">
+<form id="form" novalidate>
+<section class="step" id="s1"><h2>1. Vad behöver ni?</h2><p>Välj en eller flera. Allt samlas i samma order.</p><div class="body">
+<label class="prod"><input type="checkbox" name="p" value="net" checked><strong>Internet</strong><em>Beställ direkt</em><p>Fiber reserverad för er ända fram till våra core-routrar. Ni bestämmer vilka delar av internet anslutningen når.</p></label>
+<label class="prod"><input type="checkbox" name="p" value="colo"><strong>Colocation</strong><em>Beställ direkt</em><p>Plats, kraft och kyla för er utrustning i våra anläggningar, direkt på fibernätet.</p></label>
+<label class="prod"><input type="checkbox" name="p" value="ai"><strong>Privat AI</strong><em class="talk">Börjar med ett samtal</em><p>AI på hårdvara som bara ni använder. Modell och kapacitet väljer vi tillsammans innan ni beställer.</p></label>
+</div></section>
+
+<section class="step" id="s2"><h2>2. Vart ska internet levereras?</h2><p>Svaret avgör om ni kan beställa direkt.</p><div class="body">
+<div class="addr" id="addr"><input id="address" aria-label="Leveransadress" placeholder="Gatuadress och ort" autocomplete="street-address"><button type="button" class="btn" id="check">Kontrollera adress</button></div>
+<div class="try">Prova: <button type="button" data-a="Exempelgatan 1, Storstad">i nätet</button><button type="button" data-a="Provvägen 8, Mellanstad">delad access</button><button type="button" data-a="Testallén 20, Landsby">utanför nätet</button></div>
+<div id="result" role="status"></div></div></section>
+
+<section class="step" id="s3"><h2>3. Anpassa</h2><div class="body">
+<div class="sub" id="cfg-net"><h3>Internet</h3>
+<span class="lab" id="l1">Vad ska anslutningen nå?</span><div class="opts" role="radiogroup" aria-labelledby="l1">
+<label class="opt"><input type="radio" name="variant" value="open" checked><b>Open Internet</b><span>Hela det publika internet.</span></label>
+<label class="opt"><input type="radio" name="variant" value="trusted"><b>Trusted Core Internet</b><span>De adressintervall som finns på listan vi sammanställer och underhåller.</span></label>
+<label class="opt"><input type="radio" name="variant" value="custom"><b>Custom Internet</b><span>De adresser, länder eller leverantörer som ni själva anger.</span></label></div>
+<div class="path"><svg viewBox="0 0 640 170" role="img" aria-labelledby="pt"><title id="pt">Vägen från er adress till internet</title><g id="draw"></g></svg><p id="pathtext"></p></div>
+<span class="lab" id="l2">Bandbredd, lika i båda riktningarna</span><div class="opts row" role="radiogroup" aria-labelledby="l2">
+<label class="opt"><input type="radio" name="bw" value="1" checked><b>1 Gbit/s</b></label><label class="opt"><input type="radio" name="bw" value="10"><b>10 Gbit/s</b></label><label class="opt"><input type="radio" name="bw" value="100"><b>100 Gbit/s</b></label></div>
+<span class="lab">Tillägg</span><label class="chk"><input type="checkbox" name="red"><span>Redundant access <span>– en andra väg in till er adress</span></span></label><label class="chk"><input type="checkbox" name="ip"><span>Fler IPv4-adresser <span>– utöver dem som ingår</span></span></label></div>
+<div class="sub" id="cfg-colo"><h3>Colocation</h3>
+<span class="lab" id="l3">Vad ska stå där?</span><div class="opts" role="radiogroup" aria-labelledby="l3"><label class="opt"><input type="radio" name="ctype" value="server" checked><b>Server Colocation</b><span>Servrar, lagring och backup.</span></label><label class="opt"><input type="radio" name="ctype" value="network"><b>Network Colocation</b><span>Nät- och transmissionsutrustning.</span></label></div>
+<label class="lab" for="units">Utrymme i rack</label><div class="range"><input type="range" id="units" min="2" max="42" step="2" value="10"><output id="unitsout"></output></div>
+<span class="lab" id="l4">Högsta effekt</span><div class="opts row" role="radiogroup" aria-labelledby="l4"><label class="opt"><input type="radio" name="kw" value="1" checked><b>1 kW</b></label><label class="opt"><input type="radio" name="kw" value="2"><b>2 kW</b></label><label class="opt"><input type="radio" name="kw" value="4"><b>4 kW</b></label></div></div>
+<div class="sub" id="cfg-ai"><h3>Privat AI</h3><p style="color:var(--mut);max-width:60ch">Den här delen undertecknar ni inte nu. Berätta kort vad den ska användas till, så återkommer vi med ett förslag på modell, hårdvara och pris.</p>
+<span class="lab">Vad vill ni använda den till?</span><label class="chk"><input type="checkbox" name="use" value="Frågor mot egna dokument"><span>Frågor mot egna dokument</span></label><label class="chk"><input type="checkbox" name="use" value="Sammanfattning och textarbete"><span>Sammanfattning och textarbete</span></label><label class="chk"><input type="checkbox" name="use" value="Kod- och analysstöd"><span>Kod- och analysstöd</span></label><label class="chk"><input type="checkbox" name="use" value="Vet inte än"><span>Vet inte än</span></label></div>
+<div class="sub" id="cfg-term"><h3>Avtalstid</h3><div class="opts row" role="radiogroup" aria-label="Avtalstid" style="margin-top:14px"><label class="opt"><input type="radio" name="term" value="12"><b>12 månader</b></label><label class="opt"><input type="radio" name="term" value="36" checked><b>36 månader</b></label><label class="opt"><input type="radio" name="term" value="60"><b>60 månader</b></label></div></div>
+</div></section>
+
+<section class="step" id="s4"><h2>4. Vem beställer?</h2><div class="body fields">
+<div class="f"><label for="org">Organisationsnummer</label><input id="org" inputmode="numeric" placeholder="556000-0000" autocomplete="off"><small>Företagets namn hämtas från numret.</small></div>
+<div class="f"><label for="company">Företag</label><input id="company" autocomplete="organization"></div>
+<div class="f"><label for="person">Namn på den som undertecknar</label><input id="person" autocomplete="name"></div>
+<div class="f"><label for="mail">E-post</label><input id="mail" type="email" autocomplete="email"></div>
+<div class="f w"><label for="inv">E-post för fakturor</label><input id="inv" type="email"><small>Lämna tomt om det är samma adress.</small></div></div></section>
+
+<section class="step" id="s5"><h2 id="s5h">5. Granska och underteckna</h2><p id="s5p"></p><div class="body">
+<label class="chk" id="authrow"><input type="checkbox" id="auth"><span>Jag får teckna avtal för företaget och har läst ordern och villkoren.</span></label>
+<div id="missing" role="alert"></div><div class="sign"><button class="btn" id="go">Underteckna ordern</button><p id="gonote"></p></div></div></section>
+</form></main>
+
+<aside class="paper" id="paper" aria-label="Er order"><button type="button" class="bar" id="bar" aria-expanded="false"><span>Er order<br><b id="barsum"></b></span><u id="barlbl">Visa</u></button><div class="sheet" id="sheet" tabindex="0"></div><div class="total" id="total"></div></aside>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],val=n=>$(`[name=${n}]:checked`)?.value;
+const kr=n=>n.toLocaleString('sv-SE')+' kr',esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let access=null,signed=false,last={};
+// Påhittade exempelpriser
+const PRICE={bw:{1:5000,10:10000,100:30000},variant:{open:0,trusted:1000,custom:2000},setup:15000,red:4000,ip:500,unit:400,kw:1500,csetup:5000,term:{12:1.15,36:1,60:.9}};
+const VAR={open:'Open Internet',trusted:'Trusted Core Internet',custom:'Custom Internet'};
+const has=p=>$$('[name=p]:checked').some(x=>x.value===p);
+function lines(){const t=PRICE.term[val('term')],r=n=>Math.round(n*t/100)*100,o=[];
+ if(has('net')&&access!=='none'){o.push({id:'net',n:'Internet',m:r(PRICE.bw[val('bw')]+PRICE.variant[val('variant')]),s:PRICE.setup});
+  if($('[name=red]').checked)o.push({id:'red',n:'Redundant access',m:r(PRICE.red),s:PRICE.setup});if($('[name=ip]').checked)o.push({id:'ip',n:'Fler IPv4-adresser',m:r(PRICE.ip),s:0});}
+ if(has('colo'))o.push({id:'colo',n:'Colocation',m:r(PRICE.unit*$('#units').value+PRICE.kw*val('kw')),s:PRICE.csetup});return o;}
+const gap=(v,t)=>v?esc(v):`<span class="gap">${t}</span>`;
+function draw(){const v=val('variant'),shared=access==='shared',c='hsl(191 62% 62%)',m='hsl(212 14% 70%)';
+ const T=(x,y,t,a='middle',f=m)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${f}" font-size="14" font-family="Inter,sans-serif">${t}</text>`;
+ const ends=[26,58,90,122],on=v==='open'?[0,1,2,3]:v==='trusted'?[0,1]:[2];
+ const names=v==='custom'?['Övriga nät','Övriga nät','Det ni anger','Övriga nät']:v==='trusted'?['På vår lista','På vår lista','Övriga nät','Övriga nät']:['Molntjänster','Leverantörer','Kunder','Övriga nät'];
+ let s=`<line x1="62" y1="74" x2="${shared?200:330}" y2="74" stroke="${c}" stroke-width="4"/>`;
+ if(shared)s+=`<line x1="200" y1="74" x2="330" y2="74" stroke="${c}" stroke-width="4" stroke-dasharray="4 7"/>`+T(265,56,'delad sträcka');
+ else s+=T(196,56,'er fiber',undefined,'hsl(214 20% 95%)');
+ ends.forEach((y,i)=>{const k=on.includes(i);s+=`<path d="M346 74 C410 74 420 ${y} 486 ${y}" fill="none" stroke="${k?c:'hsl(220 12% 38%)'}" stroke-width="${k?2.5:1.5}" ${k?'':'stroke-dasharray="2 6"'}/><circle cx="492" cy="${y}" r="5" fill="${k?c:'none'}" stroke="${k?c:'hsl(220 12% 48%)'}" stroke-width="1.5"/>`+T(508,y+5,names[i],'start',k?'hsl(214 20% 95%)':m)});
+ s+=`<rect x="38" y="60" width="28" height="28" rx="4" fill="hsl(220 25% 12%)" stroke="${c}" stroke-width="2.5"/><circle cx="338" cy="74" r="13" fill="hsl(220 25% 12%)" stroke="${c}" stroke-width="2.5"/>`+T(52,116,'Er adress')+T(338,116,'Vår core-router');$('#draw').innerHTML=s;
+ $('#pathtext').textContent=(shared?'En del av vägen går i ett nät som delas med andra. ':'Trafiken möter andras först vid core-routern. ')+(v==='open'?'Därifrån når ni hela internet.':v==='trusted'?'Där släpps bara det som finns på vår lista igenom, i båda riktningarna.':'Där släpps bara det ni har angett igenom, i båda riktningarna.');}
+function order(){const L=lines(),M=L.reduce((a,l)=>a+l.m,0),S=L.reduce((a,l)=>a+l.s,0),docs=['Allmänna villkor'];
+ let svc='';if(has('net')&&access!=='none'){svc+=`<div class="svc" data-k="net"><b>Internet, ${VAR[val('variant')]}</b><span>${val('bw')} Gbit/s, ${access==='shared'?'delad access':access?'dedikerad fiber':'accessform bestäms av adressen'}</span><br>${gap(access?$('#address').value:'','Leveransadress')}</div>`;docs.push('Produktspecifikation Internet Services');}
+ if(has('colo')){svc+=`<div class="svc" data-k="colo"><b>Colocation, ${val('ctype')==='server'?'Server':'Network'}</b><span>${$('#units').value} rackenheter, upp till ${val('kw')} kW</span></div>`;docs.push('Produktspecifikation Colocation');}docs.push('Service- och supportguide');
+ const far=has('net')&&access==='none',q=has('ai')||far?`<h3>Utanför ordern</h3>${far?'<div class="svc"><b>Internet</b><span>Vi undersöker adressen och återkommer.</span></div>':''}${has('ai')?'<div class="svc"><b>Privat AI</b><span>Vi återkommer med ett förslag.</span></div>':''}<p class="no">Ni förbinder er inte till något här.</p>`:'';
+ $('#sheet').innerHTML=`<h2>Order</h2><p class="no">Ordernummer tilldelas när ni undertecknar</p><h3>Parter</h3><dl><dt>Leverantör</dt><dd>Optic Tunnels</dd><dt>Kund</dt><dd>${gap($('#company').value,'Företag')}</dd><dt>Org.nr</dt><dd>${gap($('#org').value,'Organisationsnummer')}</dd><dt>Undertecknas av</dt><dd>${gap($('#person').value,'Namn')}</dd></dl>
+ <h3>Tjänster</h3>${svc||'<p class="no">Ingen tjänst att beställa ännu.</p>'}${L.length?`<dl><dt>Avtalstid</dt><dd>${val('term')} månader från leverans</dd></dl>
+ <h3>Avgifter</h3><table class="sum">${L.map(l=>`<tr><td>${l.n}</td><td>${kr(l.m)}/mån</td></tr>`).join('')}<tr class="mut"><td>Installation, en gång</td><td>${kr(S)}</td></tr>${has('colo')?'<tr class="mut"><td>El</td><td>efter förbrukning</td></tr>':''}</table>
+ <h3>Avtalet består av</h3><ol><li>Denna order</li>${docs.map(d=>`<li>${d}</li>`).join('')}</ol>`:''}${q}`;
+ $('#total').innerHTML=L.length?`<div><span>Per månad</span><strong>${kr(M)}</strong></div><small>Exempelpris, exklusive moms</small>`:'<small>Ordern är tom.</small>';$('#barsum').textContent=L.length?kr(M)+'/mån':'Tom';
+ const sig={net:val('variant')+val('bw')+access+$('#address').value,colo:val('ctype')+val('kw')+$('#units').value};for(const k in sig)if(last[k]!==undefined&&last[k]!==sig[k]){$(`#sheet [data-k=${k}]`)?.classList.add('flash')}last=sig;}
+function sync(){const net=has('net'),colo=has('colo'),ai=has('ai'),buy=lines().length>0;
+ $('#s2').hidden=!net;$('#cfg-net').hidden=!net||access==='none';$('#cfg-colo').hidden=!colo;$('#cfg-ai').hidden=!ai;$('#cfg-term').hidden=!buy;$('#s3').hidden=!(buy||ai);
+ let n=1;$$('.step').forEach(s=>{if(!s.hidden){const h=s.querySelector('h2');h.textContent=h.textContent.replace(/^\d+\. /,`${n++}. `)}});
+ const num=$('#s5h').textContent.match(/^\d+/)[0];$('#s5h').textContent=num+(buy?'. Granska och underteckna':'. Skicka förfrågan');$('#s5p').textContent=buy?'Läs igenom ordern. Det som är understruket återstår att fylla i.':'Ni förbinder er inte till något.';
+ $('#authrow').hidden=!buy;$('#authrow').style.display=buy?'':'none';$('#go').textContent=buy?'Underteckna ordern':'Skicka förfrågan';$('#gonote').textContent=buy?'Ordern blir bindande när Optic Tunnels också har undertecknat den.':'Vi hör av oss per e-post.';
+ $('#unitsout').textContent=$('#units').value+' rackenheter';draw();order();}
+function check(){const a=$('#address').value.trim(),r=$('#result');$('#addr').classList.toggle('bad',!a);if(!a){access=null;r.innerHTML='<p class="err" style="margin-top:10px">Skriv en adress först.</p>';sync();return}
+ access=/landsby/i.test(a)?'none':/mellanstad/i.test(a)?'shared':'fiber';
+ r.innerHTML=`<div class="res">${access==='fiber'?'<b>Ni kan beställa direkt</b><p>Vi kan leverera över fiber som är reserverad för er hela vägen till våra core-routrar.</p>':access==='shared'?'<b>Ni kan beställa med delad access</b><p>Den sista biten går i ett nät som delas med andra. Allt annat är detsamma, och vi ansvarar för hela vägen. Tjänsten kan flyttas till egen fiber senare, men aldrig tvärtom utan ert skriftliga ja.</p>':'<b>Vi når inte adressen ännu</b><p>Internet går inte att beställa hit direkt. Lämna era uppgifter längre ner, så undersöker vi vad som krävs. Colocation kan ni beställa ändå.</p>'}</div>`;sync();}
+$('#check').onclick=check;$('#address').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};$('#address').oninput=()=>{if(access){access=null;$('#result').innerHTML='';sync()}};
+$$('[data-a]').forEach(b=>b.onclick=()=>{$('#address').value=b.dataset.a;check()});
+$('#org').onchange=()=>{const d=$('#org').value.replace(/\D/g,'');if(d.length===10){$('#org').value=d.slice(0,6)+'-'+d.slice(6);if(!$('#company').value)$('#company').value='Exempelbolaget AB'}order()};
+$('#form').addEventListener('input',e=>{e.target.closest('.f')?.classList.remove('bad');sync()});
+$('#bar').onclick=()=>{const o=$('#paper').classList.toggle('open');$('#bar').setAttribute('aria-expanded',o);$('#barlbl').textContent=o?'Dölj':'Visa'};
+$('#form').onsubmit=e=>{e.preventDefault();const buy=lines().length>0,miss=[];if(!$$('[name=p]:checked').length)miss.push(['välj minst en tjänst','[name=p]']);if(has('net')&&!access)miss.push(['kontrollera leveransadressen','#address']);
+ [['org','organisationsnummer'],['company','företag'],['person','namn'],['mail','e-post']].forEach(([i,t])=>{const bad=!$('#'+i).value.trim()||(i==='mail'&&!/.+@.+\..+/.test($('#mail').value));$('#'+i).closest('.f').classList.toggle('bad',bad);if(bad)miss.push(['fyll i '+t,'#'+i])});if(buy&&!$('#auth').checked)miss.push(['bekräfta att ni får teckna avtal','#auth']);
+ if(miss.length){$('#missing').innerHTML=`<p class="err" style="margin-top:12px">Återstår: ${miss.map(m=>m[0]).join(', ')}.</p>`;$(miss[0][1]).focus();return}
+ const ai=has('ai');$('#main').innerHTML=buy?`<section class="step"><h2 tabindex="-1" id="done">Ni har undertecknat ordern</h2><p>En kopia är på väg till ${esc(window.__m)}. Så här går det vidare:</p><ol class="next"><li><b>Vi granskar och undertecknar</b><span>Först då är ordern bindande för båda.</span></li><li><b>Ni får ett leveransdatum</b><span>Vi bekräftar vad som behövs på plats, till exempel utrymme och kraft för vår utrustning.</span></li><li><b>Tjänsten levereras</b><span>Avtalstiden och månadsavgiften börjar löpa den dagen.</span></li>${ai?'<li><b>Privat AI</b><span>Vi hör av oss separat med ett förslag.</span></li>':''}</ol></section>`:`<section class="step"><h2 tabindex="-1" id="done">Tack, vi har fått er förfrågan</h2><p>Vi svarar till ${esc(window.__m)}.</p></section>`;
+ if(buy)$('.sheet .no').textContent='Undertecknad av er. Väntar på Optic Tunnels.';$('#done').focus();scrollTo(0,0)};
+$('#mail').addEventListener('input',()=>window.__m=$('#mail').value);
+sync();
+</script>
+</body></html>
