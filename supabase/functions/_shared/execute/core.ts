@@ -63,6 +63,7 @@ import { screeningQuestionsOf } from '../recruitment/application-intake.ts';
 import { planFormDelivery } from '../forms/delivery-plan.ts';
 import { invoiceAmountsFromOrder, orderIsPaid } from '../invoice-from-order.ts';
 import { leanBoardPosts, leanInstances, LEAN_BOARD_NOTE } from '../feedback/lean-board.ts';
+import { shapeLintReports } from '../skills/lint-shape.ts';
 import { executeCronHealthReport } from '../handlers/cron-health-report.ts';
 import { isModuleEnabled, loadEnabledModules } from '../modules.ts';
 import {
@@ -20032,7 +20033,12 @@ async function executeLintSkill(
       errors === 0
         ? `✓ ${reports.length} skill(s) clean of blocking issues (${warnings} warning(s)).`
         : `✗ ${errors} blocking issue(s) across ${reports.length} skill(s) — fix before release.`,
-    reports: filtered,
+    // One skill, include_passing or full: every report. Otherwise the errors
+    // whole and the rest counted by rule (shapeLintReports, 2026-11-29).
+    ...shapeLintReports(filtered, {
+      full: Boolean(targetName) || includePassing || args.full === true,
+      summaryOnly: args.summary_only === true,
+    }),
   };
 }
 
