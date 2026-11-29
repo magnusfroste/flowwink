@@ -6819,6 +6819,14 @@
                     "default": false,
                     "description": "If true, include skills with zero findings. Default false."
                   },
+                  "full": {
+                    "type": "boolean",
+                    "description": "Every finding of every skill. Default over all skills: the blocking errors whole, warnings and notes counted by rule."
+                  },
+                  "summary_only": {
+                    "type": "boolean",
+                    "description": "Only the counts by rule."
+                  },
                   "auto_filled_columns": {
                     "type": "object",
                     "description": "Per-skill NOT NULL exemptions: {\"skill_name\":[\"col_a\"]}",
