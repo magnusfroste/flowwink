@@ -26,5 +26,7 @@ describe('a lint over all skills', () => {
     expect(core).toMatch(/full: Boolean\(targetName\) \|\| includePassing \|\| args\.full === true,\n\s+summaryOnly: args\.summary_only === true,/);
     const dev = readFileSync('src/lib/modules/developer-module.ts', 'utf8');
     expect(dev).toMatch(/"summary_only":\{"type":"boolean"/);
+    // "all" means every skill (nordbrygg asked for skill "all" and was told it did not exist).
+    expect(core).toMatch(/const targetName = \/\^\(all\|\\\*\|every\|any\)\$\/i\.test\(rawTarget\) \? '' : rawTarget;/);
   });
 });
