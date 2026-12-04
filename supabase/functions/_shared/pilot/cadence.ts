@@ -179,3 +179,21 @@ export async function cadenceRefusal(
     return null;
   }
 }
+
+/**
+ * A recurring objective is never finished (2026-12-04). An objective with a
+ * cadence — at most N deliveries per day or week, counted by a skill — is a
+ * rhythm: "one post a week" has a next week. On www the heartbeat of 12-02
+ * published the week's post and then completed BOTH weekly blog objectives;
+ * with no active objective left, every later heartbeat took the idle
+ * short-circuit and the blog stopped. `constraints.standing` already said this
+ * for a newsletter flow; a cadence says it too. A person still pauses or
+ * finishes one from its own surface.
+ */
+export function isRecurringObjective(constraints: unknown): boolean {
+  const c = (constraints ?? null) as { standing?: unknown; cadence?: { per?: unknown; counts?: unknown; max?: unknown } | null } | null;
+  if (!c) return false;
+  if (c.standing === true) return true;
+  const cad = c.cadence;
+  return !!cad && (cad.per === 'day' || cad.per === 'week') && typeof cad.counts === 'string' && Number(cad.max) > 0;
+}

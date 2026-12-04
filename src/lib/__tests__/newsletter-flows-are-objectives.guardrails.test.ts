@@ -89,10 +89,13 @@ describe('newsletter flows are FlowPilot objectives', () => {
   it('a standing objective cannot be completed', () => {
     const h = read('supabase/functions/_shared/pilot/handlers.ts');
     const fn = h.slice(h.indexOf('export async function handleObjectiveComplete('));
-    const guard = fn.indexOf('standing === true');
+    // The standing rule lives in isRecurringObjective (cadence.ts), which also
+    // covers a cadence (2026-12-04).
+    const guard = fn.indexOf('isRecurringObjective(own?.constraints)');
     expect(guard).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(fn.indexOf("status: 'completed'"));
     expect(fn.slice(guard, guard + 300)).toMatch(/code: 'STANDING_OBJECTIVE'/);
+    expect(read('supabase/functions/_shared/pilot/cadence.ts')).toMatch(/if \(c\.standing === true\) return true;/);
   });
 });
 
