@@ -19957,7 +19957,10 @@ async function executeLintSkill(
   supabase: SupabaseClient,
   args: Record<string, unknown>,
 ): Promise<unknown> {
-  const targetName = typeof args.skill_name === 'string' ? args.skill_name.trim() : '';
+  // "all" / "*" is how an agent asks for every skill (nordbrygg, 2026-12-03:
+  // skill_name "all", twice, answered "not found"). It is the same as none.
+  const rawTarget = typeof args.skill_name === 'string' ? args.skill_name.trim() : '';
+  const targetName = /^(all|\*|every|any)$/i.test(rawTarget) ? '' : rawTarget;
   const includePassing = args.include_passing === true;
 
   // 1. Load skill(s).
