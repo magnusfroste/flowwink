@@ -12,7 +12,7 @@ import { lessonText } from './lesson-text.ts';
 import { isOpenAiReasoningModel } from '../ai-providers.ts';
 import { calculateNextRun, isSupportedCron, readCronExpression, readCronTimeZone } from '../cron/next-run.ts';
 import { loadHomeCached } from '../locale/load-home.ts';
-import { cadenceRefusal } from './cadence.ts';
+import { cadenceRefusal, isRecurringObjective } from './cadence.ts';
 import { hideSkills, NOT_A_SKILL_FAULT, selfHealCandidates } from '../skills/skill-visibility.ts';
 import { isReadCall } from '../skills/read-surface.ts';
 import { agentSkillScope, judgeAgentSkillHandler } from '../skills/agent-made-skills.ts';
@@ -302,13 +302,16 @@ export async function handleObjectiveComplete(supabase: any, args: { objective_i
     .from('agent_objectives').select('constraints').eq('id', args.objective_id).single();
   // Unread is not standing: the evidence gate below still decides.
   if (ownErr) console.warn(`[objective_complete] constraints read failed for ${args.objective_id}: ${ownErr.message}`);
-  if ((own?.constraints as { standing?: unknown } | null)?.standing === true) {
+  // A cadence is a rhythm too (isRecurringObjective): "one post a week" has a
+  // next week. www, 2026-12-02: both weekly blog objectives completed after the
+  // week's post, and the blog stopped.
+  if (isRecurringObjective(own?.constraints)) {
     return {
       status: 'refused',
       code: 'STANDING_OBJECTIVE',
       retryable: false,
       objective_id: args.objective_id,
-      hint: 'This is a standing objective — it is worked every cycle and never completed. Record this cycle with objective_update_progress instead.',
+      hint: 'This objective recurs (it is standing, or it has a cadence — so many per day or week): it is worked every period and never completed. This period\'s delivery is recorded by the cadence itself; note it with objective_update_progress.',
     };
   }
 
