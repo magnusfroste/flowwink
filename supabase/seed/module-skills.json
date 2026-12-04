@@ -6812,7 +6812,7 @@
                 "properties": {
                   "skill_name": {
                     "type": "string",
-                    "description": "Optional: lint only this skill. Omit to lint all enabled skills."
+                    "description": "Optional: lint only this skill. Omit (or \"all\") to lint all enabled skills."
                   },
                   "include_passing": {
                     "type": "boolean",
