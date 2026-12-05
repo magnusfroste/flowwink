@@ -6821,7 +6821,7 @@
                   },
                   "full": {
                     "type": "boolean",
-                    "description": "Every finding of every skill. Default over all skills: the blocking errors whole, warnings and notes counted by rule."
+                    "description": "Every report whole, up to 25 skills; over more, the answer stays counted by rule (lint one skill_name for its whole report). Default: the blocking errors of up to 25 skills, every finding counted by rule."
                   },
                   "summary_only": {
                     "type": "boolean",
