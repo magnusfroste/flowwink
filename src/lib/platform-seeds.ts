@@ -734,7 +734,8 @@ exhaustively: nothing is ranked away and nothing is capped before it is
 counted.
 
 ## Parameters (exact names)
-- p_text: the phrase, literal, case-insensitive (required)
+- p_text: the phrase, literal, case-insensitive (required; \`query\` or
+  \`phrase\` is read as p_text)
 - p_sources: subset of page | blog_post | kb_article | wiki_page | translation
 - p_limit: most entries to list, default 50
 
