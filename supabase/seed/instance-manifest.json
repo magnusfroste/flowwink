@@ -3193,15 +3193,15 @@
       ]
     },
     "skills": {
-      "seed_hash": "sha256:f774b1d7e3d42a5f1258962864ad804f93ec96df5e0afcb681e58b952ad08a93",
+      "seed_hash": "sha256:74dbab8cd3c579da930761a2103abe558643cd7461ffcf81de1be01722837829",
       "skill_count": 690,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:9a165ca002286e0a0dc000ecdbea0188dfb03ec38845b8e286039b9a230b881a",
+      "shared_hash": "sha256:059126d6dafa45ee1c83e6cfb4165a0e2b1a8994807fcf4e122ffa2e15497944",
       "functions": {
-        "agent-execute": "sha256:094c9194e0a0dfdf27a2e1dad9341433d8e37adf3d113d73cbf5ac0cc1f388a8",
+        "agent-execute": "sha256:e933abbf396bdafb34f5a3772af5a957f4007d15517613ef3536f7f365d281ca",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
