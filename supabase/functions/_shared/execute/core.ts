@@ -14,6 +14,7 @@ import type { ExecuteAuth, ExecuteOutcome, ExecuteRequest } from './types.ts';
 import { blocksShapeError, normalizeBlockData, normalizeBlocks, validateBlockData } from '../normalize-blocks.ts';
 import { planImport, readImageHeader, isGlb } from '../media/import-plan.ts';
 import { normalizeSkillArgs } from '../skill-aliases.ts';
+import { applyRpcParamAliases } from './rpc-param-aliases.ts';
 import { buildUnknownParameterBounce } from '../skills/parameter-contract.ts';
 import { isTransportKey } from '../skills/parameter-contract.ts';
 import { callWakesModule, moduleWakeAuditRow, moduleWakeNote } from '../modules/module-wake.ts';
@@ -1538,17 +1539,9 @@ export async function executeSkillRequest(input: ExecuteRequest, auth: ExecuteAu
           for (const [k, v] of Object.entries(cleanedArgs)) {
             rpcArgs[k.startsWith('p_') ? k : `p_${k}`] = v;
           }
-          // Backward-compatible aliases for mcp_global_search (query/limit → search_query/result_limit).
-          if (fnName === 'mcp_global_search') {
-            if (rpcArgs.p_search_query === undefined && rpcArgs.p_query !== undefined) {
-              rpcArgs.p_search_query = rpcArgs.p_query;
-            }
-            if (rpcArgs.p_result_limit === undefined && rpcArgs.p_limit !== undefined) {
-              rpcArgs.p_result_limit = rpcArgs.p_limit;
-            }
-            delete rpcArgs.p_query;
-            delete rpcArgs.p_limit;
-          }
+          // The names agents reach for (find_in_content's query/phrase → p_text,
+          // mcp_global_search's query/limit), one table: rpc-param-aliases.ts.
+          rpcArgs = applyRpcParamAliases(fnName, rpcArgs);
         }
 
         const { data: rpcData, error: rpcErr } = await supabase.rpc(fnName, rpcArgs);

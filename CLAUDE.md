@@ -326,7 +326,9 @@ phrase, case-insensitive, across `page | blog_post | kb_article | wiki_page |
 translation`, counted in the database before the limit cuts, each match with
 `occurrences`, `fields`, `snippets` and `edit_with`. It is the literal twin of
 `search_knowledge` (ranked, by meaning): a rename needs every occurrence, a
-question needs the best few. `json_strings(jsonb)` is the walk it reads rich
+question needs the best few. `query` and `phrase` are read as `p_text` (an `rpc:` skill's
+aliases are one table, `_shared/execute/rpc-param-aliases.ts`).
+`json_strings(jsonb)` is the walk it reads rich
 text with — a Tiptap sentence with a bold word in it is one string. A new
 content table joins the function's `leaves` and the seed's enum in the same PR
 (a guard compares them). `search_wiki` says `match: all_terms | some_terms`;
