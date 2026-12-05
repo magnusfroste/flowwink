@@ -20040,6 +20040,7 @@ async function executeLintSkill(
     // whole and the rest counted by rule (shapeLintReports, 2026-11-29).
     ...shapeLintReports(filtered, {
       full: Boolean(targetName) || includePassing || args.full === true,
+      single: Boolean(targetName),
       summaryOnly: args.summary_only === true,
     }),
   };
