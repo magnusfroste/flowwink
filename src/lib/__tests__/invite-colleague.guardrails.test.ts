@@ -94,7 +94,8 @@ describe('the backend gates and reconciles correctly', () => {
   it('removes the trigger-seeded customer role on a fresh invite', () => {
     // Otherwise the colleague holds customer AND their function, and the
     // panel would show "Customer" (oldest row) — the bug we just fixed.
-    const block = fn.slice(fn.indexOf('Reconcile roles'), fn.indexOf('audit_logs'));
+    const reconcileAt = fn.indexOf('Reconcile roles');
+    const block = fn.slice(reconcileAt, fn.indexOf('audit_logs', reconcileAt));
     expect(block).toMatch(/delete\(\)[\s\S]*eq\("role", "customer"\)/);
   });
 

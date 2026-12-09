@@ -8,6 +8,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ## [Unreleased]
 
+### Added
+- An admin can change a user's sign-in address. Users → the @ button on a row: the sign-in address and the profile's address move together, the new one counts as confirmed and nothing is mailed (the admin vouches for it — the case is a colleague created before their mailbox exists), and the old address is kept in the audit log. An address another account holds is refused in words; for a customer the admin is told that the portal finds their records by address. Before, only the Supabase dashboard could do it, and it left the profile on the old address. It is `invite-colleague` `action: change_email` — a person's action only, never the platform's skill path.
+
 ### Fixed
 - A knowledge-base write says what it means for the site chat. On optic a colleague's agent unpublished 35 public articles, and every answer was `{ article_id, status: 'unpublished' }` — nothing said the visitor chat had just lost them. `manage_kb_article` create, update, publish and unpublish now answer `site_chat`: whether the article reaches the chat, why not (the Chat module off, the chat not reading the knowledge base, a draft, internal, opted out) and how many articles the chat reads now. The skill's description no longer says "and the site chat" on an instance where there is none.
 - A skill lint stays a summary even when asked for everything. Nordbrygg's heartbeat runs `lint_skill` with `full: true` over all 688 skills twice a day — 146 reported, 188 blocking errors, 80 800 characters — and stops at its token budget. Over more than 25 skills the answer now lists the first 25 skills with blocking errors (`blocking_total` says how many there are) and counts every finding by rule; one `skill_name` is still answered whole.
