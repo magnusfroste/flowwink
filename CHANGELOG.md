@@ -8,6 +8,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ## [Unreleased]
 
+### Added
+- An admin can change a user's sign-in address. Users → the @ button on a row: the sign-in address and the profile's address move together, the new one counts as confirmed and nothing is mailed (the admin vouches for it — the case is a colleague created before their mailbox exists), and the old address is kept in the audit log. An address another account holds is refused in words; for a customer the admin is told that the portal finds their records by address. Before, only the Supabase dashboard could do it, and it left the profile on the old address. It is `invite-colleague` `action: change_email` — a person's action only, never the platform's skill path.
+
 ### Fixed
 - A skill lint stays a summary even when asked for everything. Nordbrygg's heartbeat runs `lint_skill` with `full: true` over all 688 skills twice a day — 146 reported, 188 blocking errors, 80 800 characters — and stops at its token budget. Over more than 25 skills the answer now lists the first 25 skills with blocking errors (`blocking_total` says how many there are) and counts every finding by rule; one `skill_name` is still answered whole.
 - A phrase search reads the name an agent sends for the phrase. `find_in_content` declares `p_text`; on optic Peter's Hermes sent `phrase` and `query` (the name every other search reads) and was refused `MISSING_REQUIRED_PARAMETER` three times on 12-02 and 12-03. `query`, `phrase`, `search` and `q` are now read as `p_text`, never over a `p_text` the caller also sent. The `rpc:` aliases are one table (`_shared/execute/rpc-param-aliases.ts`), which `mcp_global_search`'s `query`/`limit` moved into.

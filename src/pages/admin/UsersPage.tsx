@@ -5,6 +5,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog';
 import { InviteColleagueDialog } from '@/components/admin/InviteColleagueDialog';
+import { ChangeEmailDialog } from '@/components/admin/ChangeEmailDialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -439,6 +440,7 @@ export default function UsersPage() {
                           {formatDateTime(user.created_at, { hour: undefined, minute: undefined })}
                         </TableCell>
                         <TableCell className="text-right">
+                          <ChangeEmailDialog userId={user.id} currentEmail={user.email} />
                           <Button
                             variant="ghost"
                             size="icon"

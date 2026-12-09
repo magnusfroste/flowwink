@@ -16,6 +16,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { getServiceClient, getUserClient } from "../_shared/supabase-clients.ts";
 import { loadEmailShell } from "../_shared/email-shell.ts";
+import { CUSTOMER_PORTAL_NOTE, emailChangeFailure, judgeEmailChange } from "../_shared/users/email-change.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -81,7 +82,7 @@ serve(async (req: Request) => {
     if (!authHeader) return json({ error: "Unauthorized" }, 401);
 
     const body = (await req.json().catch(() => ({}))) as {
-      email?: string; role?: string; full_name?: string; action?: string; _skill?: string;
+      email?: string; role?: string; full_name?: string; action?: string; _skill?: string; user_id?: string;
     };
 
     // Caller must be an authenticated admin — or the platform itself: the
@@ -116,6 +117,64 @@ serve(async (req: Request) => {
     if (!cleanEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
       return json({ error: "A valid email is required." }, 400);
     }
+    // ── Change a sign-in address ────────────────────────────────────────
+    // A person's account whose address changes: a colleague created before
+    // their mailbox existed, a new domain, a typo. The sign-in address and
+    // the profile's address move together (no trigger follows an e-mail
+    // change), the new one is confirmed (no mail is sent — the admin vouches
+    // for it), and the old address is kept in the audit row. Never on the
+    // platform's skill path: see _shared/users/email-change.ts.
+    if (action === "change_email") {
+      const { data: targetData } = body.user_id
+        ? await admin.auth.admin.getUserById(body.user_id)
+        : { data: null };
+      const verdict = judgeEmailChange({
+        platformCall,
+        userId: body.user_id,
+        newEmail: cleanEmail,
+        currentEmail: targetData?.user?.email,
+      });
+      if (verdict.kind === "refuse") return json({ error: verdict.error }, verdict.status);
+      if (!targetData?.user) return json({ error: "No such user." }, 404);
+      const previous = targetData.user.email ?? null;
+      if (verdict.kind === "unchanged") {
+        return json({ success: true, status: "unchanged", user_id: targetData.user.id, email: cleanEmail });
+      }
+
+      const { error: updErr } = await admin.auth.admin.updateUserById(targetData.user.id, {
+        email: cleanEmail,
+        email_confirm: true,
+      });
+      if (updErr) {
+        const failure = emailChangeFailure(updErr.message, cleanEmail);
+        return json({ error: failure.error }, failure.status);
+      }
+      const { error: profileErr } = await admin.from("profiles")
+        .update({ email: cleanEmail }).eq("id", targetData.user.id);
+
+      const { data: isCustomer } = await admin.rpc("has_role", {
+        _user_id: targetData.user.id, _role: "customer",
+      });
+
+      await admin.from("audit_logs").insert({
+        action: "change_user_email",
+        entity_type: "user",
+        entity_id: targetData.user.id,
+        user_id: inviter?.id ?? null,
+        metadata: { previous_email: previous, email: cleanEmail },
+      });
+
+      return json({
+        success: true,
+        status: "email_changed",
+        user_id: targetData.user.id,
+        previous_email: previous,
+        email: cleanEmail,
+        ...(profileErr ? { profile_not_updated: profileErr.message } : {}),
+        ...(isCustomer ? { note: CUSTOMER_PORTAL_NOTE } : {}),
+      });
+    }
+
     // ── Password reset ──────────────────────────────────────────────────
     // The recovery path for a colleague who has an account but cannot sign in:
     // invited before the activation screen existed, forgot their password, or
