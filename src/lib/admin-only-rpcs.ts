@@ -24,6 +24,7 @@ export const ADMIN_ONLY_RPCS: Readonly<Record<string, string>> = {
   // Gaterna ÄR produkten här (samma resonemang som reset_sandbox-klassen).
   // En modulbeviljad roll ska aldrig kunna radera en annan moduls data.
   admin_wipe_journal: 'Raderar huvudboken. Destruktiv plattformsoperation.',
+  delete_subscription: 'Raderar ett abonnemang för alltid (bara ett som aldrig fakturerats). Samma admin-grind som delete-user; avsluta är modulrättigheten, att radera är en admins.',
   manage_fiscal_year: 'Definierar räkenskapsåret för hela huvudboken (period- och verifikationsnyckeln) — samma admin-grind som close_accounting_period.',
   close_accounting_period: 'Låser en månads verifikationer (Month close-fliken). Att stänga böckerna är en admin-handling, inte en modulrättighet; checklistan (month_close_checklist) följer matrisen.',
   reopen_accounting_period: 'Öppnar en stängd månad igen — undantaget, inte rättelsevägen (rättelser är spegelposter). Samma admin-grind som stängningen.',
