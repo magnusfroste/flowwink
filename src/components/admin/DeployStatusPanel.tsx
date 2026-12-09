@@ -22,8 +22,9 @@ import { useRequiredEdgeFunctions } from '@/hooks/useRequiredEdgeFunctions';
  *   1. Frontend   — git commit + branch injected at build time.
  *   2. Edge drift — compares functions required by enabled `agent_skills`
  *                   (source of truth for what the instance expects) against
- *                   the last deploy manifest written by `flowwink.sh
- *                   /update-funcs` into `site_settings.edge_functions_deployed`.
+ *                   the functions that ANSWER here (instance-health
+ *                   check=functions, 2026-12-09), falling back to the deploy
+ *                   tool's report in `site_settings.edge_functions_deployed`.
  *                   Missing = deploy is stale; skill hash drift is a separate
  *                   signal covered by the Instance Health card above.
  *   3. Migrations — last 10 rows from the Supabase migrations ledger via
@@ -129,7 +130,9 @@ export function DeployStatusPanel() {
           {drift.state === 'known' && drift.missing.length === 0 && (
             <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-              All {drift.required.length} required functions are in the last deploy.
+              {deployedQ.data?.source === 'probe'
+                ? `All ${drift.required.length} required functions answer on this instance.`
+                : `All ${drift.required.length} required functions are in the last deploy report.`}
             </p>
           )}
 
@@ -137,7 +140,8 @@ export function DeployStatusPanel() {
             <div className="space-y-1.5">
               <p className="text-[11px] font-medium text-warning flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                {drift.missing.length} required function{drift.missing.length === 1 ? '' : 's'} missing from last deploy
+                {drift.missing.length} required function{drift.missing.length === 1 ? '' : 's'}{' '}
+                {deployedQ.data?.source === 'probe' ? 'not deployed on this instance' : 'missing from the last deploy report'}
               </p>
               <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                 {drift.missing.map((fn) => (

@@ -6,6 +6,7 @@ import { readAllRows } from '../_shared/read-all-rows.ts';
 import type { HealthCheckResult } from '../_shared/integrity.ts';
 import { requireServiceOrRole, unauthorized } from '../_shared/edge-auth.ts';
 import { enrichCronHealth, loadInstanceBornAt, type CronHealthReport } from '../_shared/cron/health.ts';
+import { cleanFunctionNames, probeEdgeFunctions } from '../_shared/deploy/function-probe.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +31,48 @@ Deno.serve(async (req) => {
   // service-role only.
   {
     let check = new URL(req.url).searchParams.get('check') ?? '';
+    let names: unknown = null;
     if (!check && req.method === 'POST') {
-      try { check = (await req.clone().json())?.check ?? ''; } catch { /* no body */ }
+      try {
+        const body = await req.clone().json();
+        check = body?.check ?? '';
+        names = body?.names ?? null;
+      } catch { /* no body */ }
+    }
+
+    // ── check=functions — which edge functions answer here (2026-12-09) ─────
+    // Measured with an OPTIONS per slug against this project's own gateway
+    // (_shared/deploy/function-probe.ts), never read from the deploy tool's
+    // report: on optic that report was four months old and the Modules page
+    // asked for a deploy of two functions that answered. A clean measurement
+    // also refreshes site_settings.edge_functions_deployed, so the report
+    // stops lying to anything else that reads it.
+    if (check === 'functions') {
+      try {
+        const auth = await requireServiceOrRole(req, supabase, 'admin');
+        if (!auth.authorized) return unauthorized(corsHeaders);
+        const wanted = cleanFunctionNames(names);
+        if (wanted.length === 0) {
+          return new Response(JSON.stringify({ error: 'names: a list of function slugs is required' }), {
+            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        const report = await probeEdgeFunctions(Deno.env.get('SUPABASE_URL') ?? '', wanted);
+        const probedAt = new Date().toISOString();
+        if (report.unknown.length === 0) {
+          await supabase.from('site_settings').upsert(
+            { key: 'edge_functions_deployed', value: { functions: report.deployed, updated_at: probedAt, source: 'probe' } },
+            { onConflict: 'key' },
+          );
+        }
+        return new Response(JSON.stringify({ source: 'probe', probed_at: probedAt, ...report }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: (e as Error).message }), {
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
     }
     if (check === 'cron') {
       try {

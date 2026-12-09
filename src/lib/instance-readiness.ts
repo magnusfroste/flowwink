@@ -154,10 +154,12 @@ export interface ReadinessInput {
     missingSample?: string[];
   };
   edge: {
-    /** Last set reported by the deploy tool, or null when never reported. */
+    /** The functions that answer (probe) or the deploy tool's last report; null when neither. */
     deployed: string[] | null;
     deployedAt: string | null;
     expected: string[];
+    /** 'probe' = measured on this instance just now; otherwise a self-report. */
+    source?: 'probe' | 'report' | null;
   };
   cron: {
     /** cron_health_report().jobs, or null when the RPC failed. */
@@ -422,6 +424,37 @@ function edgeRow(input: ReadinessInput['edge']): ReadinessRow {
 
   const deployedSet = new Set(input.deployed);
   const missing = input.expected.filter((fn) => !deployedSet.has(fn));
+
+  // A measurement (2026-12-09): instance-health sent one OPTIONS per slug to
+  // this project's gateway, and `missing` is only what the gateway itself
+  // answered NOT_FOUND for. That is a probe, not a guess — it may be green.
+  if (input.source === 'probe') {
+    const measuredBy =
+      "instance-health check=functions — one OPTIONS per slug to this project's own gateway; missing only on the gateway's NOT_FOUND.";
+    if (missing.length === 0) {
+      return {
+        ...base,
+        status: 'ok',
+        detail: `All ${input.expected.length} functions this build expects answer on this instance.`,
+        measuredBy,
+      };
+    }
+    return {
+      ...base,
+      status: 'drift',
+      detail: `${missing.length} function(s) this build expects do not exist on this instance — e.g. ${missing
+        .slice(0, 3)
+        .join(', ')}${missing.length > 3 ? '…' : ''}.`,
+      measuredBy,
+      note: 'Deploy them (flowwink.sh /update-funcs, or the fork\'s Supabase GitHub integration on its next push).',
+      action: {
+        kind: 'external',
+        href: 'https://supabase.com/dashboard/project/_/functions',
+        label: 'Open Supabase Functions',
+      },
+    };
+  }
+
   const reportedAt = input.deployedAt ? ` (reported ${input.deployedAt.slice(0, 10)})` : '';
 
   if (missing.length === 0) {

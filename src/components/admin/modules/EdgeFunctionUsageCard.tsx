@@ -36,10 +36,13 @@ export function EdgeFunctionUsageCard({ enabledModuleIds, moduleNames }: Props) 
   const { data: deployed } = useDeployedEdgeFunctions();
 
   // Which enabled modules need an edge-function deploy that hasn't happened yet?
-  // Only meaningful once the deploy script has recorded what's deployed.
+  // Only on a MEASUREMENT (instance-health check=functions): the deploy tool's
+  // own report goes stale on every fork that deploys through Supabase's GitHub
+  // integration, and on optic (2026-12-09) it asked for a deploy of einvoice
+  // and webmeet-ice, which both answered. An alarm means something is wrong now.
   const undeployed = useMemo(() => {
-    const list = deployed?.functions;
-    if (!list) return null; // status unknown — never deployed via the current script
+    const list = deployed?.source === 'probe' ? deployed.functions : null;
+    if (!list) return null; // not measured — say nothing rather than guess
     const deployedSet = new Set(list);
     const required = requiredEdgeFunctions(enabledModuleIds);
     const missing = required.filter((fn) => !deployedSet.has(fn));
@@ -98,8 +101,8 @@ export function EdgeFunctionUsageCard({ enabledModuleIds, moduleNames }: Props) 
             <CloudOff className="h-4 w-4" />
             <AlertTitle>Edge function deploy needed</AlertTitle>
             <AlertDescription className="text-xs">
-              {undeployed.length} enabled module(s) have edge functions that aren't deployed on
-              this instance yet — enabling a module in the UI can't deploy them. Run{' '}
+              {undeployed.length} enabled module(s) have edge functions that don't answer on
+              this instance — enabling a module in the UI can't deploy them. Run{' '}
               <code>flowwink.sh /update-funcs</code> to deploy:
               <ul className="mt-1 space-y-0.5">
                 {undeployed.map(({ moduleId, functions }) => (

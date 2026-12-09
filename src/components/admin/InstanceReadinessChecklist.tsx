@@ -207,6 +207,7 @@ export function useInstanceReadiness() {
         deployed: edgeQ.data?.functions ?? null,
         deployedAt: edgeQ.data?.updatedAt ?? null,
         expected: Object.keys(expected.edge_functions.functions),
+        source: edgeQ.data?.source ?? null,
       },
       cron: {
         jobs: cronQ.data?.jobs ?? null,
