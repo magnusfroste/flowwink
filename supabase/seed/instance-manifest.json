@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261125200000",
-      "migrations_count": 796,
+      "migration_head": "20261209120000",
+      "migrations_count": 797,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3189,6 +3189,10 @@
         {
           "version": "20261125200000",
           "name": "ett-avslaget-utlagg-gar-att-ratta"
+        },
+        {
+          "version": "20261209120000",
+          "name": "ett-abonnemang-som-aldrig-fakturerats-kan-raderas"
         }
       ]
     },
