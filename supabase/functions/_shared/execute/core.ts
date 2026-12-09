@@ -15,7 +15,7 @@ import { blocksShapeError, normalizeBlockData, normalizeBlocks, validateBlockDat
 import { planImport, readImageHeader, isGlb } from '../media/import-plan.ts';
 import { normalizeSkillArgs } from '../skill-aliases.ts';
 import { applyRpcParamAliases } from './rpc-param-aliases.ts';
-import { chatDialsFrom, chatReach } from '../kb/chat-reach.ts';
+import { chatDialsFrom, chatReach, type ArticleFacts } from '../kb/chat-reach.ts';
 import { buildUnknownParameterBounce } from '../skills/parameter-contract.ts';
 import { isTransportKey } from '../skills/parameter-contract.ts';
 import { callWakesModule, moduleWakeAuditRow, moduleWakeNote } from '../modules/module-wake.ts';
@@ -7564,7 +7564,7 @@ async function executeKbAction(
       if (settingsRes.error || articleRes.error || !articleRes.data) return answer;
       const byKey = Object.fromEntries(((settingsRes.data ?? []) as Array<{ key: string; value: unknown }>).map((r) => [r.key, r.value]));
       const dials = chatDialsFrom(byKey.modules, byKey.chat);
-      const reach = chatReach(dials, articleRes.data as any);
+      const reach = chatReach(dials, articleRes.data as ArticleFacts);
       const readsCount = dials.moduleOn && dials.readsKnowledgeBase && !countRes.error;
       return { ...answer, site_chat: { ...reach, ...(readsCount ? { articles_it_reads: countRes.count ?? 0 } : {}) } };
     } catch {
