@@ -307,6 +307,7 @@ The `/rest/execute` endpoint mirrors the MCP tool surface but over plain HTTP PO
 - `question` (optional, auto-derived from title if omitted: `"What is {title}?"`)
 - `answer` / `content` / `body` (required, all accepted as aliases) — full article body
 - `category` — string name or slug; auto-creates category if none exist
+- Every write (create / update / publish / unpublish) answers `site_chat` — `reaches_site_chat`, `why_not`, `articles_it_reads` — judged by the chat's own dials (`_shared/kb/chat-reach.ts`: the Chat module, `chat.includeKbArticles`, published, public, `include_in_chat`). A write that changes what visitors are answered from says so in its answer, not only in the manual.
 
 **`manage_wiki_page` update** — requires `slug` to identify the page. If `slug` is omitted but `title` matches an existing page (case-insensitive), the slug is auto-resolved. Safe pattern: `search_wiki` first to get the slug, then `update`.
 
