@@ -3203,7 +3203,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:e11925089e4fa608e5e57e45e8f1fc251c117f41728d22707d4cdd84c364ab43",
+      "shared_hash": "sha256:aa9d3de409900d7aa72524c5cfc3feb796609f7215220256d875eaa1d40fa57e",
       "functions": {
         "agent-execute": "sha256:7f142e1c27a0096019354460d8f905452b4a2d2d9e970876729c2d8dcc786f43",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
@@ -3243,7 +3243,7 @@
         "generate-invoice-pdf": "sha256:e339f734b02238e900c1a4160b9645e8e24867c2aaf03af7768b07dd62546312",
         "get-page": "sha256:3e42751911164c9d6c350b931a4e64a4824166a6bef8d02e526ad378c8f3921b",
         "gmail-oauth-callback": "sha256:b4a2f44055f3bf287d6ba357e96f4c8b808c2e95438940c8b231b5d346d5edb1",
-        "instance-health": "sha256:a858bc6d53163e56cfcd68084fe2e269af9ce3017df1331776766ecd2e3353c3",
+        "instance-health": "sha256:a06c7ed31195db68ec6b780c95d4966f21f37ddda82827c7dcf454809a8c8543",
         "integrations-account": "sha256:97349b1f66e6a4e628de49bd36473af4f5c19726174c30e3b47ff4c594d68e29",
         "invite-colleague": "sha256:c338c8b8c185909d1ec36edc9099c0b7c82845bd805c040798543d6ffa80be85",
         "invite-employee": "sha256:231bbdf7367f710fb487d25101c2ca726a0563e319ca48ec221bed27098146b9",
