@@ -14,7 +14,7 @@ import {
   useSubscriptions, useSubscriptionMetrics, useSubscriptionAction,
   openCustomerPortal, type SubscriptionStatus, type Subscription,
 } from '@/hooks/useSubscriptions';
-import { ExternalLink, MoreHorizontal, RefreshCw, XCircle, ArrowUpDown, PlayCircle, FileText, Truck, Gauge, UserPlus } from 'lucide-react';
+import { ExternalLink, MoreHorizontal, RefreshCw, XCircle, ArrowUpDown, PlayCircle, FileText, Truck, Gauge, UserPlus, Trash2 } from 'lucide-react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -180,6 +180,25 @@ export default function SubscriptionsPage() {
                             qc.invalidateQueries({ queryKey: ['subscription-metrics'] }),
                           ]);
                         }}
+                        onDelete={async () => {
+                          // Only a subscription that was never invoiced, and not
+                          // one still live at Stripe — delete_subscription says
+                          // no in words otherwise (migration 20261209120000).
+                          const ok = confirm(
+                            `Delete the subscription for ${s.customer_name ?? s.customer_email ?? 'this customer'} permanently? `
+                            + 'Only a subscription that was never invoiced can be deleted. This cannot be undone.',
+                          );
+                          if (!ok) return;
+                          const { error } = await supabase.rpc('delete_subscription' as never, {
+                            p_subscription_id: s.id,
+                          } as never);
+                          if (error) { toast.error(error.message); return; }
+                          toast.success('Subscription deleted');
+                          await Promise.all([
+                            qc.invalidateQueries({ queryKey: ['subscriptions'] }),
+                            qc.invalidateQueries({ queryKey: ['subscription-metrics'] }),
+                          ]);
+                        }}
                       />
                     ))}
                   </TableBody>
@@ -216,7 +235,7 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
 }
 
 function SubscriptionRow({
-  sub, onCancel, onResume, onPortal, onDeliver, onInvite,
+  sub, onCancel, onResume, onPortal, onDeliver, onInvite, onDelete,
 }: {
   sub: Subscription;
   onCancel: () => void;
@@ -224,6 +243,7 @@ function SubscriptionRow({
   onPortal: () => void;
   onDeliver: () => void;
   onInvite: () => void;
+  onDelete: () => void;
 }) {
   const { formatCurrency, formatDate } = usePlatformFormat();
   const status = STATUS_LABEL[sub.status];
@@ -358,6 +378,9 @@ function SubscriptionRow({
                 </DropdownMenuItem>
               )
             )}
+            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+              <Trash2 className="h-4 w-4 mr-2" />Delete (never invoiced)
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {canChangePlan && (

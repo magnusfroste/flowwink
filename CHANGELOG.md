@@ -8,6 +8,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ## [Unreleased]
 
+### Added
+- A subscription that was never invoiced can be deleted. Subscriptions → a row's menu → Delete (never invoiced), for an admin, behind a confirmation. On optic three test subscriptions from August counted as active in MRR, renewals and the portal, and nothing could remove them — the two born from agreements could not even be cancelled. `delete_subscription` refuses a subscription an invoice points at (it is part of the books: cancel it) and one still live at Stripe, takes its events, usage and dunning with it, and writes what it deleted to the audit log.
+
 ### Fixed
 - A knowledge-base write says what it means for the site chat. On optic a colleague's agent unpublished 35 public articles, and every answer was `{ article_id, status: 'unpublished' }` — nothing said the visitor chat had just lost them. `manage_kb_article` create, update, publish and unpublish now answer `site_chat`: whether the article reaches the chat, why not (the Chat module off, the chat not reading the knowledge base, a draft, internal, opted out) and how many articles the chat reads now. The skill's description no longer says "and the site chat" on an instance where there is none.
 - A skill lint stays a summary even when asked for everything. Nordbrygg's heartbeat runs `lint_skill` with `full: true` over all 688 skills twice a day — 146 reported, 188 blocking errors, 80 800 characters — and stops at its token budget. Over more than 25 skills the answer now lists the first 25 skills with blocking errors (`blocking_total` says how many there are) and counts every finding by rule; one `skill_name` is still answered whole.
