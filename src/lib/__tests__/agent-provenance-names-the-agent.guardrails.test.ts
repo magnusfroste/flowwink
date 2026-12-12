@@ -62,9 +62,9 @@ describe('the history says who', () => {
     expect(migration).toMatch(/updated_by = auth\.uid\(\), updated_by_agent = NULL/);
   });
 
-  it('the page footer and the history sheet render the same label', () => {
+  it('the page and its history list render the same label', () => {
     expect(read('src/pages/admin/WikiPage.tsx')).toMatch(/provenanceLabel\(userId \? authorNames\?\.get\(userId\) : null, agent\)/);
-    const sheet = read('src/components/admin/wiki/WikiHistorySheet.tsx');
+    const sheet = read('src/components/admin/wiki/WikiHistoryList.tsx');
     expect(sheet).toMatch(/provenanceLabel\(rev\.edited_by_name, rev\.edited_by_agent\)/);
     expect(read('src/integrations/supabase/types.ts')).toMatch(/edited_by_agent: string \| null/);
   });

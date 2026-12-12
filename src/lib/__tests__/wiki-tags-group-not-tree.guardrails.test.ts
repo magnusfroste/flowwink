@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { inlineTags } from '@/lib/wiki-tags';
 
 /**
- * The wiki groups by tag (a label), not by tree (a folder). Peter asked for a
+ * The wiki labels by tag, not by tree (a folder). Peter asked for a
  * "hierarchy" (optic, 2026-09-22) while all 37 pages sat at the root with the
  * grouping done by hand in the titles — a title prefix no code can read. The
- * tree stays for agents; the left column, the tag skill and the search filter
- * read all_tags, and all_tags is the database's — the field plus every #tag
+ * tree stays for agents (and the breadcrumb); the list's filter, the tag skill
+ * and the search filter read all_tags, and all_tags is the database's — the field plus every #tag
  * written in the body — so no writer can drift from the text.
  */
 
@@ -42,18 +42,26 @@ describe('what a page bears is computed by the database', () => {
   });
 });
 
-describe('the left column is grouped, not a tree', () => {
-  it('WikiPage renders WikiGroups; the tree component is gone', () => {
+describe('the left column lists each page once; a tag is a filter', () => {
+  // 2026-12-12: grouped by tag, a page with three tags stood in the column three
+  // times (optic: 90 pages, ~190 rows). The label stays the platform's offer —
+  // as a filter on the list and in search (tag:), not as a place.
+  it('WikiPage renders WikiNav; neither the tree nor the groups come back', () => {
     const page = read('src/pages/admin/WikiPage.tsx');
-    expect(page).toMatch(/<WikiGroups pages=\{pages\} activeSlug=\{slug\} \/>/);
-    expect(page).not.toMatch(/WikiTree/);
+    expect(page).toMatch(/<WikiNav pages=\{pages\} activeSlug=\{slug\}/);
+    expect(page).not.toMatch(/WikiTree|WikiGroups/);
     expect(() => read('src/components/admin/wiki/WikiTree.tsx')).toThrow();
+    expect(() => read('src/components/admin/wiki/WikiGroups.tsx')).toThrow();
   });
 
-  it('groups are always open — no expander to hit', () => {
-    const groups = read('src/components/admin/wiki/WikiGroups.tsx');
-    expect(groups).not.toMatch(/ChevronRight|Collapse|Expand/);
-    expect(groups).toMatch(/groupByTag\(pages, only\)/);
+  it('the list is every page once, narrowed by one tag — no expander to hit', () => {
+    const nav = read('src/components/admin/wiki/WikiNav.tsx');
+    expect(nav).not.toMatch(/ChevronRight|Collapse|Expand/);
+    expect(nav).toMatch(/pagesByTitle\(pages, only\)/);
+  });
+
+  it('search reads tag: from the same field as the words', () => {
+    expect(read('src/components/admin/wiki/WikiSearchDialog.tsx')).toMatch(/parseWikiQuery\(query\)/);
   });
 
   it('a #tag written in the body shows as such and is not removable through the field', () => {
