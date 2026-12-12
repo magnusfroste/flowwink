@@ -94,7 +94,7 @@ Scheduled daily 07:00 UTC via the "Daily Briefing" automation in /admin/automati
           type: 'object',
           properties: {
             trace_id: { type: 'string', description: 'A run id (e.g. hb_… from a listing). Omit to list recent runs.' },
-            agent: { type: 'string', description: 'Filter the listing by driver: heartbeat, cron, chat, mcp, flowpilot, automation.' },
+            agent: { type: 'string', description: 'Filter the listing: heartbeat (FlowPilot\'s scheduled runs), or a driver — flowpilot, chat, mcp, cron, automation, system, admin_ui, flowwork.' },
             limit: { type: 'integer', description: 'Max runs to list (default 40, max 200).' },
             since_hours: { type: 'integer', description: 'Look-back window in hours for the listing (default 72).' },
           },

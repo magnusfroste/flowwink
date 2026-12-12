@@ -114,6 +114,32 @@ async function attachLifecycle(supabase: SupabaseClient, runs: TraceRun[]): Prom
   }
 }
 
+/** The drivers agent_activity.agent carries (the agent_type enum). */
+export const TRACE_AGENTS = ['flowpilot', 'chat', 'mcp', 'cron', 'automation', 'system', 'admin_ui', 'flowwork'] as const;
+
+export class UnknownTraceAgentError extends Error {
+  constructor(public readonly agent: string) {
+    super(`No such agent "${agent}". Filter by heartbeat or one of: ${TRACE_AGENTS.join(', ')}.`);
+  }
+}
+
+/**
+ * How a listing's `agent` filter reaches the table. A heartbeat is not an
+ * agent: its rows are FlowPilot's, under a trace id that starts `hb_` — and
+ * the skill's own schema offered "heartbeat", so the filter was sent to the
+ * enum and the whole read failed (LiteIT, 2026-12). An unknown name is
+ * answered, never sent to the database.
+ */
+export function traceAgentFilter(
+  agent: string | undefined,
+): { kind: 'none' } | { kind: 'agent'; value: string } | { kind: 'trace_prefix'; value: string } | { kind: 'unknown'; value: string } {
+  const a = (agent ?? '').trim().toLowerCase();
+  if (!a || a === 'all' || a === '*') return { kind: 'none' };
+  if (a === 'heartbeat') return { kind: 'trace_prefix', value: 'hb_' };
+  if ((TRACE_AGENTS as readonly string[]).includes(a)) return { kind: 'agent', value: a };
+  return { kind: 'unknown', value: a };
+}
+
 /**
  * List recent harness runs, newest first. One row per trace_id, summarised.
  * Optional filters: agent (heartbeat/chat/mcp/…) and health.
@@ -133,7 +159,12 @@ export async function listRuns(
     .gte('created_at', since)
     .order('created_at', { ascending: true })
     .limit(4000); // cap the scan; grouped down to `limit` runs below
-  if (opts.agent) q = q.eq('agent', opts.agent);
+  const filter = traceAgentFilter(opts.agent);
+  if (filter.kind === 'unknown') {
+    throw new UnknownTraceAgentError(filter.value);
+  }
+  if (filter.kind === 'agent') q = q.eq('agent', filter.value);
+  if (filter.kind === 'trace_prefix') q = q.like('trace_id', `${filter.value}%`);
 
   const { data, error } = await q;
   if (error) throw new Error(`Trace listRuns failed: ${error.message}`);
