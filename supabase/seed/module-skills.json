@@ -21782,7 +21782,7 @@
                   },
                   "agent": {
                     "type": "string",
-                    "description": "Filter the listing by driver: heartbeat, cron, chat, mcp, flowpilot, automation."
+                    "description": "Filter the listing: heartbeat (FlowPilot's scheduled runs), or a driver — flowpilot, chat, mcp, cron, automation, system, admin_ui, flowwork."
                   },
                   "limit": {
                     "type": "integer",
