@@ -16,7 +16,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { AdminContentHeader } from './AdminContentHeader';
 import { AccessDenied } from './AccessDenied';
 import { Loader2 } from 'lucide-react';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { ResizableSidebarProvider } from './ResizableSidebarProvider';
 import { useFlowPilotBootstrap } from '@/hooks/useFlowPilotBootstrap';
 import { useLocalePackBootstrap } from '@/hooks/useTenantLocalePack';
 import { IncomingCallToaster } from './voice/IncomingCallToaster';
@@ -175,7 +175,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <SidebarProvider>
+    <ResizableSidebarProvider>
       <TeamPresenceProvider>
       <div className="flex h-screen w-full bg-background">
         <AdminSidebar />
@@ -206,6 +206,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
       </div>
       </TeamPresenceProvider>
-    </SidebarProvider>
+    </ResizableSidebarProvider>
   );
 }
