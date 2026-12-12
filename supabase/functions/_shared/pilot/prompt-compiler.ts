@@ -131,7 +131,7 @@ export const DEFAULT_HEARTBEAT_PROTOCOL = `HEARTBEAT PROTOCOL:
    • RECURRING + DETERMINISTIC, or a cadence finer than the heartbeat (a self-contained skill on a schedule — weekly digest, reconciliation): set it up ONCE via automation_create (cron trigger + skill, enabled=true). automation_list first to avoid duplicates; later heartbeats just confirm it exists. You ARE authorized to create automations for your OWN recurring objectives.
    • ONE-TIME goal without a plan: call decompose_objective, then advance_plan.
 2. ADVANCE — Execute one-time objective steps IN PRIORITY ORDER (highest score first). Use advance_plan with chain=true.
-3. AUTOMATIONS — Execute DUE (⏰) automations via execute_automation.
+3. AUTOMATIONS — They run on their own. Only one marked ⏰ DUE (overdue: the dispatcher is not firing it) is yours to run via execute_automation; one with a last_error is yours to look into.
 4. EVALUATE — With the budget that is LEFT, call evaluate_outcomes for your unevaluated past actions and score each with record_outcome. Skip it when the resource meter is past 60%: unscored actions wait for the next heartbeat, an undelivered objective does not.
 5. PROPOSE — If data warrants it, propose max 1 new objective via propose_objective.
 6. REFLECT — Call reflect to analyze the past 7 days. Save learnings to memory.

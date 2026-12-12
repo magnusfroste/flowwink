@@ -37,6 +37,7 @@ import { partitionByCadence } from "../_shared/pilot/cadence.ts";
 import { ensureFlowPilotSoul } from "../_shared/pilot/ensure-soul.ts";
 import type { TokenUsage } from "../_shared/types.ts";
 import { isDueLocalHour } from '../_shared/locale/local-hour-gate.ts';
+import { automationsForPrompt } from '../_shared/automations/heartbeat-automations.ts';
 
 /**
  * FlowPilot Heartbeat — Autonomous Loop
@@ -108,18 +109,10 @@ async function loadSiteStats(supabase: any): Promise<string> {
 async function loadLinkedAutomations(supabase: any): Promise<string> {
   const { data } = await supabase
     .from('agent_automations')
-    .select('id, name, skill_name, trigger_type, trigger_config, skill_arguments, enabled, last_triggered_at, next_run_at, run_count, last_error')
+    .select('id, name, skill_name, trigger_type, trigger_config, enabled, last_triggered_at, next_run_at, run_count, last_error')
     .eq('enabled', true)
     .order('created_at', { ascending: false });
-  if (!data?.length) return '\nNo enabled automations.';
-
-  const now = new Date();
-  let out = '\n\nEnabled automations:';
-  for (const a of data) {
-    const due = a.next_run_at && new Date(a.next_run_at) <= now ? ' ⏰ DUE' : '';
-    out += `\n-${due} [${a.id.slice(0, 8)}] "${a.name}" → skill: ${a.skill_name} | runs: ${a.run_count} | last_error: ${a.last_error || 'none'}`;
-  }
-  return out;
+  return automationsForPrompt(data ?? [], Date.now());
 }
 
 // ─── Approval follow-through pre-pass ─────────────────────────────────────────
