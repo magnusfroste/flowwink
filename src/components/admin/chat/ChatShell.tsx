@@ -1,5 +1,4 @@
-import { useEffect, type ReactNode, type DragEvent } from 'react';
-import { useSidebar } from '@/components/ui/sidebar';
+import type { ReactNode, DragEvent } from 'react';
 
 /**
  * The frame FlowChat and Flowwork share — one layout, two assistants.
@@ -7,13 +6,13 @@ import { useSidebar } from '@/components/ui/sidebar';
  *   ┌▪┬ sessions ┬──────────── chat column ─────────────┬ panel ───────┐
  *   │▪│ (left)   │ header: icon · title      · actions  │ overview /   │
  *   │▪│          │ body: hero or messages + composer    │ output open  │
- *    ↑ the admin menu folds to icons while you chat
  *
- * Sessions on the left, where Claude and ChatGPT keep them; the admin menu
- * folds to its icon rail on the way in (the pinned pages in the top bar
- * still switch pages in one click), so the right side is free for the
- * session's overview and its outputs (design: flowchat-flowwork-layout,
+ * Sessions on the left, where Claude and ChatGPT keep them, and the session's
+ * overview and its outputs on the right (design: flowchat-flowwork-layout,
  * 2026-10-30). Both pages used to build this frame themselves and drifted.
+ * The admin menu stays as the person left it: it used to fold to icons on the
+ * way in, and switching between a chat and a page made the menu jump
+ * (2026-12-12). Whoever wants the room folds it themselves.
  */
 export function ChatShell({
   icon,
@@ -37,14 +36,6 @@ export function ChatShell({
   children: ReactNode;
   onDrop?: (e: DragEvent) => void;
 }) {
-  // Fold the admin menu to icons on the way in. Each admin page mounts its
-  // own layout, so leaving the chat brings the menu back as it was; expanding
-  // it while chatting is respected — this runs once, on arrival.
-  const { open, setOpen, isMobile } = useSidebar();
-  useEffect(() => {
-    if (!isMobile && open) setOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     // AdminLayout pads its <main> with p-8; the chat runs edge to edge and
     // fills exactly the main's height (100% + the 2×2rem padding taken back).
