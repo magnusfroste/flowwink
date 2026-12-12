@@ -1,11 +1,11 @@
 /**
- * Wiki tags — the grouping the left column reads.
+ * Wiki tags — the filter the page list and the search read.
  *
  * The rule lives in the database (wiki_pages_collect_tags: normalise the
  * field, collect every #tag written in the body). This file mirrors the two
  * pieces the browser needs before a round trip: which tags a body carries
  * (so the editor can show them as "written in the page", not removable), and
- * how the page list folds into groups. The guard wiki-tags-group-not-tree
+ * how the page list is ordered and narrowed. The guard wiki-tags-group-not-tree
  * keeps the inline-tag rule here and in SQL agreeing on the same fixtures.
  */
 
@@ -29,34 +29,24 @@ export function normalizeTag(raw: string): string {
 /** all_tags is what the page bears (field ∪ #tags in the body) — the database computes it. */
 export type TaggedPage = { slug: string; title: string; all_tags: string[]; updated_at: string };
 
-export type TagGroup<P extends TaggedPage> = { tag: string | null; label: string; pages: P[] };
-
-export const UNTAGGED_LABEL = 'Untagged';
-
 /**
- * Fold pages into groups, one per tag; a page with two tags appears twice —
- * that is the point of a label over a folder. Groups: most pages first, then
- * by name; inside a group newest first, so "Tisdagsmöte v39, v38, v37" reads
- * as a series. Pages with no tag close the list under "Untagged", so what
- * still needs a label is visible rather than lost at the root.
+ * The page list: every page ONCE, by title, narrowed to one tag when asked.
+ *
+ * Until 2026-12-12 the column was grouped by tag, and a page with three tags
+ * stood in it three times — optic's 90 pages made ~190 rows (Magnus: "taggarna,
+ * metadata … blir lite distraktion"). A label is a filter, not a place: the
+ * page appears once and the tag narrows the list. Titles sort as the reader's
+ * language sorts them (å, ä, ö after z in Swedish).
  */
-export function groupByTag<P extends TaggedPage>(pages: P[], only?: string | null): TagGroup<P>[] {
-  const byTag = new Map<string, P[]>();
-  const untagged: P[] = [];
-  for (const p of pages) {
-    if (!p.all_tags?.length) { untagged.push(p); continue; }
-    for (const t of p.all_tags) {
-      if (!byTag.has(t)) byTag.set(t, []);
-      byTag.get(t)!.push(p);
-    }
-  }
-  const newestFirst = (a: P, b: P) => b.updated_at.localeCompare(a.updated_at);
-  const groups: TagGroup<P>[] = [...byTag.entries()]
-    .filter(([t]) => !only || t === only)
-    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-    .map(([tag, list]) => ({ tag, label: tag, pages: [...list].sort(newestFirst) }));
-  if (!only && untagged.length) groups.push({ tag: null, label: UNTAGGED_LABEL, pages: untagged.sort(newestFirst) });
-  return groups;
+export function pagesByTitle<P extends TaggedPage>(pages: P[], only?: string | null): P[] {
+  return pages
+    .filter((p) => !only || (p.all_tags ?? []).includes(only))
+    .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }));
+}
+
+/** The pages touched last — what most visits come back to. */
+export function recentPages<P extends TaggedPage>(pages: P[], count = 5): P[] {
+  return [...pages].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, count);
 }
 
 /** Every tag in use, most used first — what the picker offers before inventing a new one. */
@@ -64,4 +54,24 @@ export function tagsInUse(pages: TaggedPage[]): { tag: string; count: number }[]
   const counts = new Map<string, number>();
   for (const p of pages) for (const t of p.all_tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
   return [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/**
+ * One search field, two kinds of words: `tag:<name>` narrows to a label (as
+ * many as typed), everything else is the text to find. "tag:sälj rabatt" is
+ * the pages labelled sälj that mention rabatt.
+ */
+export function parseWikiQuery(raw: string): { text: string; tags: string[] } {
+  const tags: string[] = [];
+  const words: string[] = [];
+  for (const w of (raw ?? '').split(/\s+/).filter(Boolean)) {
+    const m = /^tag:(.+)$/i.exec(w);
+    if (m) {
+      const t = normalizeTag(m[1]);
+      if (t && !tags.includes(t)) tags.push(t);
+    } else {
+      words.push(w);
+    }
+  }
+  return { text: words.join(' '), tags };
 }

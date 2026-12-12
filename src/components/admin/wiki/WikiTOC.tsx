@@ -34,22 +34,27 @@ export function extractHeadings(md: string): Heading[] {
   return out;
 }
 
+/**
+ * The page's outline — the Outline tab of the side panel. It used to stand in
+ * a fixed quarter of the page on every wide screen; now it is there when the
+ * reader asks for it (Magnus 2026-12-12: "dispositionen till höger ska vara
+ * optional").
+ */
 export function WikiTOC({ content }: Props) {
   const headings = useMemo(() => extractHeadings(content), [content]);
-  if (headings.length < 2) return null;
+  if (headings.length === 0) {
+    return <p className="px-2 text-[13px] text-muted-foreground">This page has no sections. Headings (## and ###) appear here.</p>;
+  }
 
   return (
-    <nav aria-label="On this page" className="sticky top-6 space-y-1">
-      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-        On this page
-      </p>
-      <ul className="space-y-0.5 border-l">
+    <nav aria-label="On this page">
+      <ul className="space-y-0.5">
         {headings.map((h) => (
           <li key={h.id}>
             <a
               href={`#${h.id}`}
-              className={`block truncate border-l-2 border-transparent py-0.5 text-xs text-muted-foreground hover:border-primary hover:text-foreground ${
-                h.level === 3 ? 'pl-5' : 'pl-3'
+              className={`block truncate rounded-md py-1.5 pr-2 text-[13px] text-foreground/80 hover:bg-muted hover:text-foreground ${
+                h.level === 3 ? 'pl-6' : 'pl-2'
               }`}
             >
               {h.text}

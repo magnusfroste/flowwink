@@ -1,73 +1,112 @@
 /**
- * Wikin är en läsyta — bredden är läsarens, och skapandet är tyst.
+ * Wikin är en läsyta — innehållet först, allt annat när man ber om det.
  *
- * Två fynd samma dag (Magnus 2026-08-29), båda om samma sak: sidan ska bära
- * innehåll, inte gränssnitt.
+ * Magnus 2026-12-12, när optics wiki hade vuxit till 90 sidor: "wikins fokus
+ * skall ju ligga på själva innehållet men nu blir taggarna, metadata och mer
+ * lite distraktion … mer Apple — mindre visuellt kluttar men fortsatt
+ * högeffektiv", och dispositionen till höger ska vara valfri. Förebilden är
+ * Claude-appen: en låda till höger som visar olika saker, fasta knappar uppe
+ * till höger.
  *
- * 1. Trädet tog en fast tredjedel. På en mindre desktop äter det läsytan, och
- *    wikin är på väg att bli navet — ett Enterprise Context System. Bredden
- *    dras nu av läsaren och minns per ENHET (localStorage), till skillnad från
- *    ägarlinsen som följer människan mellan enheter (profiles.preferences). En
- *    kolumnbredd hör till skärmen man sitter vid.
- * 2. "New page" var en fylld helbreddsknapp — det tyngsta ett gränssnitt kan
- *    innehålla, riktat mot den ovanligaste handlingen på sidan. De flesta besök
- *    läser, några redigerar, få skapar. Sökrutan behåller vikten.
+ * Det som tidigare låg ovanför texten — adressen som etikett, upphovsraden,
+ * ordantal, taggredigeraren, fem knappar — och dispositionen som tog en fast
+ * fjärdedel på breda skärmar ligger nu i sidopanelen, stängd tills den öppnas.
+ *
+ * Kvar från 2026-08-29: bredden på sidlistan är läsarens (dras, minns per
+ * enhet), och skapandet är tyst medan sökandet har vikten.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const page = readFileSync(join(process.cwd(), 'src/pages/admin/WikiPage.tsx'), 'utf-8');
+const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
+const page = read('src/pages/admin/WikiPage.tsx');
+const nav = read('src/components/admin/wiki/WikiNav.tsx');
+const panel = read('src/components/admin/side-panel/SidePanel.tsx');
+const panelState = read('src/hooks/useSidePanelState.ts');
 
-describe('bredden är läsarens', () => {
-  it('kolumnen är dragbar och klamrad', () => {
-    expect(page).toMatch(/cursor-col-resize/);
-    expect(page).toMatch(/Math\.min\(SIDEBAR_MAX, Math\.max\(SIDEBAR_MIN/);
+describe('innehållet först', () => {
+  it('texten står i en läskolumn, inte i en ram', () => {
+    expect(page).toMatch(/max-w-\[680px\]/);
+    expect(page).not.toMatch(/rounded-md border bg-card p-6 cursor-text/);
   });
 
-  it('och nåbar utan mus', () => {
-    expect(page).toMatch(/role="separator"/);
-    expect(page).toMatch(/e\.key === 'ArrowLeft'/);
-    expect(page).toMatch(/e\.key === 'ArrowRight'/);
+  it('under rubriken står en rad: vem, när, hur lång', () => {
+    expect(page).toMatch(/· Updated \{day\(page\.updated_at\)\} · \{minutes\} min read/);
   });
 
-  it('minns per enhet, och klarar att lagringen är blockerad', () => {
-    expect(page).toMatch(/localStorage\.getItem\(SIDEBAR_KEY\)/);
-    expect(page).toMatch(/} catch \{/);
-  });
-
-  it('handtaget erbjuds aldrig när det inte finns något att dra', () => {
-    // Trädet är dolt i redigeringsläge och staplat på mobil.
-    expect(page).toMatch(/\{!\(editing && page\) && \(/);
-    expect(page).toMatch(/hidden lg:flex w-3/);
+  it('taggar, adress och dispositionen står inte på sidan — de bor i panelen', () => {
+    const article = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
+    expect(article).not.toMatch(/<WikiTagEditor|<WikiTOC|<Badge/);
+    expect(page).toMatch(/id: 'outline', label: 'Outline'/);
+    const info = page.slice(page.indexOf("id: 'info'"), page.indexOf("id: 'history'"));
+    expect(info).toMatch(/<WikiTagEditor/);
   });
 });
 
-describe('rännan är handtaget, inte död yta', () => {
-  it('inget gap mellan kolumnerna på desktop — bara när layouten staplar', () => {
-    // gap-6 på båda sidor gav ~54 px tomrum mitt i läsytan.
-    expect(page).toMatch(/flex flex-col gap-6 lg:flex-row lg:gap-0/);
-    expect(page).not.toMatch(/flex flex-col lg:flex-row gap-6/);
+describe('panelen till höger är valfri', () => {
+  it('stängd tills den öppnas, och minns per enhet', () => {
+    expect(panelState).toMatch(/return \{ open: false, tab: defaultTab \}/);
+    expect(panelState).toMatch(/localStorage\.setItem\(key/);
+    expect(panelState).toMatch(/\} catch \{/);
   });
 
-  it('12 px att träffa, 1 px att se', () => {
-    expect(page).toMatch(/w-3 shrink-0 cursor-col-resize/);
-    expect(page).toMatch(/<div className="w-px bg-border/);
+  it('en knapp uppe till höger öppnar den, och raden under texten öppnar rätt flik', () => {
+    expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+    expect(page).toMatch(/aria-pressed=\{panel\.open\}/);
+    expect(page).toMatch(/panel\.show\('links'\)/);
+    expect(page).toMatch(/panel\.show\('history'\)/);
+  });
+
+  it('är en plattformskomponent, inte wikins egen', () => {
+    // Nästa yta (en kontakt, en faktura) tar samma panel med sina flikar.
+    expect(page).toMatch(/from '@\/components\/admin\/side-panel\/SidePanel'/);
+    expect(page).toMatch(/useSidePanelState\('wiki', 'outline'\)/);
+    expect(panel + panelState).not.toMatch(/from '@\/components\/admin\/wiki/);
+  });
+
+  it('Ask går till FlowPilot — wikin bygger ingen egen AI-kedja (Law 3)', () => {
+    const ask = read('src/components/admin/wiki/WikiAsk.tsx');
+    expect(ask).toMatch(/\/admin\/flowchat\?prompt=/);
+    expect(ask).not.toMatch(/functions\/v1|functions\.invoke/);
+  });
+});
+
+describe('sidlistan', () => {
+  it('kan läggas undan, och valet minns per enhet', () => {
+    expect(page).toMatch(/localStorage\.getItem\(NAV_KEY\)/);
+    expect(page).toMatch(/aria-label=\{isMobile \? 'Show page list'/);
+  });
+
+  it('bredden dras, klamras och nås utan mus', () => {
+    expect(page).toMatch(/cursor-col-resize/);
+    expect(page).toMatch(/Math\.min\(SIDEBAR_MAX, Math\.max\(SIDEBAR_MIN/);
+    expect(page).toMatch(/role="separator"/);
+    expect(page).toMatch(/e\.key === 'ArrowLeft'/);
+    expect(page).toMatch(/e\.key === 'ArrowRight'/);
+    expect(page).toMatch(/localStorage\.getItem\(SIDEBAR_KEY\)/);
+  });
+
+  it('handtaget finns bara där det finns en lista att dra', () => {
+    expect(page).toMatch(/\{showNav && \(/);
+    expect(page).toMatch(/const showNav = !isMobile && navOpen && !writing/);
+  });
+
+  it('i redigeringsläge kliver listan och panelen undan — men inte för en ny sida', () => {
+    expect(page).toMatch(/const writing = editing && !!page/);
+    expect(page).toMatch(/\{!writing && \(\s*<SidePanel/);
   });
 });
 
 describe('skapandet är tyst, sökandet har vikten', () => {
-  it('ingen fylld helbreddsknapp för New page', () => {
+  it('ingen fylld knapp för New page — en ikon med namn för skärmläsare', () => {
+    expect(nav).toMatch(/onClick=\{onNew\}[\s\S]{0,80}aria-label="New page"/);
     expect(page).not.toMatch(/<Button onClick=\{handleNew\} size="sm" className="w-full">/);
   });
 
-  it('utan en diskret ikonknapp — som ändå går att nå med skärmläsare', () => {
-    expect(page).toMatch(/onClick=\{handleNew\}[\s\S]{0,200}variant="ghost"/);
-    expect(page).toMatch(/aria-label="New page"/);
-  });
-
-  it('sökrutan är kvar som ytans tyngsta element', () => {
-    expect(page).toMatch(/placeholder="Search pages & content…"/);
-    expect(page).toMatch(/⌘K/);
+  it('sökningen är listans första och tyngsta rad, och ⌘K öppnar den', () => {
+    expect(nav.indexOf('Search pages & content…')).toBeLessThan(nav.indexOf('>Pinned<'));
+    expect(nav).toMatch(/⌘K/);
+    expect(page).toMatch(/e\.key\.toLowerCase\(\) === 'k'\) \{\s*e\.preventDefault\(\);\s*setSearchOpen\(true\)/);
   });
 });
