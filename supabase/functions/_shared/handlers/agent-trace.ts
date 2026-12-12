@@ -9,7 +9,7 @@
 // FlowPilot's. See docs/architecture/agent-harness.md §4.
 
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { listRuns, getRun } from '../trace/read-model.ts';
+import { listRuns, getRun, UnknownTraceAgentError } from '../trace/read-model.ts';
 
 export async function executeAgentTrace(
   supabase: SupabaseClient,
@@ -24,11 +24,19 @@ export async function executeAgentTrace(
     return { run };
   }
 
-  const { runs } = await listRuns(supabase, {
-    limit: typeof args?.limit === 'number' ? args.limit : undefined,
-    agent: typeof args?.agent === 'string' ? args.agent : undefined,
-    sinceHours: typeof args?.since_hours === 'number' ? args.since_hours : undefined,
-  });
+  let runs;
+  try {
+    ({ runs } = await listRuns(supabase, {
+      limit: typeof args?.limit === 'number' ? args.limit : undefined,
+      agent: typeof args?.agent === 'string' ? args.agent : undefined,
+      sinceHours: typeof args?.since_hours === 'number' ? args.since_hours : undefined,
+    }));
+  } catch (err) {
+    if (err instanceof UnknownTraceAgentError) {
+      return { status: 'refused', code: 'INVALID_INPUT', retryable: false, hint: err.message };
+    }
+    throw err;
+  }
   return {
     runs,
     count: runs.length,

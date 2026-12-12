@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Fixed
+- `get_agent_trace` with `agent: "heartbeat"` lists the heartbeat's runs instead of failing. Its own schema offered `heartbeat`, and the filter went to the `agent_type` enum, which has no such value (`invalid input value for enum agent_type`, LiteIT 2026-12). A heartbeat is FlowPilot's run under an `hb_` trace id, so that is what the filter reads now (`traceAgentFilter`, `_shared/trace/read-model.ts`); an unknown name is refused with the names that exist, never sent to the database.
 - Only an admin measures which edge functions are deployed. #1135 mounted the probe on /admin for every staff member through the readiness checklist; the door answers admins only, so a project manager's /admin made a 401 call, the nightly view sweep counted it, and the fleet sync stopped on a red proof on 12-10 and 12-11. Staff read the stored report, as before.
 
 ### Added
