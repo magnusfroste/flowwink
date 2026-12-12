@@ -44,6 +44,7 @@ import { useModuleAccess } from '@/hooks/useRoleModuleAccess';
 import { useModules } from '@/hooks/useModules';
 import { useNavFeatureFlags, isFeatureFlagOn } from '@/hooks/useNavFeatureFlags';
 import { navigationGroups } from './adminNavigation';
+import { SEARCHABLE_VIEWS } from '@/lib/page-views';
 import { supabase } from '@/integrations/supabase/client';
 
 
@@ -219,6 +220,13 @@ export function AdminSearchCommand({ open, onOpenChange }: AdminSearchCommandPro
       return a.moduleId ? canAccess(a.moduleId) : true;
     });
   }, [modules, canAccess]);
+
+  // The views inside Accounting and HR (src/lib/page-views.ts): offered once
+  // something is typed, filtered by the same module and role rules as a page.
+  const views = useMemo(() => SEARCHABLE_VIEWS.filter((v) => {
+    if (modules && !(modules[v.moduleId]?.enabled ?? true)) return false;
+    return canAccess(v.moduleId);
+  }), [modules, canAccess]);
 
   const { data: hits, isFetching } = useQuery({
     queryKey: ['global-search', debouncedQuery],
@@ -412,6 +420,23 @@ export function AdminSearchCommand({ open, onOpenChange }: AdminSearchCommandPro
         )}
 
         {!showingDataResults && <CommandSeparator />}
+
+        {query.trim().length > 0 && views.length > 0 && (
+          <CommandGroup heading="Views">
+            {views.map((v) => (
+              <CommandItem
+                key={v.href}
+                value={`view ${v.parent} ${v.label} ${v.keywords}`}
+                onSelect={() => handleSelect(v.href, `${v.parent} · ${v.label}`, 'page')}
+                className="cursor-pointer"
+              >
+                <ArrowRight className="mr-2 h-4 w-4 text-muted-foreground" />
+                <span>{v.label}</span>
+                <span className="ml-2 text-xs text-muted-foreground">{v.parent}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
 
         {filteredGroups.map((group) => (
           <CommandGroup key={group.label} heading={group.label}>

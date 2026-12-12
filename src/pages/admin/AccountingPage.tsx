@@ -41,57 +41,11 @@ import { FilingsTab } from '@/components/admin/accounting/FilingsTab';
 import { FiscalYearProvider } from '@/components/admin/accounting/FiscalYearContext';
 import { FiscalYearSelector } from '@/components/admin/accounting/FiscalYearSelector';
 import { NewJournalEntryDialog } from '@/components/admin/accounting/NewJournalEntryDialog';
+import { ACCOUNTING_MORE, ACCOUNTING_PRIMARY, type AccountingTabId } from '@/lib/page-views';
 
-type TabId =
-  | 'overview'
-  | 'journal' | 'ledger' | 'pnl' | 'balance'
-  | 'vat' | 'momsdekl' | 'tax'
-  | 'opening' | 'analytic' | 'close' | 'filings' | 'yearend' | 'audit' | 'voucher' | 'budgets' | 'cashflow' | 'consolidation'
-  | 'pending' | 'events_to_book' | 'templates' | 'export' | 'settings';
-
-const PRIMARY: { id: TabId; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'journal', label: 'Journal' },
-  { id: 'ledger', label: 'General Ledger' },
-  { id: 'pnl', label: 'Profit & Loss' },
-  { id: 'balance', label: 'Balance Sheet' },
-  { id: 'vat', label: 'VAT' },
-  { id: 'momsdekl', label: 'VAT Declaration' },
-  { id: 'tax', label: 'Tax' },
-];
-
-const MORE: { group: string; items: { id: TabId; label: string }[] }[] = [
-  {
-    group: 'Books',
-    items: [
-      { id: 'opening', label: 'Opening Balances' },
-      { id: 'analytic', label: 'Analytic' },
-      { id: 'budgets', label: 'Budgets' },
-      { id: 'cashflow', label: 'Cash flow' },
-      { id: 'consolidation', label: 'Consolidation' },
-    ],
-  },
-  {
-    group: 'Compliance',
-    items: [
-      { id: 'close', label: 'Month close' },
-      { id: 'filings', label: 'Filings' },
-      { id: 'yearend', label: 'Year-End' },
-      { id: 'audit', label: 'Audit Trail' },
-      { id: 'voucher', label: 'Voucher Integrity' },
-    ],
-  },
-  {
-    group: 'Operations',
-    items: [
-      { id: 'pending', label: 'Approvals' },
-      { id: 'events_to_book', label: 'Events to book' },
-      { id: 'templates', label: 'Templates' },
-      { id: 'export', label: 'Export' },
-      { id: 'settings', label: 'Settings' },
-    ],
-  },
-];
+type TabId = AccountingTabId;
+const PRIMARY = ACCOUNTING_PRIMARY;
+const MORE = ACCOUNTING_MORE;
 
 const ALL_IDS = new Set<TabId>([
   ...PRIMARY.map((t) => t.id),

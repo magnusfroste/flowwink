@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- Every view inside Accounting (23) and HR (15) is a ⌘K destination. Type "moms", "huvudbok", "bokslut" or "semester" and the search opens that view; before, only "New journal entry" was findable and the rest sat behind tabs and More. The pages draw their tabs from the same lists (`src/lib/page-views.ts`, with the Swedish words an owner types), filtered by module and role like every page; a guard holds that a view a page shows is a view the search finds.
 - The second menu panel is gone. Accounting, HR, Sales and Support each opened a panel of their own beside the FlowWink sidebar (a "workspace", and the sidebar folded). After three weeks it read as one menu too many: the role matrix already narrows the sidebar at sign-in, and a person pins what they use in the top bar. Accounting and HR show their views as tabs again (Accounting: the main views plus More); every view keeps its address. A chat session (FlowChat, FlowWork) keeps its session list beside the conversation. docs/operators/workspaces.md says why.
 
 ### Fixed

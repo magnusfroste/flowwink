@@ -3,6 +3,7 @@ import { AdminPageContainer } from "@/components/admin/AdminPageContainer";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HR_VIEWS } from "@/lib/page-views";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEmployees, useLeaveRequests } from "@/hooks/useEmployees";
 import { EmployeeList } from "@/components/admin/hr/EmployeeList";
@@ -101,21 +102,11 @@ export default function HRPage() {
         <Tabs value={tab} onValueChange={setTab}>
           {/* Fifteen tabs: they wrap instead of running off the page. */}
           <TabsList className="h-auto flex-wrap justify-start">
-            <TabsTrigger value="guide">Start here</TabsTrigger>
-            <TabsTrigger value="employees">Employees</TabsTrigger>
-            <TabsTrigger value="leave">Leave Requests{pendingLeave > 0 && ` (${pendingLeave})`}</TabsTrigger>
-            <TabsTrigger value="allocations">Allocations</TabsTrigger>
-            <TabsTrigger value="balances">Balances</TabsTrigger>
-            <TabsTrigger value="payroll">Payroll</TabsTrigger>
-            <TabsTrigger value="orgchart">Org Chart</TabsTrigger>
-            <TabsTrigger value="performance">Performance</TabsTrigger>
-            <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            <TabsTrigger value="skills">Skills & Certs</TabsTrigger>
-            <TabsTrigger value="contracts">Contracts</TabsTrigger>
-            <TabsTrigger value="compensation">Compensation</TabsTrigger>
-            <TabsTrigger value="training">Training</TabsTrigger>
-            <TabsTrigger value="disciplinary">Disciplinary</TabsTrigger>
-            <TabsTrigger value="shifts">Shifts</TabsTrigger>
+            {HR_VIEWS.map((v) => (
+              <TabsTrigger key={v.id} value={v.id}>
+                {v.label}{v.id === 'leave' && pendingLeave > 0 && ` (${pendingLeave})`}
+              </TabsTrigger>
+            ))}
           </TabsList>
           <TabsContent value="guide">
             <HrGuide onOpenTab={setTab} onNewEmployee={() => setNewEmployeeOpen(true)} />
