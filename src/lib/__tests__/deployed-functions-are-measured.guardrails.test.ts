@@ -85,6 +85,15 @@ describe('the instance-health door', () => {
 });
 
 describe('the UI', () => {
+  it('only an admin measures — staff never call the admin door (two red proofs, 12-10 and 12-11)', () => {
+    const hook = read('src/hooks/useDeployedEdgeFunctions.ts');
+    const fn = hook.slice(hook.indexOf('export function useDeployedEdgeFunctions'));
+    const guard = fn.indexOf('if (!realIsAdmin) return readReport();');
+    expect(guard).toBeGreaterThan(0);
+    expect(guard).toBeLessThan(fn.indexOf("functions.invoke('instance-health'"));
+    expect(fn).toContain("queryKey: ['deployed-edge-functions', realIsAdmin ? 'probe' : 'report']");
+  });
+
   it('the hook measures first and labels a report as a report', () => {
     const hook = read('src/hooks/useDeployedEdgeFunctions.ts');
     expect(hook).toContain("check: 'functions'");
