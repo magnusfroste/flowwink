@@ -56,6 +56,8 @@ const corsHeaders = {
 
 const MAX_ITERATIONS = 12;
 const MAX_WALL_CLOCK_MS = 120_000; // 2 minutes — hard stop to prevent runaway (OpenClaw #3181)
+// Room after the loop for the run's own bookkeeping (state, outcome, trace).
+const LOOP_DEADLINE_MARGIN_MS = 10_000;
 
 // ─── Context loaders (heartbeat-specific) ─────────────────────────────────────
 
@@ -625,6 +627,9 @@ serve(async (req) => {
       // "deliberates but never executes" loop.)
       scoringIntent: (objectiveCtx || '').slice(0, 1500),
       enforceCadence: true,
+      // The loop ends the run itself before the hard stop below: a step that
+      // would not fit is not started (deadline.ts). The race stays as the net.
+      deadlineAt: startTime + MAX_WALL_CLOCK_MS - LOOP_DEADLINE_MARGIN_MS,
     });
 
     const timeoutPromise = new Promise<never>((_, reject) =>
@@ -666,6 +671,7 @@ serve(async (req) => {
           skillCategories: dispatchMode ? undefined : skillCategories,
           scoringIntent: (objectiveCtx || '').slice(0, 1500),
           enforceCadence: true,
+          deadlineAt: startTime + MAX_WALL_CLOCK_MS - LOOP_DEADLINE_MARGIN_MS,
         });
         const cpTimeout = new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('completion-pass timeout')), wallClockLeft - 5_000));
