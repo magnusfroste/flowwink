@@ -16,16 +16,11 @@ a gate: the HR page opens on it while the company has no employees yet, and
 on *Employees* after that — whoever needs the guide finds it at the top of
 the HR menu, whoever knows the job is not made to pass it.
 
-**HR is a workspace**, like accounting: opening it folds the FlowWink sidebar
-and shows the HR menu — *To do* (Start here, Leave requests with the pending
-count, Recruitment with new applications), *People* (Employees, Org chart,
-Employment contracts), *Time & leave* (allocations, balances, attendance,
-shifts, Timesheets), *Pay* (Payroll, Compensation, Payroll export) and
-*Development* (performance, skills, training, disciplinary). Only a person
-whose role has HR sees it; payroll, recruitment and timesheets show only with
-their own module's access. Employees keep their own leave, expenses and
-payslips under *My account*, outside it. Definition: `HR_WORKSPACE` in
-`src/lib/workspaces.ts`.
+HR is one page, `/admin/hr`, with every view as a tab (`?tab=`): Start here,
+Employees, Leave requests (with the pending count), allocations, balances,
+payroll, org chart, performance, attendance, skills, contracts and the rest.
+Only a person whose role has HR sees it. Employees keep their own leave,
+expenses and payslips under *My account*.
 
 The guide:
 

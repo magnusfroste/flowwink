@@ -244,8 +244,7 @@ describe('reports where they belong — on the subject\'s page, in the accountin
     expect(EXEC).not.toMatch(/p_subject_type: s\('subject_type'\)/);
   });
 
-  it('the accounting workspace lists the reports written for the books', () => {
-    expect(readFileSync('src/lib/workspaces.ts', 'utf8')).toMatch(/href: '\/admin\/reports\?for=accounting', moduleId: 'reports'/);
+  it('the reports page narrows to one audience', () => {
     expect(readFileSync('src/pages/admin/ReportsPage.tsx', 'utf8')).toMatch(/r\.audience_module === audience/);
   });
 });
