@@ -1,7 +1,7 @@
 /**
  * FlowChat and Flowwork look the same: one frame (ChatShell), one text box
- * (ChatComposer), sessions on the LEFT beside an admin menu that folds to
- * icons while you chat, and on the right the session's overview in folding
+ * (ChatComposer), sessions on the LEFT beside the admin menu (left as the
+ * person set it — never folded for them), and on the right the session's overview in folding
  * sections — Running, Outputs, Changes, Context, Sources — where an opened
  * output (a document) takes the whole panel (2026-10-30, after comparing
  * with the Claude Code app's session panel).
@@ -27,9 +27,11 @@ describe('one chat layout', () => {
     expect(existsSync('src/components/admin/chat/ContextAside.tsx')).toBe(false);
   });
 
-  it('the admin menu folds to icons on the way into a chat (once, desktop only)', () => {
-    expect(shell).toMatch(/const \{ open, setOpen, isMobile \} = useSidebar\(\)/);
-    expect(shell).toMatch(/if \(!isMobile && open\) setOpen\(false\)/);
+  it('a chat leaves the admin menu as the person set it — no fold on the way in', () => {
+    for (const src of [shell, flowchat, flowwork]) {
+      expect(src).not.toMatch(/setOpen\(false\)/);
+      expect(src).not.toMatch(/setOpenMobile\(false\)/);
+    }
   });
 
   it('both type into ChatComposer — no pill input of their own', () => {
