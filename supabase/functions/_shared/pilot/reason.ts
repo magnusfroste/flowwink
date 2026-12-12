@@ -68,6 +68,7 @@ import { getBuiltInTools, getDispatchTools } from './built-in-tools.ts';
 import { createTraceRecorder } from '../trace/events.ts';
 import { lessonText } from './lesson-text.ts';
 import { foldReadToolResults, type LoopMessage } from './fold-tool-results.ts';
+import { deadlineStopsLoop } from './deadline.ts';
 import { measurePrompt, type StepSize } from './prompt-sizes.ts';
 import { SERVICE_CALLER, type ExecuteRequest, type SkillRunner } from '../execute/types.ts';
 
@@ -1207,10 +1208,15 @@ export async function reason(
     const recentToolCalls: string[] = [];                    // Same-action detection buffer
     let finishedWithAnswer = false;
 
+    let slowestStepMs = 0;
+    let stepStartedAt = 0;
     for (let i = 0; i < maxIterations; i++) {
-      if (config.deadlineAt && Date.now() >= config.deadlineAt) {
-        why.add('budget_stop', `Stopped: the surface's time limit was reached after ${i} iterations.`, { iteration: i, reason: 'deadline' });
-        console.log(`[reason] trace=${traceId} Deadline reached at iteration ${i}`);
+      if (stepStartedAt) slowestStepMs = Math.max(slowestStepMs, Date.now() - stepStartedAt);
+      stepStartedAt = Date.now();
+      if (deadlineStopsLoop(Date.now(), config.deadlineAt, slowestStepMs)) {
+        why.add('budget_stop', `Stopped: the surface's time limit was reached, or the next step would not fit in it, after ${i} iterations.`, { iteration: i, reason: 'deadline', slowest_step_ms: slowestStepMs });
+        console.log(`[reason] trace=${traceId} Deadline: stopping at iteration ${i} (slowest step ${slowestStepMs} ms)`);
+        finalResponse = finalResponse || `Stopped at the time limit after ${i} steps: ${actionsExecuted.length} actions done. The next cycle continues.`;
         break;
       }
 
