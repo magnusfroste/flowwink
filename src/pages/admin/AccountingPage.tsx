@@ -5,8 +5,6 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useWorkspace } from '@/hooks/useWorkspace';
-import { activeItem } from '@/lib/workspaces';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -130,10 +128,8 @@ function TabView({ tab, onNavigate }: { tab: TabId; onNavigate: (id: string) => 
 }
 
 /**
- * Accounting is a workspace (src/lib/workspaces.ts): its menu is the panel on
- * the left, and every view has its own address (?tab=). The tab row below is
- * only the fallback for a session with no panel (accounting switched off for
- * the panel's module check while an admin still opens the page).
+ * Every view has its own address (?tab=): the main views as tabs, the rest
+ * under More.
  */
 export default function AccountingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -146,7 +142,6 @@ export default function AccountingPage() {
   };
   const go = (id: string) => ALL_IDS.has(id as TabId) && setTab(id as TabId);
   const [showCreate, setShowCreate] = useState(false);
-  const workspace = useWorkspace();
 
   useOpenOnQueryParam('new', '1', () => setShowCreate(true));
 
@@ -154,20 +149,18 @@ export default function AccountingPage() {
   const activeMore = !inPrimary
     ? MORE.flatMap((g) => g.items).find((i) => i.id === tab)
     : null;
-  const current = workspace ? activeItem(workspace.def, '/admin/accounting', `?tab=${tab}`) : null;
 
   return (
     <AdminLayout>
       <AdminPageContainer>
         <FiscalYearProvider>
         <AdminPageHeader
-          title={current?.label ?? 'Accounting'}
-          description={current ? undefined : 'Double-entry bookkeeping, ledgers and financial reports'}
+          title="Accounting"
+          description="Double-entry bookkeeping, ledgers and financial reports"
         >
           <FiscalYearSelector />
         </AdminPageHeader>
 
-          {!workspace && (
             <div className="flex items-center gap-2 flex-wrap mb-4">
               <Tabs value={tab} onValueChange={go}>
                 <TabsList>
@@ -208,7 +201,6 @@ export default function AccountingPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          )}
 
           <TabView tab={tab} onNavigate={go} />
         </FiscalYearProvider>

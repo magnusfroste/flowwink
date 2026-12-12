@@ -215,48 +215,21 @@ See `docs/processes/` for full E2E diagrams.
 
 ---
 
-## Admin UI — the accounting workspace
+## Admin UI
 
-Accounting is a **workspace**: you spend an hour in it, not a minute, so it has
-its own menu, the way Fortnox, Bokio and Visma do. Opening `/admin/accounting`
-folds the FlowWink sidebar to icons and shows the accounting menu beside it:
+Accounting is one page, `/admin/accounting`, and every view has its own
+address (`?tab=`): the main views as tabs, the rest under **More** (grouped:
+day to day, month, reports, year & authorities, setup). Bank, invoices,
+supplier invoices, expenses, payroll and fixed assets are their own pages in
+the FlowWink menu. Who sees Accounting at all is the role matrix: a role
+without the module never meets it.
 
-| Section | Entries |
-|---|---|
-| **To do** | Overview (*Needs attention* from `check_books`, with a count), Events to book, Pending operations, Approvals |
-| **Day to day** | Journal, Bank & reconciliation, Customer invoices, Supplier invoices, Expenses, Payroll, Fixed assets |
-| **Month** | Month close, VAT, VAT declaration |
-| **Reports** | General ledger, Profit & loss, Balance sheet, Cash flow, Budgets, Analytic, Consolidation |
-| **Year & authorities** | Filings & deadlines, Tax, Year-end, Audit trail, Voucher archive, Export (SIE) |
-| **Setup** | Opening balances, Booking templates, Currencies, Settings |
-
-- **Every view has its own address** (`/admin/accounting?tab=pnl`), so a link
-  to the VAT declaration can be shared and the back button works.
-- **The finance pages of other modules** (invoices, supplier invoices, bank,
-  expenses, payroll, fixed assets, currencies) open inside the workspace when
-  you reach them from its menu: the menu stays. Reached from the everyday
-  FlowWink menu, they open as usual, without it. A page outside the
-  workspace ends the session; **← FlowWink** at the top leaves it.
-- **Who sees it:** only a person whose role is granted the Accounting module.
-  Each entry is filtered by the same gate as the page itself and by its
-  module being on, so the menu never offers a page the person would be
-  refused. An employee who hands in an expense or reports time never meets
-  the workspace; those pages stay in their everyday menu.
-- **On a phone** the menu is a picker above the page.
-- **No setting for the folded menu — your own gesture is remembered.** Open
-  the FlowWink menu again inside a workspace (the toggle at its top) and it
-  stays open in every workspace in this browser; fold it and it stays folded.
-
-The definition is data (`src/lib/workspaces.ts`, `ACCOUNTING_WORKSPACE`); the
-panel (`src/components/admin/workspace/WorkspacePanel.tsx`) is generic — HR is
-the second workspace (`HR_WORKSPACE`, see [HR guide](hr-guide.md)), and
-**Sales** and **Support** the third and fourth. Those two have no hub page:
-their own pages start them (`startPaths` — Sales on Deals, Contacts, Companies,
-Activities, Pipeline stages, Customer 360; Support on Tickets, FlowBox and the
-SLA monitor), a detail page (`/admin/companies/<id>`) keeps the workspace its
-list page belongs to, and a page two workspaces name (Contacts) stays in the
-one you are in. Guardrail:
-`src/lib/__tests__/workspaces.guardrails.test.ts`.
+Until 2026-12-12 Accounting, HR, Sales and Support each had a second menu
+panel beside the FlowWink sidebar (a "workspace"). It was removed: the role
+matrix already narrows the menu at sign-in, a person pins what they use in the
+top bar, and a second panel in another colour beside the first read as one
+menu too many. The one place a panel beside the menu stays is a chat session
+(FlowChat, FlowWork), where the list of sessions is the work itself.
 
 ---
 

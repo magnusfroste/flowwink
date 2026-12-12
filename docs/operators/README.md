@@ -23,7 +23,7 @@ You're an operator if you want to **use** FlowWink for a business — not modify
 | Security & auth model | [`../guides/security.md`](../guides/security.md) |
 | **System Settings reference** (`/admin/settings`) | [`./system-settings.md`](./system-settings.md) |
 | **Users, access & invitations** | [`./users-access-and-invites.md`](./users-access-and-invites.md) |
-| **Workspaces** — Accounting, HR, Sales and Support with their own menu | [`./workspaces.md`](./workspaces.md) |
+| **Workspaces** (retired 2026-12-12) — why the second menu panel went | [`./workspaces.md`](./workspaces.md) |
 | **Telemetry** — the daily ping, the feedback endpoint, the switch | [`./telemetry.md`](./telemetry.md) |
 | **Two-factor authentication** — enroll per person, require per instance, reset a lost phone | [`./mfa.md`](./mfa.md) |
 
