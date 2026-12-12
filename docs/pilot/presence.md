@@ -43,7 +43,7 @@ Default protocol:
 2. ADVANCE   — Execute objective steps IN PRIORITY ORDER (highest score first).
                Use advance_plan with chain=true.
 
-3. AUTOMATIONS — Execute DUE (⏰) automations via execute_automation.
+3. AUTOMATIONS — They run on their own. Only one marked ⏰ DUE (overdue: the dispatcher is not firing it) is yours to run via execute_automation; one with a last_error is yours to look into.
 
 4. EVALUATE  — With the budget that is left, call evaluate_outcomes for the
                agent's OWN unevaluated actions and score each with record_outcome.
