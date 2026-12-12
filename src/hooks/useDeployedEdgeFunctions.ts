@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { ALL_EDGE_FUNCTIONS } from '@/lib/edge-function-registry';
 import instanceManifest from '../../supabase/seed/instance-manifest.json';
 
@@ -19,6 +20,12 @@ import instanceManifest from '../../supabase/seed/instance-manifest.json';
  * probe cannot run (an older instance-health without the check, no admin
  * session) the UI reads what the deploy tool last said, and says so.
  * `functions: null` = nothing measured and nothing reported.
+ *
+ * Only an admin measures (2026-12-12): the door answers an admin and the
+ * service role, and the readiness checklist mounts this hook on /admin for
+ * every staff member. A project manager's /admin made a 401 call, the nightly
+ * view sweep counted it, and two nights of fleet syncs stopped on a red proof.
+ * Anyone else reads the report — and the Modules card never alarms on one.
  */
 export interface DeployedEdgeFunctions {
   functions: string[] | null;
@@ -63,9 +70,12 @@ async function readReport(): Promise<DeployedEdgeFunctions> {
 }
 
 export function useDeployedEdgeFunctions() {
+  // The real role, not a role preview: the door asks the database, not the view.
+  const { realIsAdmin } = useAuth();
   return useQuery<DeployedEdgeFunctions>({
-    queryKey: ['deployed-edge-functions', 'probe'],
+    queryKey: ['deployed-edge-functions', realIsAdmin ? 'probe' : 'report'],
     queryFn: async () => {
+      if (!realIsAdmin) return readReport();
       try {
         const { data, error } = await supabase.functions.invoke('instance-health', {
           body: { check: 'functions', names: functionsToProbe() },

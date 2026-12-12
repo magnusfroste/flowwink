@@ -8,6 +8,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ## [Unreleased]
 
+### Fixed
+- Only an admin measures which edge functions are deployed. #1135 mounted the probe on /admin for every staff member through the readiness checklist; the door answers admins only, so a project manager's /admin made a 401 call, the nightly view sweep counted it, and the fleet sync stopped on a red proof on 12-10 and 12-11. Staff read the stored report, as before.
+
 ### Added
 - Which edge functions are deployed is measured, not read from the deploy tool's report. `instance-health` with `check: 'functions'` (admin) sends one OPTIONS per slug to the project's own gateway; a function is missing only when the gateway itself answers NOT_FOUND. On optic the Modules page asked for `flowwink.sh /update-funcs` for einvoice and webmeet-ice, which both answered: the report it read was written on 2026-08-05, and every deploy since came through Supabase's GitHub integration, which writes none. The "deploy needed" alarm now fires only on a measurement, the readiness row can be green, and a clean measurement refreshes the stored report.
 - A subscription that was never invoiced can be deleted. Subscriptions → a row's menu → Delete (never invoiced), for an admin, behind a confirmation. On optic three test subscriptions from August counted as active in MRR, renewals and the portal, and nothing could remove them — the two born from agreements could not even be cancelled. `delete_subscription` refuses a subscription an invoice points at (it is part of the books: cancel it) and one still live at Stripe, takes its events, usage and dunning with it, and writes what it deleted to the audit log.
