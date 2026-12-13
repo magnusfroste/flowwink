@@ -8,14 +8,13 @@ import { Plus, Clock, FileOutput } from 'lucide-react';
 import { useInvoices, getInvoiceCustomerName, getInvoiceCustomerEmail, getInvoiceCompanyName, type InvoiceStatus } from '@/hooks/useInvoices';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { InvoiceDetailSheet } from '@/components/admin/invoices/InvoiceDetailSheet';
 import { CreateInvoiceDialog } from '@/components/admin/invoices/CreateInvoiceDialog';
 import { InvoiceFromTimesheetsDialog } from '@/components/admin/invoices/InvoiceFromTimesheetsDialog';
 import { InvoiceBasisExportDialog } from '@/components/admin/invoices/InvoiceBasisExportDialog';
 import { EinvoiceSettingsCard } from '@/components/admin/invoices/EinvoiceSettingsCard';
 import { ArAgingReportTab } from '@/components/admin/invoices/ArAgingReportTab';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
-import { useSelectOnQueryParam } from '@/hooks/useSelectOnQueryParam';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useTabParam } from '@/hooks/useTabParam';
@@ -36,18 +35,22 @@ export default function InvoicesPage() {
   const view = (['invoices', 'aging', 'einvoice'].includes(tabParam) ? tabParam : 'invoices') as 'invoices' | 'aging' | 'einvoice';
   const setView = setTabParam;
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
   const [timesheetOpen, setTimesheetOpen] = useState(false);
   const [basisOpen, setBasisOpen] = useState(false);
   useOpenOnQueryParam('new', '1', () => setCreateOpen(true));
-  // Deep link from SLA Monitor: /admin/invoices?invoice=<id>
-  useSelectOnQueryParam('invoice', setSelectedId);
+  // An invoice is a page (/admin/invoices/:id). The old deep link
+  // /admin/invoices?invoice=<id> (SLA Monitor, orders, agent work) still lands on it.
+  const deepLinked = searchParams.get('invoice');
 
 
   const { data: invoices = [], isLoading } = useInvoices(
     statusFilter === 'all' ? undefined : statusFilter
   );
+
+  if (deepLinked) return <Navigate to={`/admin/invoices/${deepLinked}`} replace />;
 
   return (
     <AdminLayout>
@@ -122,7 +125,7 @@ export default function InvoicesPage() {
                         <TableRow
                           key={inv.id}
                           className="cursor-pointer"
-                          onClick={() => setSelectedId(inv.id)}
+                          onClick={() => navigate(`/admin/invoices/${inv.id}`)}
                         >
                           <TableCell className="font-mono text-sm">{inv.invoice_number}</TableCell>
                           <TableCell>
@@ -153,12 +156,6 @@ export default function InvoicesPage() {
             </div>
           </>
         )}
-
-        <InvoiceDetailSheet
-          invoiceId={selectedId}
-          open={!!selectedId}
-          onOpenChange={(open) => !open && setSelectedId(null)}
-        />
 
         <CreateInvoiceDialog open={createOpen} onOpenChange={setCreateOpen} />
         <InvoiceFromTimesheetsDialog open={timesheetOpen} onOpenChange={setTimesheetOpen} />

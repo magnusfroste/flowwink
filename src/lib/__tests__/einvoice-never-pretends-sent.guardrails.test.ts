@@ -58,7 +58,7 @@ describe('the ledger and the skills', () => {
     expect(skills.get('send_einvoice')?.handler).toBe('edge:einvoice');
     const hook = read('src/hooks/useEinvoice.ts');
     expect(hook).toMatch(/functions\.invoke\('einvoice'/);
-    expect(read('src/components/admin/invoices/InvoiceDetailSheet.tsx')).toMatch(/<EinvoicePanel invoice=\{invoice\} \/>/);
+    expect(read('src/pages/admin/InvoiceDetailPage.tsx')).toMatch(/<EinvoicePanel invoice=\{invoice\} \/>/);
     expect(read('src/pages/admin/InvoicesPage.tsx')).toMatch(/<TabsTrigger value="einvoice">E-invoice<\/TabsTrigger>/);
   });
 

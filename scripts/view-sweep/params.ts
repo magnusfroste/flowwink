@@ -92,6 +92,8 @@ const RESOLVERS: Record<string, string> = {
   '/admin/leads/:id': `select id::text as id from leads order by created_at desc limit 1`,
   '/admin/contacts/:id': `select id::text as id from leads order by created_at desc limit 1`,
   '/admin/deals/:id': `select id::text as id from deals order by created_at desc limit 1`,
+  '/admin/quotes/:id': `select id::text as id from quotes order by created_at desc limit 1`,
+  '/admin/invoices/:id': `select id::text as id from invoices order by created_at desc limit 1`,
   '/admin/companies/:id': `select id::text as id from companies order by created_at desc limit 1`,
   '/admin/knowledge-base/:id': `select id::text as id from kb_articles order by created_at limit 1`,
   '/admin/wiki/:slug': `select slug from wiki_pages order by created_at limit 1`,
@@ -100,6 +102,7 @@ const RESOLVERS: Record<string, string> = {
      from flowtable_tables t join flowtable_bases b on b.id = t.base_id order by t.created_at limit 1`,
   '/admin/customer/:identifier': `select id::text as identifier from leads order by created_at desc limit 1`,
   '/admin/contracts/:id': `select id::text as id from contracts order by created_at desc limit 1`,
+  '/admin/documents/:id': `select id::text as id from documents order by created_at desc limit 1`,
   '/admin/recruitment/candidates/:id': `select id::text as id from applications order by created_at desc limit 1`,
   '/admin/recruitment/jobs/:id': `select id::text as id from job_postings order by created_at desc limit 1`,
 };

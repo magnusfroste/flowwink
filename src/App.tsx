@@ -166,7 +166,9 @@ const TicketsPage = lazy(() => import("./pages/admin/TicketsPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
+const InvoiceDetailPage = lazy(() => import("./pages/admin/InvoiceDetailPage"));
 const QuotesPage = lazy(() => import("./pages/admin/QuotesPage"));
+const QuoteDetailPage = lazy(() => import("./pages/admin/QuoteDetailPage"));
 const QuoteTemplatesPage = lazy(() => import("./pages/admin/QuoteTemplatesPage"));
 const PublicQuotePage = lazy(() => import("./pages/PublicQuotePage"));
 const SignatureCertificatePage = lazy(() => import("./pages/SignatureCertificatePage"));
@@ -192,6 +194,7 @@ const RecruitmentPage = lazy(() => import("./pages/admin/RecruitmentPage"));
 const CandidatePage = lazy(() => import("./pages/admin/CandidatePage"));
 const JobAdminPage = lazy(() => import("./pages/admin/JobAdminPage"));
 const DocumentsPage = lazy(() => import("./pages/admin/DocumentsPage"));
+const DocumentDetailPage = lazy(() => import("./pages/admin/DocumentDetailPage"));
 const ProjectsPage = lazy(() => import("./pages/admin/ProjectsPage"));
 const CalendarPage = lazy(() => import("./pages/admin/CalendarPage"));
 const SubscriptionsPage = lazy(() => import("./pages/admin/SubscriptionsPage"));
@@ -473,7 +476,9 @@ const router = createBrowserRouter([
       { path: "/admin/reports", element: <ReportsPage /> },
       { path: "/admin/reports/:slug", element: <ReportsPage /> },
       { path: "/admin/invoices", element: <InvoicesPage /> },
+      { path: "/admin/invoices/:id", element: <InvoiceDetailPage /> },
       { path: "/admin/quotes", element: <QuotesPage /> },
+      { path: "/admin/quotes/:id", element: <QuoteDetailPage /> },
       { path: "/admin/quotes/templates", element: <QuoteTemplatesPage /> },
       { path: "/quote/:token", element: <PublicQuotePage /> },
       { path: "/quote/:token/certificate", element: <SignatureCertificatePage /> },
@@ -510,6 +515,7 @@ const router = createBrowserRouter([
       { path: "/admin/recruitment/jobs/:id", element: <JobAdminPage /> },
       { path: "/admin/documents", element: <DocumentsPage /> },
       { path: "/admin/documents/rooms", element: <DocumentRoomsPage /> },
+      { path: "/admin/documents/:id", element: <DocumentDetailPage /> },
       { path: "/admin/projects", element: <ProjectsPage /> },
       { path: "/admin/calendar", element: <CalendarPage /> },
       { path: "/admin/subscriptions", element: <SubscriptionsPage /> },

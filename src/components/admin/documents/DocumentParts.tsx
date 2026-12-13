@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react';
 import { format } from 'date-fns';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,57 +17,56 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
-import { getDocumentSignedUrl, isDownloadableDocument, type Document } from '@/hooks/useDocuments';
+import { isDownloadableDocument, type Document } from '@/hooks/useDocuments';
 import {
   useDocumentVersions, useReplaceDocumentFile, useRestoreDocumentVersion,
   useDocumentShareLinks, useCreateDocumentShareLink, useRevokeDocumentShareLink, publicShareUrl,
   useDocumentSignatureRequests, useCreateDocumentSignatureRequest, useCancelDocumentSignatureRequest, publicSignUrl,
 } from '@/hooks/useDocumentAdvanced';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { fmtBytes, openDocumentFile } from '@/lib/document-files';
 
-interface Props {
-  doc: Document | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
 
-const fmtBytes = (n: number | null | undefined) => {
-  if (!n) return '—';
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-};
 
-export function DocumentDetailSheet({ doc, open, onOpenChange }: Props) {
-  if (!doc) return null;
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-2 flex-wrap">
-            <span className="truncate">{doc.title}</span>
-            {(doc as any).signed_at && (
-              <Badge variant="outline" className="gap-1">
-                <CheckCircle2 className="h-3 w-3" /> Signed
-              </Badge>
-            )}
-          </SheetTitle>
-          <p className="text-xs text-muted-foreground">{doc.file_name} · {fmtBytes(doc.file_size_bytes)}</p>
-        </SheetHeader>
+// ---------- Content (the middle of the document page) ----------
 
-        <div className="mt-6 space-y-4">
-          <VersionsCard doc={doc} />
-          <SharesCard doc={doc} />
-          <SignaturesCard doc={doc} />
+/** What the document holds: the extracted text, read in the middle of the
+ *  page. For a document whose bytes are not fetchable (demo fixtures, or a
+ *  file that lives only as extracted text) this IS the honest "open": the
+ *  module's real product is the searchable content. */
+export function DocumentContent({ doc }: { doc: Document }) {
+  if (doc.content_md) {
+    return (
+      <article className="space-y-3">
+        {!isDownloadableDocument(doc.file_url) && (
+          <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <FileText className="h-3.5 w-3.5" /> No file to download — this is what the document holds.
+          </p>
+        )}
+        <div className="prose prose-sm max-w-none dark:prose-invert">
+          <ReactMarkdown>{doc.content_md}</ReactMarkdown>
         </div>
-      </SheetContent>
-    </Sheet>
+      </article>
+    );
+  }
+  if (doc.extraction_status && doc.extraction_status !== 'success') {
+    return (
+      <p className="rounded-lg bg-muted px-4 py-3 text-[13px] text-muted-foreground">
+        No extracted content — status <span className="font-medium text-foreground">{doc.extraction_status}</span>
+        {doc.extraction_error ? `: ${doc.extraction_error}` : '.'}
+      </p>
+    );
+  }
+  return (
+    <p className="rounded-lg bg-muted px-4 py-3 text-[13px] text-muted-foreground">
+      No text has been read out of this file. Open the file to see it.
+    </p>
   );
 }
 
 // ---------- Versions ----------
 
-function VersionsCard({ doc }: { doc: Document }) {
+export function DocumentVersions({ doc }: { doc: Document }) {
   const { formatDateTime } = usePlatformFormat();
   const { data: versions = [], isLoading } = useDocumentVersions(doc.id);
   const replace = useReplaceDocumentFile();
@@ -83,60 +80,22 @@ function VersionsCard({ doc }: { doc: Document }) {
     e.target.value = '';
   };
 
-  const open = async (path: string) => {
-    if (/^https?:\/\//i.test(path)) {
-      window.open(path, '_blank', 'noopener');
-      return;
-    }
-    const url = await getDocumentSignedUrl(path, 120);
-    if (url) window.open(url, '_blank', 'noopener');
-  };
+  const open = openDocumentFile;
 
   return (
-    <div className="space-y-4">
-    {/* Extracted content — for a document whose bytes are not fetchable (demo
-        fixtures, or a file that lives only as extracted text) this IS the
-        honest "open": the module's real product is the searchable content. */}
-    {doc.content_md ? (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="h-4 w-4" /> Extracted content
-            {!isDownloadableDocument(doc.file_url) && (
-              <span className="text-xs font-normal text-muted-foreground">
-                — no file to download; this is what the document holds
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="prose prose-sm dark:prose-invert max-w-none max-h-96 overflow-y-auto rounded-md border bg-muted/30 p-3">
-            <ReactMarkdown>{doc.content_md}</ReactMarkdown>
-          </div>
-        </CardContent>
-      </Card>
-    ) : doc.extraction_status && doc.extraction_status !== 'success' ? (
-      <Card>
-        <CardContent className="py-4 text-sm text-muted-foreground">
-          No extracted content — status <span className="font-medium text-foreground">{doc.extraction_status}</span>
-          {doc.extraction_error ? `: ${doc.extraction_error}` : '.'}
-        </CardContent>
-      </Card>
-    ) : null}
-
-    <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
+    <section className="space-y-3 px-1">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
           <History className="h-4 w-4" /> Version history
-        </CardTitle>
+        </p>
         <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={replace.isPending}>
-          <Upload className="h-4 w-4 mr-1" /> Upload new version
+          <Upload className="h-4 w-4 mr-1" /> Upload version
         </Button>
         <input ref={inputRef} type="file" className="hidden" onChange={onPick} />
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </div>
+      <div className="space-y-2">
         <div className="rounded-md border p-2 text-sm flex items-center gap-2 bg-muted/40">
-          <Badge>v{(doc as any).current_version_no ?? 1}</Badge>
+          <Badge>v{(doc as { current_version_no?: number | null }).current_version_no ?? 1}</Badge>
           <div className="flex-1 truncate">{doc.file_name} <span className="text-muted-foreground">(current)</span></div>
           {isDownloadableDocument(doc.file_url) ? (
             <Button size="sm" variant="ghost" onClick={() => open(doc.file_url)}>Open</Button>
@@ -167,15 +126,14 @@ function VersionsCard({ doc }: { doc: Document }) {
             </Button>
           </div>
         ))}
-      </CardContent>
-    </Card>
-    </div>
+      </div>
+    </section>
   );
 }
 
 // ---------- Share links ----------
 
-function SharesCard({ doc }: { doc: Document }) {
+export function DocumentShares({ doc }: { doc: Document }) {
   const { formatDateTime } = usePlatformFormat();
   const { data: links = [] } = useDocumentShareLinks(doc.id);
   const create = useCreateDocumentShareLink();
@@ -191,11 +149,11 @@ function SharesCard({ doc }: { doc: Document }) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
+    <section className="space-y-3 px-1">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
           <Share2 className="h-4 w-4" /> Share links
-        </CardTitle>
+        </p>
         <Dialog open={openDialog} onOpenChange={setOpenDialog}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">Create link</Button>
@@ -205,7 +163,7 @@ function SharesCard({ doc }: { doc: Document }) {
             <div className="space-y-3">
               <div>
                 <Label>Permissions</Label>
-                <Select value={perms} onValueChange={(v) => setPerms(v as any)}>
+                <Select value={perms} onValueChange={(v) => setPerms(v as 'view' | 'download')}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="download">Download</SelectItem>
@@ -233,8 +191,8 @@ function SharesCard({ doc }: { doc: Document }) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </div>
+      <div className="space-y-2">
         {links.length === 0 ? (
           <p className="text-xs text-muted-foreground">No share links yet.</p>
         ) : links.map((l) => {
@@ -265,14 +223,14 @@ function SharesCard({ doc }: { doc: Document }) {
             </div>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
 // ---------- Signature requests ----------
 
-function SignaturesCard({ doc }: { doc: Document }) {
+export function DocumentSignatures({ doc }: { doc: Document }) {
   const { formatDateTime } = usePlatformFormat();
   const { data: requests = [] } = useDocumentSignatureRequests(doc.id);
   const create = useCreateDocumentSignatureRequest();
@@ -294,11 +252,11 @@ function SignaturesCard({ doc }: { doc: Document }) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
+    <section className="space-y-3 px-1">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
           <PenTool className="h-4 w-4" /> Signature requests
-        </CardTitle>
+        </p>
         <Dialog open={openDialog} onOpenChange={setOpenDialog}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">Request signature</Button>
@@ -338,8 +296,8 @@ function SignaturesCard({ doc }: { doc: Document }) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </div>
+      <div className="space-y-2">
         {requests.length === 0 ? (
           <p className="text-xs text-muted-foreground">No signature requests yet.</p>
         ) : requests.map((r) => {
@@ -373,7 +331,7 @@ function SignaturesCard({ doc }: { doc: Document }) {
             </div>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

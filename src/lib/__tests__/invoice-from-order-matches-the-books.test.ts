@@ -131,8 +131,9 @@ describe('an order is invoiced at what the customer paid', () => {
     it('only a draft can be deleted, in the write and on the button', () => {
       const hook = readFileSync('src/hooks/useInvoices.ts', 'utf8');
       expect(hook).toContain(".delete().eq('id', id).eq('status', 'draft')");
-      const sheet = readFileSync('src/components/admin/invoices/InvoiceDetailSheet.tsx', 'utf8');
-      expect(sheet).toMatch(/invoice\.status === 'draft' && \(\s*<Button[^>]*onClick=\{handleDelete\}/);
+      // The invoice is a page since 2026-12-13; delete sits last in its ··· menu.
+      const page = readFileSync('src/pages/admin/InvoiceDetailPage.tsx', 'utf8');
+      expect(page).toMatch(/invoice\.status === 'draft' && \([\s\S]{0,300}?onSelect=\{handleDelete\}/);
     });
   });
 });

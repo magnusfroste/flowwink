@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageContainer } from "@/components/admin/AdminPageContainer";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -10,12 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useDocuments, useDeleteDocument, getDocumentSignedUrl, isDownloadableDocument, type Document } from "@/hooks/useDocuments";
+import { useDocuments, useDeleteDocument, getDocumentSignedUrl, isDownloadableDocument } from "@/hooks/useDocuments";
 import { FileText, Trash2, ExternalLink, FolderOpen, Plus, DoorOpen } from "lucide-react";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { AddDocumentDialog } from "@/components/admin/documents/AddDocumentDialog";
 import { DocumentTagsCell } from "@/components/admin/documents/DocumentTagsCell";
-import { DocumentDetailSheet } from "@/components/admin/documents/DocumentDetailSheet";
 
 const CATEGORIES = ["all", "general", "contract", "hr", "finance", "project"];
 
@@ -27,11 +26,11 @@ function formatSize(bytes: number | null) {
 }
 
 export default function DocumentsPage() {
+  const navigate = useNavigate();
   const { formatDateTime } = usePlatformFormat();
   const [category, setCategory] = useState("all");
   const [tagFilter, setTagFilter] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
-  const [detailDoc, setDetailDoc] = useState<Document | null>(null);
   const { data: documents, isLoading } = useDocuments(category);
   const deleteDoc = useDeleteDocument();
 
@@ -119,7 +118,7 @@ export default function DocumentsPage() {
                     </TableHeader>
                     <TableBody>
                       {filteredDocs.map((doc) => (
-                        <TableRow key={doc.id} className="cursor-pointer" onClick={() => setDetailDoc(doc)}>
+                        <TableRow key={doc.id} className="cursor-pointer" onClick={() => navigate(`/admin/documents/${doc.id}`)}>
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <FileText className="h-4 w-4 text-muted-foreground" />
@@ -169,7 +168,6 @@ export default function DocumentsPage() {
         </Tabs>
 
         <AddDocumentDialog open={addOpen} onOpenChange={setAddOpen} />
-        <DocumentDetailSheet doc={detailDoc} open={!!detailDoc} onOpenChange={(o) => !o && setDetailDoc(null)} />
       </AdminPageContainer>
     </AdminLayout>
   );
