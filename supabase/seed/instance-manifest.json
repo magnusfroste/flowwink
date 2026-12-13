@@ -3203,7 +3203,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:f1c3062bd0d43b9ce5938930d5072986c3ab35cb3f269e8eea5763153ff948ed",
+      "shared_hash": "sha256:f0a111a070d3e11cf5e3dacdbd5e038666dc576b7212e0178017e3b6ca36335e",
       "functions": {
         "agent-execute": "sha256:697439736b7a6013720bcd79841316cb825ebee07f6ec2afaa78b31f0f20e686",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
