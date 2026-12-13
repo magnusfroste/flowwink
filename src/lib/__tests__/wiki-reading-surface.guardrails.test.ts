@@ -151,3 +151,21 @@ describe('redigering är samma sida som läsning', () => {
     expect(editor).toMatch(/data-ai-md-target/);
   });
 });
+
+/*
+ * Rubrikerna bröts nästan alltid (Magnus 2026-12-13): "svenska ord är
+ * långa". H1 36 px och prose-H2 1.5em i en 720 px-kolumn.
+ */
+describe('rubrikerna ryms', () => {
+  const md = read('src/components/admin/wiki/WikiMarkdown.tsx');
+
+  it('titeln är 30 px som på kontakt- och företagssidan, och bryts jämnt', () => {
+    expect(page).toMatch(/<h1 className="text-balance break-words text-3xl/);
+    expect(page).not.toMatch(/text-4xl/);
+  });
+
+  it('brödtextens rubriker har en lugnare skala än prose', () => {
+    expect(md).toMatch(/prose-headings:text-balance/);
+    expect(md).toMatch(/prose-h2:text-\[1\.3em\]/);
+  });
+});
