@@ -10,6 +10,7 @@ category: general
 
 | Page | What it is |
 |---|---|
+| [`admin-surfaces.md`](./admin-surfaces.md) | Admin surfaces — content first, details on request: the layout rule for admin pages (list left, side panel right, actions top right) |
 | [`benchmarking-policy.md`](./benchmarking-policy.md) | Benchmarking policy — what we benchmark against, which sources are allowed, no competitor code, trademarks |
 | [`building-a-module.md`](./building-a-module.md) | Building a Module — A module is a self-contained business capability (e.g. |
 | [`contributing.md`](./contributing.md) | Contributing to FlowWink — Thank you for your interest in contributing to FlowWink! |

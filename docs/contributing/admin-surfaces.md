@@ -1,0 +1,130 @@
+---
+title: "Admin surfaces — content first, details on request"
+description: The layout rule for admin pages: the thing in the middle, a list on the left, a side panel on the right that stays closed until asked for, and the same four actions top right.
+category: general
+---
+
+# Admin surfaces — content first, details on request
+
+> The rule every admin page is laid out by. Decided by Magnus on 2026-12-12,
+> when optic's wiki had grown to 90 pages and the page had become more
+> metadata than content: "the focus should be on the content itself … more
+> Apple, less visual clutter but still highly efficient". The model is the
+> Claude app, which has the conversation in the middle, a drawer on the right
+> (files, terminal, changes) and fixed buttons top right.
+>
+> Reference implementation: the wiki (`src/pages/admin/WikiPage.tsx`, #1146).
+
+## The four places
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ [≡] Breadcrumb / Parent / Title          Edit  [Share]  │ [▣]  [···] │  ← top bar
+├────────────┬──────────────────────────────────┬──────────────────────┤
+│ Search ⌘K  │                                  │ Outline Info History │
+│            │   Title                          │ Links Ask        [×] │
+│ Pinned     │   Anna · Updated 3 Dec · 4 min   │                      │
+│ Recent     │                                  │  (closed until       │
+│ All · 90 ▾ │   The content, in a reading      │   the person opens   │
+│            │   column.                        │   it)                │
+│ (can be    │                                  │                      │
+│  put away) │   Linked from 3 · History        │                      │
+└────────────┴──────────────────────────────────┴──────────────────────┘
+```
+
+### 1. The middle is the thing
+
+- The record, document or conversation the person came for, and nothing in
+  front of it. Text sits in a reading column (~680 px, `max-w-[680px]`).
+  Reading text has no card or frame around it.
+- Under the title goes **one line** of who, when and how long, in
+  `text-[13px] text-muted-foreground`. No badges, pills, slugs, ids, word
+  counts or tag editors above the content.
+- What leads elsewhere (links, history, related records) is one quiet row
+  under the content, and each item opens the matching tab of the panel.
+
+### 2. Details live in the side panel, closed by default
+
+- Everything a page knows *about* the thing (tags, authors, dates, address,
+  outline, history, links, related records) goes in
+  `SidePanel` (`src/components/admin/side-panel/SidePanel.tsx`) as tabs.
+- The panel is **closed until the person opens it**. Open or closed and the
+  chosen tab are remembered per surface and per device
+  (`useSidePanelState(surface, defaultTab)`).
+- Each surface chooses its tabs. A tab with nothing to show is `hidden`.
+  Typical sets:
+  - document (wiki, KB, contract template): Outline · Info · History · Links · Ask
+  - person or company (contact, lead): Activity · Deals · Files · Ask
+  - money (invoice, quote, order): Payments · History · Ask
+- **Ask** is always FlowPilot. It hands the question to FlowChat
+  (`/admin/flowchat?prompt=…`), pre-filled with what the page is about and
+  never sent by itself. A surface never builds its own AI call (Law 3); see
+  `WikiAsk.tsx`.
+- On a phone the panel is a sheet.
+
+### 3. The same actions in the same place
+
+Top right, in this order:
+
+1. **The primary action** (Edit, or the surface's own verb) as a ghost or
+   quiet button.
+2. **Share**: copy link, plus copy-as-text where it makes sense.
+3. A separator, then **the panel toggle** (`PanelRight`, `aria-pressed`).
+4. **··· menu** for the rare actions: new, version history, and
+   **destructive actions last, after a separator**. Delete never sits next
+   to the primary action.
+
+The left of the top bar is a list toggle and the breadcrumb (follow the
+record's parent where there is one).
+
+### 4. The list on the left is for coming back; search is for finding
+
+- **Search first**, as the heaviest element in the column, opened with ⌘K.
+  It is a palette (`Dialog` + `Command` with `shouldFilter={false}`) where
+  words search the text and `key:value` narrows in the same field
+  (`tag:` today, see `parseWikiQuery`).
+- Then three short lists: **Pinned** (the person's own), **Recent** and
+  **All**.
+- **Every item appears once.** A label (tag, category, status) is a
+  **filter** on the list, never a group the item is repeated under. Grouped
+  by tag, optic's 90 pages made ~190 rows.
+- The list can be **put away** (remembered per device) and keeps a
+  draggable width. On a phone it is a sheet.
+- Creating something is a quiet `+` icon with an `aria-label`, never a
+  filled full-width button.
+
+## Visual quietness
+
+- **One filled button per screen at most**, and only while the person is
+  doing something (Save while editing). Reading screens have none.
+- Design tokens only (`bg-muted`, `text-muted-foreground`, `border-border/60`).
+  Secondary text is 12–13 px. Hierarchy comes from size and weight, not
+  colour, borders or boxes.
+- Section labels are sentence case at `text-xs font-medium text-muted-foreground`,
+  not uppercase tracking.
+- Icons-only buttons carry `aria-label`. Hover reveals affordances (pin), and
+  state is always visible (a pinned item shows its pin).
+
+## Where state is kept
+
+| What | Where | Why |
+|---|---|---|
+| Panel open or closed, chosen tab, list shown, column width | `localStorage`, per device | How one screen is arranged; a width from a 34-inch screen is wrong on a laptop |
+| Pins, ownership lens, anything that is a way of working | `profiles.preferences` | Follows the person between devices |
+
+## Adopting it on a surface
+
+1. Move metadata out from above the content into `SidePanel` tabs; keep one
+   line under the title.
+2. Put the actions in the top-bar order above; move delete into `···`.
+3. If the surface has a list, show each item once, labels as a filter,
+   search first.
+4. Add an **Ask** tab that hands off to FlowChat.
+5. Write or extend a guard that reads the surface. The wiki's is
+   `src/lib/__tests__/wiki-reading-surface.guardrails.test.ts`, and
+   new surfaces follow its shape.
+6. Look at it in a browser at 390, 768 and 1280 px before calling it done.
+
+Not every admin page is a reading surface. Dashboards, tables and settings
+keep their own shape, but take rules 3 (actions) and the visual quietness
+section.
