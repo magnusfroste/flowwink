@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { Card, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
 import {
   DropdownMenu,
@@ -28,6 +27,9 @@ import {
   useWikiPages,
 } from '@/hooks/useWiki';
 import { WikiMarkdown } from '@/components/admin/wiki/WikiMarkdown';
+import { WikiSourceEditor } from '@/components/admin/wiki/WikiSourceEditor';
+import { caretTop, lineAt, lineStartOffset, scrollParent } from '@/lib/source-lines';
+import { useUnsavedChanges, UnsavedChangesDialog } from '@/hooks/useUnsavedChanges';
 import { outgoingWikiLinks } from '@/lib/wiki-links';
 import { AIMarkdownToolbar } from '@/components/admin/AIMarkdownToolbar';
 import { useQuery } from '@tanstack/react-query';
@@ -194,6 +196,74 @@ function WikiPageInner() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const panel = useSidePanelState('wiki', 'outline');
 
+  /*
+   * One page in both modes. Switching between the text and its source keeps
+   * the paragraph you were at where it was on the screen: the rendered blocks
+   * carry the markdown line they came from (data-source-line), the editor
+   * finds that line's offset, and the scroll is corrected by the difference.
+   */
+  const readRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const anchorRef = useRef<{ line: number; top: number } | null>(null);
+
+  const startEditing = (from?: HTMLElement | null) => {
+    const root = readRef.current;
+    let block = from?.closest<HTMLElement>('[data-source-line]') ?? null;
+    if (!block && root) {
+      // No paragraph named: the first one at the top of the screen.
+      const scroller = scrollParent(root);
+      const viewTop = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+      block = [...root.querySelectorAll<HTMLElement>('[data-source-line]')]
+        .find((el) => el.getBoundingClientRect().bottom > viewTop + 8) ?? null;
+    }
+    anchorRef.current = block
+      ? { line: Number(block.dataset.sourceLine), top: block.getBoundingClientRect().top }
+      : null;
+    setEditing(true);
+  };
+
+  const rememberSourcePosition = () => {
+    const ta = editorRef.current;
+    if (!ta) { anchorRef.current = null; return; }
+    const scroller = scrollParent(ta);
+    const viewTop = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+    const viewBottom = viewTop + scroller.clientHeight;
+    const taTop = ta.getBoundingClientRect().top;
+    const caretY = taTop + caretTop(ta, ta.selectionStart);
+    if (document.activeElement === ta && caretY >= viewTop && caretY <= viewBottom) {
+      anchorRef.current = { line: lineAt(ta.value, ta.selectionStart), top: caretY };
+    } else {
+      // The caret is off screen: keep the line at the top of the view instead.
+      const lines = ta.value.split('\n').length;
+      const fraction = Math.min(1, Math.max(0, (viewTop - taTop) / Math.max(1, ta.offsetHeight)));
+      const line = Math.max(1, Math.round(fraction * lines) + 1);
+      anchorRef.current = { line, top: taTop + caretTop(ta, lineStartOffset(ta.value, line)) };
+    }
+  };
+
+  // Runs after the switch has been drawn (the editor has already fitted its
+  // height — a child's layout effect runs first), before the browser paints.
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+    if (!anchor) return;
+    if (editing) {
+      const ta = editorRef.current;
+      if (!ta) return;
+      const offset = lineStartOffset(ta.value, anchor.line);
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(offset, offset);
+      const y = ta.getBoundingClientRect().top + caretTop(ta, offset);
+      scrollParent(ta).scrollTop += y - anchor.top;
+    } else {
+      const root = readRef.current;
+      if (!root) return;
+      const blocks = [...root.querySelectorAll<HTMLElement>('[data-source-line]')];
+      const block = blocks.filter((el) => Number(el.dataset.sourceLine) <= anchor.line).pop() ?? blocks[0];
+      if (block) scrollParent(root).scrollTop += block.getBoundingClientRect().top - anchor.top;
+    }
+  }, [editing]);
+
   const toggleNav = () => {
     if (isMobile) { setMobileNavOpen((v) => !v); return; }
     setNavOpen((v) => {
@@ -202,9 +272,17 @@ function WikiPageInner() {
     });
   };
 
-  // Hydrate form when page loads / changes.
+  // Hydrate form when page loads / changes. Not while you are writing this
+  // same page: a refetch (window focus, an agent's save) hands a new object
+  // for the slug, and re-hydrating threw the writer out with the text lost —
+  // the longer edits a whole-page editor invites made that likelier.
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  const hydratedSlug = useRef<string | null>(null);
   useEffect(() => {
     if (page) {
+      if (editingRef.current && hydratedSlug.current === slug) return;
+      hydratedSlug.current = slug;
       setTitle(page.title);
       setBody(page.content_md);
       setEditing(false);
@@ -224,6 +302,7 @@ function WikiPageInner() {
   const handleSave = async () => {
     if (!title.trim()) return;
     await upsert.mutateAsync({ slug, title: title.trim(), content_md: body });
+    rememberSourcePosition();
     setEditing(false);
     toast.success('Page saved');
   };
@@ -231,6 +310,7 @@ function WikiPageInner() {
   const handleCancel = () => {
     if (dirty && !confirm('Discard unsaved changes?')) return;
     if (page) {
+      rememberSourcePosition();
       setTitle(page.title);
       setBody(page.content_md);
       setEditing(false);
@@ -259,20 +339,16 @@ function WikiPageInner() {
         !(e.target instanceof HTMLTextAreaElement) &&
         !(e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
-        setEditing(true);
+        startEditing();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Warn on tab close with unsaved edits.
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
+  // Unsaved edits survive a closed tab AND a click in the list, which stays
+  // beside the text while you write: both ask before leaving.
+  const { blocker } = useUnsavedChanges({ hasChanges: dirty });
 
   const handleDelete = async () => {
     if (!page) return;
@@ -354,12 +430,13 @@ function WikiPageInner() {
     try { localStorage.setItem(SIDEBAR_KEY, String(next)); } catch { /* ignore */ }
   };
 
-  // Writing an existing page takes the whole width: the list and the panel step
-  // aside. A NEW page opens in edit mode and keeps the list — hiding it there
-  // made the whole wiki look empty (/admin/wiki lands on a not-yet-created
-  // HomePage, live 2026-08-20).
+  // Writing is the same page as reading: the list stays where it is (moving it
+  // shifted the whole column sideways — Magnus 2026-12-13), and leaving with
+  // unsaved text asks first. The panel steps aside: what it shows is about the
+  // saved page. A NEW page opens in edit mode and keeps the list too — hiding
+  // it there made the whole wiki look empty (live 2026-08-20).
   const writing = editing && !!page;
-  const showNav = !isMobile && navOpen && !writing;
+  const showNav = !isMobile && navOpen;
 
   const nav = (
     <WikiNav pages={pages} activeSlug={slug} onSearch={() => setSearchOpen(true)} onNew={handleNew} />
@@ -505,7 +582,7 @@ function WikiPageInner() {
               </>
             ) : (
               <>
-                <Button variant="ghost" size="sm" onClick={() => setEditing(true)} title="Edit (E)">Edit</Button>
+                <Button variant="ghost" size="sm" onClick={() => startEditing()} title="Edit (E, or double-click a paragraph)">Edit</Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
@@ -585,7 +662,7 @@ function WikiPageInner() {
           )}
 
           <main className="min-w-0 flex-1 px-1 sm:px-6">
-            <article className={cn('mx-auto pb-24 pt-8', writing && splitPreview ? 'max-w-none' : writing ? 'max-w-3xl' : 'max-w-[680px]')}>
+            <article className={cn('mx-auto pb-24 pt-8', writing && splitPreview ? 'max-w-none' : 'max-w-[680px]')}>
               {editing ? (
                 <Input
                   value={title}
@@ -608,22 +685,24 @@ function WikiPageInner() {
               </p>
 
               {editing ? (
-                <div className="mt-8 space-y-2">
-                  <div className={splitPreview ? 'grid gap-6 lg:grid-cols-2' : ''}>
-                    <Textarea
-                      data-ai-md-target
+                <div className="mt-10">
+                  <div className={splitPreview ? 'grid gap-10 lg:grid-cols-2' : ''}>
+                    {/* The reading column's width and type: switching modes
+                        leaves the text where it was and shows its markdown. */}
+                    <WikiSourceEditor
+                      ref={editorRef}
                       value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      className="min-h-[60vh] font-mono text-sm leading-relaxed"
-                      placeholder={`Write anything. Mention OtherPage to link to it.`}
+                      onChange={setBody}
+                      className="text-[17px] leading-[1.65]"
+                      placeholder="Write anything. Mention OtherPage to link to it."
                     />
                     {splitPreview && (
-                      <div className="min-h-[60vh] overflow-auto rounded-md border p-6">
-                        <WikiMarkdown content={body} knownSlugs={knownSlugs} titles={titleMap} />
+                      <div className="border-l pl-10">
+                        <WikiMarkdown content={body} knownSlugs={knownSlugs} titles={titleMap} className="text-[17px] leading-[1.65]" />
                       </div>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="mt-16 border-t border-border/60 pt-4 text-xs text-muted-foreground">
                     <code>[[OtherPage]]</code> or <code>CamelCase</code> links pages — missing ones
                     turn red and are created on click. <kbd>⌘S</kbd> save · <kbd>Esc</kbd> cancel.
                   </p>
@@ -631,7 +710,8 @@ function WikiPageInner() {
               ) : (
                 <>
                   <div
-                    onDoubleClick={() => setEditing(true)}
+                    ref={readRef}
+                    onDoubleClick={(e) => startEditing(e.target as HTMLElement)}
                     className="mt-10 cursor-text"
                     title="Double-click to edit (or press E)"
                   >
@@ -690,6 +770,7 @@ function WikiPageInner() {
 
         <WikiSearchDialog open={searchOpen} onOpenChange={setSearchOpen} pages={pages} />
       </AdminPageContainer>
+      <UnsavedChangesDialog blocker={blocker} />
     </AdminLayout>
   );
 }

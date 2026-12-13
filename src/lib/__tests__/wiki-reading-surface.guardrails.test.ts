@@ -90,16 +90,16 @@ describe('sidlistan', () => {
 
   it('handtaget finns bara där det finns en lista att dra', () => {
     expect(page).toMatch(/\{showNav && \(/);
-    expect(page).toMatch(/const showNav = !isMobile && navOpen && !writing/);
+    expect(page).toMatch(/const showNav = !isMobile && navOpen;/);
   });
 
-  it('i redigeringsläge kliver listan och panelen undan — men inte för en ny sida', () => {
+  it('i redigeringsläge står listan kvar (inget sidledshopp), panelen kliver undan', () => {
     expect(page).toMatch(/const writing = editing && !!page/);
     expect(page).toMatch(/\{!writing && \(\s*<SidePanel/);
+    // Listan är klickbar medan man skriver — att lämna osparad text frågar först.
+    expect(page).toMatch(/useUnsavedChanges\(\{ hasChanges: dirty \}\)/);
+    expect(page).toMatch(/<UnsavedChangesDialog blocker=\{blocker\} \/>/);
   });
-});
-
-describe('skapandet är tyst, sökandet har vikten', () => {
   it('ingen fylld knapp för New page — en ikon med namn för skärmläsare', () => {
     expect(nav).toMatch(/onClick=\{onNew\}[\s\S]{0,80}aria-label="New page"/);
     expect(page).not.toMatch(/<Button onClick=\{handleNew\} size="sm" className="w-full">/);
@@ -109,5 +109,45 @@ describe('skapandet är tyst, sökandet har vikten', () => {
     expect(nav.indexOf('Search pages & content…')).toBeLessThan(nav.indexOf('>Pinned<'));
     expect(nav).toMatch(/⌘K/);
     expect(page).toMatch(/e\.key\.toLowerCase\(\) === 'k'\) \{\s*e\.preventDefault\(\);\s*setSearchOpen\(true\)/);
+  });
+});
+
+/*
+ * Redigering på samma sida (Magnus 2026-12-13, efter att ha skrivit i optics
+ * wiki): "det enda som skaver nu är edit — där blir det väldigt mycket en
+ * begränsad ruta för långa dokument … ungefär som om man står på samma sida".
+ * Rutan var 60 % av skärmen med egen rullning, kolumnen bredare, texten 14 px
+ * monospace, och man hamnade överst.
+ */
+describe('redigering är samma sida som läsning', () => {
+  const editor = read('src/components/admin/wiki/WikiSourceEditor.tsx');
+  const md = read('src/components/admin/wiki/WikiMarkdown.tsx');
+
+  it('ingen ruta: fältet växer med texten och sidan rullar', () => {
+    expect(page).not.toMatch(/min-h-\[60vh\]/);
+    expect(editor).toMatch(/ta\.style\.height = `\$\{ta\.scrollHeight\}px`/);
+    expect(editor).toMatch(/overflow-hidden/);
+    expect(editor).toMatch(/useLayoutEffect\(fit, \[value\]\)/);
+  });
+
+  it('samma kolumn och samma typ som läsläget', () => {
+    expect(page).not.toMatch(/writing \? 'max-w-3xl'/);
+    expect(page).toMatch(/<WikiSourceEditor[\s\S]{0,200}className="text-\[17px\] leading-\[1\.65\]"/);
+    expect(page).not.toMatch(/font-mono text-sm leading-relaxed/);
+  });
+
+  it('platsen följer med: blocken bär sin källrad, och bytet rättar rullningen', () => {
+    expect(md).toMatch(/rehypePlugins=\{\[rehypeSourceLines\]\}/);
+    expect(page).toMatch(/onDoubleClick=\{\(e\) => startEditing\(e\.target as HTMLElement\)\}/);
+    expect(page).toMatch(/rememberSourcePosition\(\);\s*setEditing\(false\)/);
+    expect(page).toMatch(/scrollParent\(ta\)\.scrollTop \+= y - anchor\.top/);
+  });
+
+  it('en omhämtning medan man skriver kastar inte ut en ur texten', () => {
+    expect(page).toMatch(/if \(editingRef\.current && hydratedSlug\.current === slug\) return;/);
+  });
+
+  it('AI-verktygen hittar fortfarande fältet', () => {
+    expect(editor).toMatch(/data-ai-md-target/);
   });
 });

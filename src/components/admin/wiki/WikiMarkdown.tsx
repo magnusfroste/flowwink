@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { preprocess } from '@/lib/wiki-links';
+import { rehypeSourceLines } from '@/lib/source-lines';
 
 interface Props {
   /** Markdown body. WikiWords auto-link. */
@@ -35,8 +36,9 @@ export function WikiMarkdown({ content, knownSlugs, titles, className }: Props) 
       .replace(/\s+/g, '-');
 
   const components: Components = {
-    h2: ({ children }) => <h2 id={headingId(children)}>{children}</h2>,
-    h3: ({ children }) => <h3 id={headingId(children)}>{children}</h3>,
+    // Pass the rest through: it carries data-source-line (rehypeSourceLines).
+    h2: ({ children, node: _node, ...rest }) => <h2 {...rest} id={headingId(children)}>{children}</h2>,
+    h3: ({ children, node: _node, ...rest }) => <h3 {...rest} id={headingId(children)}>{children}</h3>,
 
     a: ({ href, children, ...rest }) => {
       if (href?.startsWith('/admin/wiki/')) {
@@ -77,7 +79,9 @@ export function WikiMarkdown({ content, knownSlugs, titles, className }: Props) 
 
   return (
     <div className={cn('prose prose-neutral dark:prose-invert max-w-none prose-headings:scroll-mt-20', className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      {/* data-source-line on every block: switching to the source lands on the
+          same paragraph (WikiPage), because preprocess keeps line numbers. */}
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSourceLines]} components={components}>
         {processed}
       </ReactMarkdown>
     </div>
