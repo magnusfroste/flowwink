@@ -668,12 +668,15 @@ function WikiPageInner() {
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-auto border-none px-0 text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+                  className="h-auto border-none px-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
                   placeholder="Page title"
                   aria-label="Page title"
                 />
               ) : (
-                <h1 className="text-4xl font-semibold leading-tight tracking-tight">{page?.title || slug}</h1>
+                // 30 px, as the contact and company pages: at 36 px a Swedish
+                // title broke onto two lines almost always (Magnus 2026-12-13).
+                // When it does wrap, it wraps evenly.
+                <h1 className="text-balance break-words text-3xl font-semibold leading-tight tracking-tight">{page?.title || slug}</h1>
               )}
 
               <p className="mt-3 text-[13px] text-muted-foreground">

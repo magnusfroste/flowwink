@@ -11,6 +11,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ### Changed
 
 - **Text pages read a little wider.** The document column (wiki, KB, blog, reports) is 720 px instead of 680 px — about Notion's width, for pages that are skimmed and carry tables and lists.
+- **Wiki headings fit on one line more often.** The page title is 30 px (was 36 px, now the same as the contact and company pages) and the headings in the text use a quieter scale (h2 1.3em, was 1.5em). Swedish compounds wrapped nearly every heading. A heading that still wraps breaks evenly (`text-balance`).
 
 - **Every content page sits in the same reading column.** The wiki, contact, company and reports pages draw their column with one platform component, `ReadingColumn`: centred beside the list, `document` (680 px) for running text and `record` (768 px) for a record with sections. How every content page sits is now one file, and a guard holds every side-panel surface to it.
 
