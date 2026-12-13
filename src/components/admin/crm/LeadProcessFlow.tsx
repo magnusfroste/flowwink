@@ -1,8 +1,7 @@
 import { useActiveModules, moduleShown } from '@/lib/module-visibility';
 import { Link } from 'react-router-dom';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronRight, HelpCircle } from 'lucide-react';
+import { Check, CircleCheck } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLeadPipelineChain } from '@/hooks/useLeadPipelineChain';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
@@ -102,76 +101,82 @@ export function LeadProcessFlow({ leadId, email }: Props) {
     }
   })();
 
+  // Drawn as a vertical list: it lives in the contact's side panel (320 px),
+  // where a row of chips wrapped onto three lines and arrows pointed nowhere.
+  // One step per line, the next one carries its action under it.
   return (
-    <Card>
-      <CardContent className="pt-5 pb-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-          <TooltipProvider>
-            {steps.map((step, i) => (
-              <div key={step.key} className="flex items-center gap-1">
-                {i > 0 && (
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/40 shrink-0" />
+    <div>
+      <TooltipProvider>
+        <ol className="relative">
+          {steps.map((step, i) => {
+            const isNext = nextStep?.key === step.key;
+            const last = i === steps.length - 1;
+            return (
+              <li key={step.key} className="relative flex gap-3 pb-4 last:pb-0">
+                {!last && (
+                  <span
+                    aria-hidden="true"
+                    className={cn('absolute left-[9.5px] top-5 bottom-0 w-px', step.done ? 'bg-primary/40' : 'bg-border')}
+                  />
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
-                        step.done
-                          ? 'border-primary/30 bg-primary/10 text-foreground'
-                          : nextStep?.key === step.key
-                            ? 'border-dashed border-primary/50 text-foreground'
-                            : 'border-border text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'flex h-4 w-4 items-center justify-center rounded-full text-[10px]',
-                          step.done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {step.done ? <Check className="h-3 w-3" /> : i + 1}
-                      </span>
-                      <span className="font-medium">{step.label}</span>
-                      {step.meta && (
-                        <span className="text-xs text-muted-foreground tabular-nums">{step.meta}</span>
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">{step.help}</TooltipContent>
-                </Tooltip>
-              </div>
-            ))}
-          </TooltipProvider>
-          </div>
-
-          <div className="flex items-center gap-2 md:ml-auto shrink-0">
-            {nextStep ? (
-              <>
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  Next: {nextStep.label.toLowerCase()}
+                <span
+                  className={cn(
+                    'relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-medium',
+                    step.done
+                      ? 'bg-primary text-primary-foreground'
+                      : isNext
+                        ? 'border border-dashed border-primary/60 bg-background text-foreground'
+                        : 'border border-border bg-background text-muted-foreground',
+                  )}
+                >
+                  {step.done ? <Check className="h-3 w-3" /> : i + 1}
                 </span>
-                {nextAction &&
-                  (nextAction.to ? (
-                    <Button size="sm" variant="outline" asChild>
-                      <Link to={nextAction.to}>{nextAction.label}</Link>
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="outline" onClick={nextAction.onClick ?? undefined}>
-                      {nextAction.label}
-                    </Button>
-                  ))}
-              </>
-            ) : (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <HelpCircle className="h-3.5 w-3.5" />
-                Full cycle complete
-              </span>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          className={cn(
+                            'cursor-default text-sm',
+                            step.done || isNext ? 'font-medium text-foreground' : 'text-muted-foreground',
+                          )}
+                        >
+                          {step.label}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="left" className="max-w-xs">{step.help}</TooltipContent>
+                    </Tooltip>
+                    {step.meta && (
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{step.meta}</span>
+                    )}
+                  </div>
+                  {isNext && (
+                    <div className="mt-1.5 space-y-2">
+                      <p className="text-xs text-muted-foreground">Next step. {step.help}</p>
+                      {nextAction &&
+                        (nextAction.to ? (
+                          <Button size="sm" variant="outline" asChild>
+                            <Link to={nextAction.to}>{nextAction.label}</Link>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" onClick={nextAction.onClick ?? undefined}>
+                            {nextAction.label}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </TooltipProvider>
+      {!nextStep && (
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CircleCheck className="h-3.5 w-3.5" />
+          Full cycle complete
+        </p>
+      )}
+    </div>
   );
 }
