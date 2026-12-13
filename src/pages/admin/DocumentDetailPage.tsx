@@ -8,6 +8,7 @@
  * panel, closed until asked for. Open file, Share and the panel keep their
  * place top right; delete is last in ···.
  */
+import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MoreHorizontal, PanelRight, Share } from 'lucide-react';
@@ -145,6 +146,8 @@ export default function DocumentDetailPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => panel.show('versions')}>Versions · upload a new one</DropdownMenuItem>
               <DropdownMenuSeparator />
+              <ReadingTextSize />
+              <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirmDelete(true)}>
                 Delete document
               </DropdownMenuItem>
@@ -155,7 +158,7 @@ export default function DocumentDetailPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="record" className="space-y-8 pb-24">
+          <ReadingColumn width="record" as="article" className="space-y-8 pb-24">
           <header>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight">{doc.title}</h1>
             {/* ONE line: which file, how big, which version, signed or not, when added. */}

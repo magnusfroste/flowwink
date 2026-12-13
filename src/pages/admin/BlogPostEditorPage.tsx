@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { BlogContentEditor } from "@/components/admin/BlogContentEditor";
+import { ReadingTextSize } from "@/components/admin/side-panel/ReadingTextSize";
 import { ImagePickerField } from "@/components/admin/ImagePickerField";
 import { AITextAssistant } from "@/components/admin/AITextAssistant";
 import { useToast } from "@/hooks/use-toast";
@@ -609,6 +610,8 @@ export default function BlogPostEditorPage() {
               <DropdownMenuItem onSelect={() => panel.show("settings")}>Post settings</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => panel.show("seo")}>SEO</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <ReadingTextSize />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -616,7 +619,7 @@ export default function BlogPostEditorPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="document" className="space-y-8 pb-24">
+          <ReadingColumn width="document" as="article" className="space-y-8 pb-24">
           <header>
             <TitleField
               value={title}

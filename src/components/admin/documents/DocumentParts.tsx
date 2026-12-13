@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { READING_TEXT } from '@/hooks/useReadingTextSize';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,16 +38,16 @@ import { fmtBytes, openDocumentFile } from '@/lib/document-files';
 export function DocumentContent({ doc }: { doc: Document }) {
   if (doc.content_md) {
     return (
-      <article className="space-y-3">
+      <div className="space-y-3">
         {!isDownloadableDocument(doc.file_url) && (
           <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <FileText className="h-3.5 w-3.5" /> No file to download — this is what the document holds.
           </p>
         )}
-        <div className="prose prose-sm max-w-none dark:prose-invert">
+        <div className={`prose max-w-none dark:prose-invert ${READING_TEXT}`}>
           <ReactMarkdown>{doc.content_md}</ReactMarkdown>
         </div>
-      </article>
+      </div>
     );
   }
   if (doc.extraction_status && doc.extraction_status !== 'success') {
