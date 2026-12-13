@@ -41,6 +41,7 @@ import { WikiTOC } from '@/components/admin/wiki/WikiTOC';
 import { WikiHistoryList } from '@/components/admin/wiki/WikiHistoryList';
 import { WikiAsk } from '@/components/admin/wiki/WikiAsk';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { tagsInUse } from '@/lib/wiki-tags';
 
@@ -662,7 +663,7 @@ function WikiPageInner() {
           )}
 
           <main className="min-w-0 flex-1 px-1 sm:px-6">
-            <article className={cn('mx-auto pb-24 pt-8', writing && splitPreview ? 'max-w-none' : 'max-w-[680px]')}>
+            <ReadingColumn as="article" width={writing && splitPreview ? 'full' : 'document'} className="pb-24 pt-8">
               {editing ? (
                 <Input
                   value={title}
@@ -740,7 +741,7 @@ function WikiPageInner() {
                   )}
                 </>
               )}
-            </article>
+            </ReadingColumn>
           </main>
 
           {!writing && (
