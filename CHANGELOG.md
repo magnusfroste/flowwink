@@ -10,6 +10,8 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ### Changed
 
+- **Every content page sits in the same reading column.** The wiki, contact, company and reports pages draw their column with one platform component, `ReadingColumn`: centred beside the list, `document` (680 px) for running text and `record` (768 px) for a record with sections. How every content page sits is now one file, and a guard holds every side-panel surface to it.
+
 - **Editing a wiki page is the same page as reading it.** The source no longer sits in a box 60 % of the screen high with its own scroll bar: it grows with its text, so the page scrolls as it does when reading, in the reading column's width and type (17 px, not 14 px monospace). Double-click a paragraph and the cursor lands in that paragraph at the same height on the screen; save or cancel and you are back at the same place in the formatted text. The page list stays beside the text while you write, and leaving with unsaved text asks first. A refetch while you write (window focus, an agent's save) no longer throws you out of the editor.
 - Reports read like the wiki. The report sits in the middle with one line of who and when; its details, versions and Ask (which opens FlowChat) are in the side panel, closed until opened; the list on the left shows each report once with search first and can be put away. Edit details, Share, the panel and ··· keep their place top right, archive last. The side panel is a sheet below 1024 px on every surface: beside the admin menu it left a 768 px window a 136 px column.
 

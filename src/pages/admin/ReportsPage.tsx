@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -269,10 +270,10 @@ export default function ReportsPage() {
             ) : slug && !isLoading ? (
               <p className="pt-8 text-sm text-muted-foreground">No report <code>{slug}</code> that your role may read.</p>
             ) : (
-              <div className="mx-auto max-w-[680px] pt-16 text-center text-sm text-muted-foreground">
+              <ReadingColumn className="pt-16 text-center text-sm text-muted-foreground">
                 <FileBarChart className="mx-auto mb-3 h-8 w-8" />
                 {reports.length === 0 && !isLoading ? <EmptyList /> : 'Pick a report from the list.'}
-              </div>
+              </ReadingColumn>
             )}
           </main>
           {current && (
@@ -382,11 +383,11 @@ function ReportView({ report, version, loading, restoring, onRestore, onShow }: 
   const { formatDateTime } = usePlatformFormat();
   const isOld = !!version && version.version !== report.current_version;
   // A page an agent published as HTML is its own layout; text reads in a column.
-  const column = version?.format === 'html' ? 'max-w-none' : 'max-w-[680px]';
+  const column = version?.format === 'html' ? 'full' : 'document';
   const quiet = 'hover:text-foreground';
 
   return (
-    <article className={cn('mx-auto pb-24 pt-4', column)}>
+    <ReadingColumn as="article" width={column} className="pb-24 pt-4">
       <h1 className="flex items-center gap-2 font-serif text-3xl leading-tight">
         {report.title}
         {report.locked_fields.length > 0 && <Lock className="h-4 w-4 text-muted-foreground" aria-label="Set by a person — agents keep it" />}
@@ -421,7 +422,7 @@ function ReportView({ report, version, loading, restoring, onRestore, onShow }: 
         <button type="button" className={quiet} onClick={() => onShow('info')}>Details</button>
         <button type="button" className={quiet} onClick={() => onShow('ask')}>Ask FlowPilot</button>
       </div>
-    </article>
+    </ReadingColumn>
   );
 }
 
