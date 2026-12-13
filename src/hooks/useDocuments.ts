@@ -63,6 +63,19 @@ export function useDocuments(category?: string) {
   });
 }
 
+/** One document — the document page (/admin/documents/:id). */
+export function useDocument(id: string | undefined) {
+  return useQuery({
+    queryKey: ["document", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("documents").select("*").eq("id", id!).maybeSingle();
+      if (error) throw error;
+      return (data ?? null) as unknown as Document | null;
+    },
+  });
+}
+
 /** Documents linked to a specific entity (contract, project, employee...). */
 export function useEntityDocuments(entityType?: string | null, entityId?: string | null) {
   return useQuery({

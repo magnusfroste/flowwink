@@ -100,6 +100,7 @@ const RESOLVERS: Record<string, string> = {
      from flowtable_tables t join flowtable_bases b on b.id = t.base_id order by t.created_at limit 1`,
   '/admin/customer/:identifier': `select id::text as identifier from leads order by created_at desc limit 1`,
   '/admin/contracts/:id': `select id::text as id from contracts order by created_at desc limit 1`,
+  '/admin/documents/:id': `select id::text as id from documents order by created_at desc limit 1`,
   '/admin/recruitment/candidates/:id': `select id::text as id from applications order by created_at desc limit 1`,
   '/admin/recruitment/jobs/:id': `select id::text as id from job_postings order by created_at desc limit 1`,
 };

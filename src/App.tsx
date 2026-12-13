@@ -192,6 +192,7 @@ const RecruitmentPage = lazy(() => import("./pages/admin/RecruitmentPage"));
 const CandidatePage = lazy(() => import("./pages/admin/CandidatePage"));
 const JobAdminPage = lazy(() => import("./pages/admin/JobAdminPage"));
 const DocumentsPage = lazy(() => import("./pages/admin/DocumentsPage"));
+const DocumentDetailPage = lazy(() => import("./pages/admin/DocumentDetailPage"));
 const ProjectsPage = lazy(() => import("./pages/admin/ProjectsPage"));
 const CalendarPage = lazy(() => import("./pages/admin/CalendarPage"));
 const SubscriptionsPage = lazy(() => import("./pages/admin/SubscriptionsPage"));
@@ -510,6 +511,7 @@ const router = createBrowserRouter([
       { path: "/admin/recruitment/jobs/:id", element: <JobAdminPage /> },
       { path: "/admin/documents", element: <DocumentsPage /> },
       { path: "/admin/documents/rooms", element: <DocumentRoomsPage /> },
+      { path: "/admin/documents/:id", element: <DocumentDetailPage /> },
       { path: "/admin/projects", element: <ProjectsPage /> },
       { path: "/admin/calendar", element: <CalendarPage /> },
       { path: "/admin/subscriptions", element: <SubscriptionsPage /> },
