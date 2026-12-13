@@ -2,8 +2,6 @@ import { logger } from '@/lib/logger';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { useLead, useLeadActivities, useUpdateLead, useQualifyLead, useDeleteLead } from '@/hooks/useLeads';
 import { useCompanies, useCreateCompany } from '@/hooks/useCompanies';
@@ -34,9 +31,21 @@ import { supabase } from '@/integrations/supabase/client';
 import { callSkill } from '@/lib/call-skill';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
-import { 
-  ArrowLeft, Mail, Phone, Building, Calendar, Sparkles, AlertCircle, Check, ChevronsUpDown, X, Plus, Loader2, Send, Trash2, RefreshCw
+import {
+  Mail, Phone, Building, Calendar, Sparkles, AlertCircle, Check, ChevronsUpDown, X, Plus, Loader2, RefreshCw,
+  MoreHorizontal, PanelRight, Share,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { AskTab } from '@/components/admin/side-panel/AskTab';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { useAuth } from '@/hooks/useAuth';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +55,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
@@ -83,6 +91,9 @@ export default function LeadDetailPage() {
   // Above the loading/not-found returns: hooks must run in the same order every
   // render, and the early returns below are exactly the trap.
   const statusOptions = useLeadStatusOptions();
+  const panel = useSidePanelState('contact', 'info');
+  const { isWriter } = useAuth();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (isLoading) {
     return (
@@ -223,239 +234,17 @@ export default function LeadDetailPage() {
     qualifyLead.mutate(lead.id);
   };
 
-  return (
-    <AdminLayout>
-      <div className="mb-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/admin/contacts')}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to contacts
-        </Button>
-      </div>
-      
-      <AdminPageHeader
-        title={lead.name || lead.email}
-        description={companyName || 'Contact details'}
-      />
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success('Link copied — colleagues with access open this contact');
+  };
+  const displayName = lead.name || lead.email;
+  const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
+  // A timestamp as a short day ("3 dec") — the line under the name is a glance.
+  const day = (ts: string) => formatDateTime(ts, { year: 'numeric', month: 'short', day: 'numeric', hour: undefined, minute: undefined });
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Process flow — where this record stands in quote-to-cash.
-              Onboarding surface: new colleagues read the chain, not the modules. */}
-          <LeadProcessFlow leadId={lead.id} email={lead.email} />
-
-          {/* Status & Actions */}
-          <Card>
-
-            <CardContent className="pt-6">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-2">
-                  {/* "Lifecycle", not "Status": where the PERSON stands with us
-                      (prospect → lead → opportunity → customer). A deal's
-                      pipeline stage is the other axis — a contact can be an
-                      opportunity with a deal in "New" (Peter, 2026-11-05). */}
-                  <span className="text-sm text-muted-foreground">Lifecycle:</span>
-                  <Select value={lead.status} onValueChange={handleStatusChange}>
-                    <SelectTrigger className="w-40">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {/* The whole funnel, from the configured pipeline —
-                          prospect first (triage, outside the pipeline). A
-                          record whose status is missing here renders a blank
-                          trigger, which is exactly what a prospect did. */}
-                      {statusOptions.map((o) => (
-                        <SelectItem key={o.key} value={o.key}>{o.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <Badge variant="outline" className="font-mono text-lg">
-                    {lead.score} points
-                  </Badge>
-                  {/* #97 A7: the score is deterministic activity counting —
-                      never let a bare number read as an AI judgement. */}
-                  <ProvenanceLine>
-                    Activity points from logged interactions — not an AI judgement.
-                  </ProvenanceLine>
-                </div>
-
-                {lead.needs_review && (
-                  <Badge variant="destructive" className="flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
-                    Needs Review
-                  </Badge>
-                )}
-
-                <div className="flex items-center gap-2 ml-auto">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowEmailDialog(true)}
-                  >
-                    <Send className="h-4 w-4 mr-2" />
-                    Email
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={handleQualify}
-                    disabled={qualifyLead.isPending}
-                  >
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    {qualifyLead.isPending ? 'Scoring...' : 'Score activity'}
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete contact?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently delete {lead.name || lead.email} and all associated activity history. This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => deleteLead.mutate(lead.id, { onSuccess: () => navigate('/admin/contacts') })}
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Lost reason (Odoo lost discipline) — shown while the contact is lost */}
-          {lead.status === 'lost' && (lead.lost_reason || lead.lost_note) && (
-            <Card className="border-destructive/30 bg-destructive/5">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Lost</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1">
-                {lead.lost_reason && (
-                  <Badge variant="secondary">{lostReasonLabel(lead.lost_reason)}</Badge>
-                )}
-                {lead.lost_note && (
-                  <p className="text-sm text-muted-foreground">{lead.lost_note}</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Re-opening (any other status) clears the lost reason.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Where we stand — the balance to the activity ledger. Always
-              rendered: an empty panel with a button is an invitation, while a
-              hidden one is a feature nobody discovers. The provenance line is
-              not decoration — a sales ledger is never complete, so a summary
-              that does not say what it rests on is an assertion. */}
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Sparkles className="h-4 w-4" />
-                  Where we stand
-                </CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
-                  disabled={isSummarising}
-                  onClick={handleSummarise}
-                >
-                  {isSummarising
-                    ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading the log…</>
-                    : <><RefreshCw className="h-3.5 w-3.5 mr-1" /> {lead.ai_summary ? 'Update' : 'Summarise'}</>}
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {lead.ai_summary ? (
-                <p className="text-sm whitespace-pre-wrap">{lead.ai_summary}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No standing summary yet. It is written from the activity log — log what happened, then summarise.
-                </p>
-              )}
-              {lead.ai_summary && lead.ai_summary_at && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  {formatDateTime(lead.ai_summary_at, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  {lead.ai_summary_basis?.entries != null && (
-                    <> · based on {lead.ai_summary_basis.entries} logged {lead.ai_summary_basis.entries === 1 ? 'entry' : 'entries'}
-                      {lead.ai_summary_basis.through ? ` through ${lead.ai_summary_basis.through.slice(0, 10)}` : ''}</>
-                  )}
-                  . Anything that never reached the log is not in here.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Deals Section */}
-          <div id="lead-deals">
-            <DealSection leadId={lead.id} />
-          </div>
-
-
-          {/* Tasks */}
-          <CrmTasksCard leadId={lead.id} />
-
-          {/* Discuss: composer + unified cross-module timeline.
-              Sits directly under the record's open work (deals, tasks) because
-              it is the ACTION surface — you come here to write, not to read.
-              Notes are the Note tab; a separate "Add Note" card used to write
-              to the same lead_activities log twice over. */}
-          <RecordDiscussPanel leadId={lead.id} email={lead.email} />
-
-          {/* Channel detail below the unified log: Communication is the
-              email-only view (full bodies, open quotes), Visitor Intelligence
-              the behavioural one. Both are drill-downs into what the timeline
-              above already summarises — hence last, not competing for the top. */}
-          <LeadCommunicationsCard leadId={lead.id} />
-
-          {/* Visitor Intelligence — behavioral timeline (module: visitorIntelligence) */}
-          <VisitorTimelineWidget leadId={lead.id} />
-
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Contact Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Contact Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <a href={`mailto:${lead.email}`} className="text-sm hover:underline">
-                  {lead.email}
-                </a>
-              </div>
-              
-              {lead.phone && (
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <a href={telHref(lead.phone)} className="text-sm hover:underline">
-                    {lead.phone}
-                  </a>
-                </div>
-              )}
-              
-              <div className="flex items-start gap-3">
-                <Building className="h-4 w-4 text-muted-foreground mt-2" />
-                <div className="flex-1">
+  const companyPicker = (
+    <div>
                   <Popover open={companyOpen} onOpenChange={setCompanyOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -597,32 +386,60 @@ export default function LeadDetailPage() {
                       </Button>
                     </div>
                   )}
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">
-                  Created {formatDateTime(lead.created_at, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+    </div>
+  );
 
-          {/* Source Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Source</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Badge variant="secondary">{lead.source}</Badge>
-              {lead.source_id && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  ID: {lead.source_id}
-                </p>
-              )}
-            </CardContent>
-          </Card>
+  /*
+   * The side panel: what this page knows ABOUT the contact, closed until asked
+   * for (docs/contributing/admin-surfaces.md). The middle keeps the work —
+   * where we stand, deals, tasks, the conversation.
+   */
+  const tabs: SidePanelTab[] = [
+    {
+      id: 'info',
+      label: 'Info',
+      content: (
+        <div className="space-y-6 text-[13px]">
+          <section className="space-y-2.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Contact</h4>
+            <div className="flex items-center gap-2.5">
+              <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <a href={`mailto:${lead.email}`} className="truncate hover:underline">{lead.email}</a>
+            </div>
+            {lead.phone && (
+              <div className="flex items-center gap-2.5">
+                <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <a href={telHref(lead.phone)} className="hover:underline">{lead.phone}</a>
+              </div>
+            )}
+            <div className="flex items-start gap-2.5">
+              <Building className="mt-2.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1">{companyPicker}</div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span>Created {formatDateTime(lead.created_at, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}</span>
+            </div>
+          </section>
+
+          <section className="space-y-1.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Source</h4>
+            <p>{lead.source}{lead.source_id ? <span className="text-muted-foreground"> · ID: {lead.source_id}</span> : null}</p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Activity score</h4>
+            <p className="text-base font-medium tabular-nums">{lead.score} points</p>
+            {/* #97 A7: the score is deterministic activity counting —
+                never let a bare number read as an AI judgement. */}
+            <ProvenanceLine>
+              Activity points from logged interactions — not an AI judgement.
+            </ProvenanceLine>
+            <Button variant="outline" size="sm" onClick={handleQualify} disabled={qualifyLead.isPending}>
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+              {qualifyLead.isPending ? 'Scoring...' : 'Score activity'}
+            </Button>
+          </section>
 
           {/* Predictive scoring (crm parity: scoring) */}
           <LeadPredictiveScoreCard leadId={lead.id} />
@@ -630,7 +447,242 @@ export default function LeadDetailPage() {
           {/* GDPR consent center (crm parity: consent_center) */}
           <LeadConsentCard email={lead.email} />
         </div>
+      ),
+    },
+    {
+      // Where this record stands in quote-to-cash — an onboarding read: new
+      // colleagues read the chain, not the modules.
+      id: 'process',
+      label: 'Process',
+      content: <LeadProcessFlow leadId={lead.id} email={lead.email} />,
+    },
+    {
+      // Drill-downs into what the conversation in the middle already
+      // summarises: the email-only view (full bodies, open quotes) …
+      id: 'emails',
+      label: 'Emails',
+      content: <LeadCommunicationsCard leadId={lead.id} />,
+    },
+    {
+      // … and the behavioural one (module: visitorIntelligence).
+      id: 'visits',
+      label: 'Visits',
+      content: <VisitorTimelineWidget leadId={lead.id} />,
+    },
+    {
+      id: 'ask',
+      label: 'Ask',
+      hidden: !isWriter,
+      content: (
+        <AskTab
+          subject={`the contact "${displayName}" (lead id ${lead.id})`}
+          intro="Ask FlowPilot about this contact. Your question opens in FlowChat, where it reads the activity log, deals and emails."
+          suggestions={[
+            'Summarise where we stand with this contact',
+            'What should the next step be, and why?',
+            'Draft a follow-up email',
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <AdminLayout>
+      {/* The top bar: where you are on the left, what you can do on the right. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Link to="/admin/contacts" className="shrink-0 hover:text-foreground">Contacts</Link>
+          <span aria-hidden="true">/</span>
+          <span className="truncate text-foreground">{displayName}</span>
+        </nav>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => setShowEmailDialog(true)}>Email</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
+                <Share className="mr-1.5 h-3.5 w-3.5" /> Share
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
+            onClick={panel.toggle}
+            aria-label={panel.open ? 'Hide contact details' : 'Show contact details'}
+            aria-pressed={panel.open}
+            title="Info, process, emails, visits"
+          >
+            <PanelRight className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={handleQualify} disabled={qualifyLead.isPending}>Score activity</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => panel.show('process')}>Where in the process</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
+                Delete contact
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
+
+      <div className="flex items-start gap-6">
+        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
+          <header>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight">{displayName}</h1>
+            {/* ONE line: who they are with, how to reach them, since when. */}
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+              {lead.companies && (
+                <>
+                  <Link to={`/admin/companies/${lead.companies.id}`} className="hover:text-foreground">{companyName}</Link>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              <a href={`mailto:${lead.email}`} className="hover:text-foreground">{lead.email}</a>
+              {lead.phone && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a href={telHref(lead.phone)} className="hover:text-foreground">{lead.phone}</a>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span>Added {day(lead.created_at)}</span>
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {/* "Lifecycle", not "Status": where the PERSON stands with us
+                  (prospect → lead → opportunity → customer). A deal's
+                  pipeline stage is the other axis — a contact can be an
+                  opportunity with a deal in "New" (Peter, 2026-11-05). */}
+              <span className="text-[13px] text-muted-foreground">Lifecycle:</span>
+              <Select value={lead.status} onValueChange={handleStatusChange}>
+                <SelectTrigger className="h-8 w-40 text-[13px]" aria-label="Lifecycle">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* The whole funnel, from the configured pipeline —
+                      prospect first (triage, outside the pipeline). A
+                      record whose status is missing here renders a blank
+                      trigger, which is exactly what a prospect did. */}
+                  {statusOptions.map((o) => (
+                    <SelectItem key={o.key} value={o.key}>{o.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {lead.needs_review && (
+                <Badge variant="destructive" className="flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  Needs review
+                </Badge>
+              )}
+            </div>
+          </header>
+
+          {/* Lost reason (Odoo lost discipline) — shown while the contact is lost */}
+          {lead.status === 'lost' && (lead.lost_reason || lead.lost_note) && (
+            <section className="rounded-lg bg-destructive/5 px-4 py-3 text-sm">
+              <p className="font-medium">
+                Lost{lead.lost_reason ? ` · ${lostReasonLabel(lead.lost_reason)}` : ''}
+              </p>
+              {lead.lost_note && <p className="mt-1 text-muted-foreground">{lead.lost_note}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">Re-opening (any other status) clears the lost reason.</p>
+            </section>
+          )}
+
+          {/* Where we stand — the balance to the activity ledger. Always
+              rendered: an empty panel with a button is an invitation, while a
+              hidden one is a feature nobody discovers. The provenance line is
+              not decoration — a sales ledger is never complete, so a summary
+              that does not say what it rests on is an assertion. */}
+          <section>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">Where we stand</h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs text-muted-foreground"
+                disabled={isSummarising}
+                onClick={handleSummarise}
+              >
+                {isSummarising
+                  ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading the log…</>
+                  : <><RefreshCw className="h-3.5 w-3.5 mr-1" /> {lead.ai_summary ? 'Update' : 'Summarise'}</>}
+              </Button>
+            </div>
+            {lead.ai_summary ? (
+              <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{lead.ai_summary}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No standing summary yet. It is written from the activity log — log what happened, then summarise.
+              </p>
+            )}
+            {lead.ai_summary && lead.ai_summary_at && (
+              <p className="text-xs text-muted-foreground mt-2">
+                {formatDateTime(lead.ai_summary_at, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                {lead.ai_summary_basis?.entries != null && (
+                  <> · based on {lead.ai_summary_basis.entries} logged {lead.ai_summary_basis.entries === 1 ? 'entry' : 'entries'}
+                    {lead.ai_summary_basis.through ? ` through ${lead.ai_summary_basis.through.slice(0, 10)}` : ''}</>
+                )}
+                . Anything that never reached the log is not in here.
+              </p>
+            )}
+          </section>
+
+          {/* Deals Section — the process flow's "Open the deal" scrolls here. */}
+          <div id="lead-deals">
+            <DealSection leadId={lead.id} />
+          </div>
+
+          {/* Tasks */}
+          <CrmTasksCard leadId={lead.id} />
+
+          {/* Discuss: composer + unified cross-module timeline. The ACTION
+              surface — you come here to write, not to read. Notes are the Note
+              tab; a separate "Add Note" card used to write to the same
+              lead_activities log twice over. */}
+          <RecordDiscussPanel leadId={lead.id} email={lead.email} />
+        </main>
+
+        <SidePanel
+          label="Contact details"
+          tabs={tabs}
+          active={panel.tab}
+          onActiveChange={panel.setTab}
+          open={panel.open}
+          onOpenChange={panel.setOpen}
+        />
+      </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete contact?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {displayName} and all associated activity history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteLead.mutate(lead.id, { onSuccess: () => navigate('/admin/contacts') })}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Email Dialog */}
       <SendEmailDialog

@@ -66,7 +66,8 @@ describe('panelen till höger är valfri', () => {
   });
 
   it('Ask går till FlowPilot — wikin bygger ingen egen AI-kedja (Law 3)', () => {
-    const ask = read('src/components/admin/wiki/WikiAsk.tsx');
+    expect(read('src/components/admin/wiki/WikiAsk.tsx')).toMatch(/<AskTab/);
+    const ask = read('src/components/admin/side-panel/AskTab.tsx');
     expect(ask).toMatch(/\/admin\/flowchat\?prompt=/);
     expect(ask).not.toMatch(/functions\/v1|functions\.invoke/);
   });
