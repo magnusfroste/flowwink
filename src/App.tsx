@@ -166,6 +166,7 @@ const TicketsPage = lazy(() => import("./pages/admin/TicketsPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
+const InvoiceDetailPage = lazy(() => import("./pages/admin/InvoiceDetailPage"));
 const QuotesPage = lazy(() => import("./pages/admin/QuotesPage"));
 const QuoteTemplatesPage = lazy(() => import("./pages/admin/QuoteTemplatesPage"));
 const PublicQuotePage = lazy(() => import("./pages/PublicQuotePage"));
@@ -474,6 +475,7 @@ const router = createBrowserRouter([
       { path: "/admin/reports", element: <ReportsPage /> },
       { path: "/admin/reports/:slug", element: <ReportsPage /> },
       { path: "/admin/invoices", element: <InvoicesPage /> },
+      { path: "/admin/invoices/:id", element: <InvoiceDetailPage /> },
       { path: "/admin/quotes", element: <QuotesPage /> },
       { path: "/admin/quotes/templates", element: <QuoteTemplatesPage /> },
       { path: "/quote/:token", element: <PublicQuotePage /> },

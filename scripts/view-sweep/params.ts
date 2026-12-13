@@ -92,6 +92,7 @@ const RESOLVERS: Record<string, string> = {
   '/admin/leads/:id': `select id::text as id from leads order by created_at desc limit 1`,
   '/admin/contacts/:id': `select id::text as id from leads order by created_at desc limit 1`,
   '/admin/deals/:id': `select id::text as id from deals order by created_at desc limit 1`,
+  '/admin/invoices/:id': `select id::text as id from invoices order by created_at desc limit 1`,
   '/admin/companies/:id': `select id::text as id from companies order by created_at desc limit 1`,
   '/admin/knowledge-base/:id': `select id::text as id from kb_articles order by created_at limit 1`,
   '/admin/wiki/:slug': `select slug from wiki_pages order by created_at limit 1`,
