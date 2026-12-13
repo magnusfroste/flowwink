@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useMinWidth } from '@/hooks/use-min-width';
 import { cn } from '@/lib/utils';
 
 export interface SidePanelTab {
@@ -20,8 +21,13 @@ export interface SidePanelTab {
  * every surface that adopts it — the wiki first, a contact or an invoice later —
  * opens the same way, in the same place.
  *
- * On a phone it is a sheet over the page instead of a column beside it.
+ * On a phone it is a sheet over the page instead of a column beside it, and
+ * so it is below DOCKS_AT: beside the admin menu and the page's own list, a
+ * docked 20rem column left a 768 px window a 136 px column of text
+ * (2026-12-13, measured on Reports).
  */
+const DOCKS_AT = 1024;
+
 export function SidePanel({
   label,
   tabs,
@@ -39,6 +45,8 @@ export function SidePanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
+  const wide = useMinWidth(DOCKS_AT);
+  const asSheet = isMobile || !wide;
   const shown = tabs.filter((t) => !t.hidden);
   const current = shown.find((t) => t.id === active) ?? shown[0];
 
@@ -65,7 +73,7 @@ export function SidePanel({
             );
           })}
         </div>
-        {!isMobile && (
+        {!asSheet && (
           <button
             type="button"
             onClick={() => onOpenChange(false)}
@@ -82,7 +90,7 @@ export function SidePanel({
     </>
   );
 
-  if (isMobile) {
+  if (asSheet) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-sm">

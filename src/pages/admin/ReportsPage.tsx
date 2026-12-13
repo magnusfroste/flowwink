@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, Bot, Copy, FileBarChart, History, LayoutDashboard, Loader2, Lock, Pencil, Search, Unlock, X } from 'lucide-react';
+import { FileBarChart, Loader2, Lock, MoreHorizontal, PanelLeft, PanelRight, Search, Share, Unlock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { callSkill } from '@/lib/call-skill';
@@ -10,8 +10,6 @@ import { applyLens } from '@/lib/ownership';
 import { LensToggle } from '@/components/admin/LensToggle';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,27 +17,60 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { AskTab } from '@/components/admin/side-panel/AskTab';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useMinWidth } from '@/hooks/use-min-width';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { ReportBody } from '@/components/admin/reports/ReportBody';
 import { subjectHref, subjectLabel } from '@/lib/report-subjects';
 import {
   useArchiveReport, useReports, useReportVersions, useRestoreReportVersion, useSetReportDetails,
-  type ReportCard,
+  type ReportCard, type ReportVersion,
 } from '@/hooks/useReports';
+
+const LIST_KEY = 'reports:list-open';
+/**
+ * Room for the list beside the report: the admin menu, the list and an open
+ * panel together left a 768–1280 px window a column too narrow to read
+ * (2026-12-13). Below these widths the list opens as a sheet instead.
+ */
+const LIST_DOCKS_AT = 1024;
+const LIST_DOCKS_WITH_PANEL_AT = 1440;
+const ALL = '__all__';
 
 /**
  * Reports — what agents worked out, as pages (src/lib/modules/reports-module.ts).
  * Agents publish (publish_report); a person reads, archives, restores a
  * version and renames — and what a person renames, agents keep.
+ *
+ * A reading surface (docs/contributing/admin-surfaces.md, 2026-12-13): the
+ * report in the middle with one line of who and when; its details, versions
+ * and Ask in the side panel, closed until opened; the list on the left shows
+ * each report once, search first, and can be put away.
  */
 export default function ReportsPage() {
   const { slug } = useParams<{ slug?: string }>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [listOpen, setListOpen] = useState(() => {
+    try { return localStorage.getItem(LIST_KEY) !== 'false'; } catch { return true; }
+  });
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+  const panel = useSidePanelState('reports', 'info');
+  const roomForList = useMinWidth(panel.open && !isMobile ? LIST_DOCKS_WITH_PANEL_AT : LIST_DOCKS_AT);
+  const listAsSheet = isMobile || !roomForList;
   const { data: reports = [], isLoading, isError } = useReports(showArchived);
 
   // ?for=accounting — the reports written for one module's people, as the
@@ -57,6 +88,17 @@ export default function ReportsPage() {
     (!category || r.category === category) &&
     (!search || `${r.title} ${r.description ?? ''} ${r.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())));
   const current = reports.find((r) => r.slug === slug) ?? null;
+  const { data: versions = [], isLoading: versionsLoading } = useReportVersions(current?.id);
+  const archive = useArchiveReport();
+  const restore = useRestoreReportVersion();
+  const version = Number(params.get('v')) || null;
+  const setVersion = (v: number | null) => {
+    const p = new URLSearchParams(params);
+    if (v) p.set('v', String(v)); else p.delete('v');
+    setParams(p);
+  };
+  const shownVersion = current ? versions.find((v) => v.version === (version ?? current.current_version)) ?? versions[0] : undefined;
+
   // The overview dashboard is published by a daily automation, but an
   // instance that got the module before its automation (an existing one) has
   // none yet: an admin creates it here with one click.
@@ -68,90 +110,188 @@ export default function ReportsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
   const hasOverview = reports.some((r) => r.slug === 'overview') || showArchived;
+  const canCreateOverview = isAdmin && !isLoading && !hasOverview;
+
+  const toggleList = () => {
+    if (listAsSheet) { setMobileListOpen((o) => !o); return; }
+    setListOpen((o) => {
+      try { localStorage.setItem(LIST_KEY, String(!o)); } catch { /* ignore */ }
+      return !o;
+    });
+  };
+  const copy = (text: string, what: string) => navigator.clipboard.writeText(text).then(
+    () => toast.success(`${what} copied`), () => toast.error(`Could not copy the ${what.toLowerCase()}`));
+  const toggleArchived = () => {
+    if (!current) return;
+    archive.mutate({ p_slug: current.slug, p_archived: current.status !== 'archived' }, {
+      onSuccess: () => { if (current.status !== 'archived') navigate('/admin/reports'); },
+    });
+  };
+
+  const list = (
+    <ReportList
+      reports={shown}
+      activeSlug={slug}
+      audience={audience}
+      search={search}
+      onSearch={setSearch}
+      categories={categories}
+      category={category}
+      onCategory={setCategory}
+      showArchived={showArchived}
+      onShowArchived={setShowArchived}
+      onClearAudience={() => { const p = new URLSearchParams(params); p.delete('for'); setParams(p); }}
+      isLoading={isLoading}
+      isError={isError}
+      onPick={() => setMobileListOpen(false)}
+    />
+  );
+
+  const tabs: SidePanelTab[] = current ? [
+    { id: 'info', label: 'Info', content: <ReportInfo report={current} version={shownVersion} onEdit={() => setEditing(true)} /> },
+    {
+      id: 'history',
+      label: 'History',
+      content: (
+        <ReportHistory
+          versions={versions}
+          current={current.current_version}
+          reading={shownVersion?.version}
+          onRead={(v) => setVersion(v === current.current_version ? null : v)}
+        />
+      ),
+    },
+    {
+      id: 'ask',
+      label: 'Ask',
+      content: (
+        <AskTab
+          subject={`the report "${current.title}" (slug ${current.slug})`}
+          intro="Ask FlowPilot about this report. Your question opens in FlowChat, where it reads the report alongside the rest of what it knows."
+          suggestions={['Summarise this report in three points', 'What should we do about what it shows?', 'What changed since the previous version?']}
+        />
+      ),
+    },
+  ] : [];
+
+  const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
 
   return (
     <AdminLayout>
       <AdminPageContainer>
-        <AdminPageHeader
-          title="Reports"
-          description="What FlowPilot, Flowwork and your agents worked out — as pages. Every publish is a version; only people archive or rename."
-        />
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-          <aside className="space-y-3">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search reports" className="pl-8" />
-            </div>
-            <LensToggle />
-            {audience && (
-              <Badge variant="secondary" className="gap-1 font-normal">
-                For {audience}
-                <button type="button" aria-label="Show every report" className="ml-0.5 hover:text-foreground"
-                  onClick={() => { const p = new URLSearchParams(params); p.delete('for'); setParams(p); }}>
-                  <X className="h-3 w-3" />
-                </button>
-              </Badge>
+        {/* The top bar: where you are on the left, what you can do on the right. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Button
+              variant="ghost" size="sm" className={iconBtn} onClick={toggleList} title="Report list"
+              aria-label={listAsSheet ? 'Show report list' : listOpen ? 'Hide report list' : 'Show report list'}
+              aria-pressed={listAsSheet ? mobileListOpen : listOpen}
+            >
+              <PanelLeft className="h-4 w-4" />
+            </Button>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Link to="/admin/reports" className="shrink-0 hover:text-foreground">Reports</Link>
+              {current && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="truncate text-foreground">{current.title}</span>
+                </>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {current && (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit details</Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
+                      <Share className="mr-1.5 h-3.5 w-3.5" /> Share
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => copy(`${window.location.origin}/admin/reports/${current.slug}`, 'Link')}>Copy link</DropdownMenuItem>
+                    {shownVersion?.format === 'markdown' && (
+                      <DropdownMenuItem onSelect={() => copy(shownVersion.content, 'Text')}>Copy as Markdown</DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+                <Button
+                  variant="ghost" size="sm" className={iconBtn} onClick={panel.toggle} title="Report details"
+                  aria-label={panel.open ? 'Hide report details' : 'Show report details'} aria-pressed={panel.open}
+                >
+                  <PanelRight className="h-4 w-4" />
+                </Button>
+              </>
             )}
-            {categories.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                <Button size="sm" variant={category ? 'outline' : 'secondary'} className="h-7" onClick={() => setCategory(null)}>All</Button>
-                {categories.map((c) => (
-                  <Button key={c} size="sm" variant={category === c ? 'secondary' : 'outline'} className="h-7" onClick={() => setCategory(c)}>{c}</Button>
-                ))}
-              </div>
-            )}
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Switch checked={showArchived} onCheckedChange={setShowArchived} /> Show archived
-            </label>
-            {isAdmin && !isLoading && !hasOverview && (
-              <Button size="sm" variant="outline" className="w-full" disabled={createOverview.isPending} onClick={() => createOverview.mutate()}>
-                {createOverview.isPending ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <LayoutDashboard className="mr-2 h-3.5 w-3.5" />}
-                Create the overview dashboard
-              </Button>
-            )}
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              : isError ? <p className="text-sm text-destructive">Could not read the reports.</p>
-                : shown.length === 0 ? <EmptyList />
-                  : (
-                    <ul className="space-y-1.5">
-                      {shown.map((r) => (
-                        <li key={r.id}>
-                          <Link to={`/admin/reports/${r.slug}${audience ? `?for=${encodeURIComponent(audience)}` : ''}`}
-                            className={cn('block rounded-lg border border-border p-3 transition-colors hover:bg-accent/60',
-                              r.slug === slug && 'border-primary/50 bg-accent', r.status === 'archived' && 'opacity-60')}>
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-sm font-medium leading-snug">{r.title}</span>
-                              <Badge variant="outline" className="shrink-0 font-normal">v{r.current_version}</Badge>
-                            </div>
-                            {r.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{r.description}</p>}
-                            <div className="mt-1.5 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
-                              {r.category && <span>{r.category}</span>}
-                              {r.status === 'archived' && <span>· archived</span>}
-                            </div>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+            {(current || canCreateOverview) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {canCreateOverview && (
+                    <DropdownMenuItem disabled={createOverview.isPending} onSelect={() => createOverview.mutate()}>
+                      Create the overview dashboard
+                    </DropdownMenuItem>
                   )}
-          </aside>
-          <section className="min-w-0">
+                  {current && <DropdownMenuItem onSelect={() => panel.show('history')}>Version history</DropdownMenuItem>}
+                  {current && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem disabled={archive.isPending} onSelect={toggleArchived}>
+                        {current.status === 'archived' ? 'Restore from archive' : 'Archive report'}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 flex gap-6">
+          {!listAsSheet && listOpen && <aside aria-label="Reports" className="w-64 shrink-0">{list}</aside>}
+          <main className="min-w-0 flex-1">
             {current ? (
               <ReportView
                 report={current}
-                version={Number(params.get('v')) || null}
-                onVersion={(v) => { const p = new URLSearchParams(params); if (v) p.set('v', String(v)); else p.delete('v'); setParams(p); }}
-                onGone={() => navigate('/admin/reports')}
+                version={shownVersion}
+                loading={versionsLoading}
+                restoring={restore.isPending}
+                onRestore={(v) => restore.mutate({ p_slug: current.slug, p_version: v }, { onSuccess: () => setVersion(null) })}
+                onShow={panel.show}
               />
             ) : slug && !isLoading ? (
-              <p className="text-sm text-muted-foreground">No report <code>{slug}</code> that your role may read.</p>
+              <p className="pt-8 text-sm text-muted-foreground">No report <code>{slug}</code> that your role may read.</p>
             ) : (
-              <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+              <div className="mx-auto max-w-[680px] pt-16 text-center text-sm text-muted-foreground">
                 <FileBarChart className="mx-auto mb-3 h-8 w-8" />
-                Pick a report on the left.
+                {reports.length === 0 && !isLoading ? <EmptyList /> : 'Pick a report from the list.'}
               </div>
             )}
-          </section>
+          </main>
+          {current && (
+            <SidePanel label="Report details" tabs={tabs} active={panel.tab} onActiveChange={panel.setTab} open={panel.open} onOpenChange={panel.setOpen} />
+          )}
         </div>
+
+        {listAsSheet && (
+          <Sheet open={mobileListOpen} onOpenChange={setMobileListOpen}>
+            <SheetContent side="left" className="w-[85vw] max-w-xs overflow-y-auto">
+              <SheetHeader className="sr-only">
+                <SheetTitle>Reports</SheetTitle>
+                <SheetDescription>Search and every report.</SheetDescription>
+              </SheetHeader>
+              <div className="mt-6">{list}</div>
+            </SheetContent>
+          </Sheet>
+        )}
+        {current && <DetailsDialog report={current} open={editing} onOpenChange={setEditing} />}
       </AdminPageContainer>
     </AdminLayout>
   );
@@ -159,7 +299,7 @@ export default function ReportsPage() {
 
 function EmptyList() {
   return (
-    <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+    <div className="text-left">
       <p className="font-medium text-foreground">No reports yet.</p>
       <p className="mt-1">Ask FlowPilot or Flowwork for one — "make a report of last month's costs" — or give an external agent the
         <code className="mx-1">publish_report</code> skill over MCP.</p>
@@ -167,79 +307,196 @@ function EmptyList() {
   );
 }
 
-function ReportView({ report, version, onVersion, onGone }: {
-  report: ReportCard; version: number | null; onVersion: (v: number | null) => void; onGone: () => void;
+/** Each report once, search first; category, audience, lens and archive filter it. */
+function ReportList({
+  reports, activeSlug, audience, search, onSearch, categories, category, onCategory,
+  showArchived, onShowArchived, onClearAudience, isLoading, isError, onPick,
+}: {
+  reports: ReportCard[]; activeSlug?: string; audience: string | null;
+  search: string; onSearch: (s: string) => void;
+  categories: string[]; category: string | null; onCategory: (c: string | null) => void;
+  showArchived: boolean; onShowArchived: (b: boolean) => void; onClearAudience: () => void;
+  isLoading: boolean; isError: boolean; onPick: () => void;
 }) {
-  const { formatDateTime } = usePlatformFormat();
-  const { data: versions = [], isLoading } = useReportVersions(report.id);
-  const archive = useArchiveReport();
-  const restore = useRestoreReportVersion();
-  const [editing, setEditing] = useState(false);
-  const shown = versions.find((v) => v.version === (version ?? report.current_version)) ?? versions[0];
-  const isOld = !!shown && shown.version !== report.current_version;
-
+  const { formatDate } = usePlatformFormat();
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-serif text-2xl">
-            {report.title}
-            {report.locked_fields.length > 0 && <Lock className="h-4 w-4 text-muted-foreground" aria-label="Set by a person — agents keep it" />}
-          </h2>
-          {report.description && <p className="mt-1 text-sm text-muted-foreground">{report.description}</p>}
-          {shown && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <Bot className="h-3.5 w-3.5" />
-              {shown.requested_by ? `${shown.requested_by} via ${shown.published_by}` : shown.published_by}
-              <span>· {formatDateTime(shown.created_at)}</span>
-              {report.category && <Badge variant="outline" className="font-normal">{report.category}</Badge>}
-              {report.audience_module && <Badge variant="outline" className="font-normal">for {report.audience_module}</Badge>}
-              {report.subject_type && <SubjectBadge type={report.subject_type} id={report.subject_id} />}
-              {report.status === 'archived' && <Badge variant="secondary">Archived</Badge>}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Select value={String(shown?.version ?? '')} onValueChange={(v) => onVersion(Number(v) === report.current_version ? null : Number(v))}>
-            <SelectTrigger className="h-8 w-[150px]" aria-label="Version"><History className="mr-1 h-3.5 w-3.5" /><SelectValue placeholder="Version" /></SelectTrigger>
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search reports" aria-label="Search reports" className="pl-8" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <LensToggle />
+        {categories.length > 0 && (
+          <Select value={category ?? ALL} onValueChange={(v) => onCategory(v === ALL ? null : v)}>
+            <SelectTrigger className="h-7 w-auto gap-1 border-border/60 text-xs" aria-label="Category"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {versions.map((v) => (
-                <SelectItem key={v.version} value={String(v.version)}>
-                  v{v.version}{v.version === report.current_version ? ' (current)' : ''}
-                </SelectItem>
-              ))}
+              <SelectItem value={ALL}>All categories</SelectItem>
+              {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => {
-            navigator.clipboard.writeText(`${window.location.origin}/admin/reports/${report.slug}`).then(
-              () => toast.success('Link copied'), () => toast.error('Could not copy the link'));
-          }}><Copy className="h-3.5 w-3.5" /></Button>
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(true)} aria-label="Rename"><Pencil className="h-3.5 w-3.5" /></Button>
-          <Button size="sm" variant="ghost" className="h-8" disabled={archive.isPending}
-            onClick={() => archive.mutate({ p_slug: report.slug, p_archived: report.status !== 'archived' }, { onSuccess: () => { if (report.status !== 'archived') onGone(); } })}
-            aria-label={report.status === 'archived' ? 'Restore from archive' : 'Archive'}>
-            {report.status === 'archived' ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
-          </Button>
-        </div>
+        )}
       </div>
+      {audience && (
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          For {audience}
+          <button type="button" aria-label="Show every report" className="hover:text-foreground" onClick={onClearAudience}>
+            <X className="h-3 w-3" />
+          </button>
+        </span>
+      )}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Switch checked={showArchived} onCheckedChange={onShowArchived} /> Show archived
+      </label>
+      {isLoading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        : isError ? <p className="text-sm text-destructive">Could not read the reports.</p>
+          : reports.length === 0 ? <p className="px-2 text-[13px] text-muted-foreground">No report matches.</p>
+            : (
+              <ul className="-mx-2">
+                {reports.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      to={`/admin/reports/${r.slug}${audience ? `?for=${encodeURIComponent(audience)}` : ''}`}
+                      onClick={onPick}
+                      aria-current={r.slug === activeSlug ? 'page' : undefined}
+                      className={cn('block rounded-md px-2 py-1.5 transition-colors hover:bg-muted',
+                        r.slug === activeSlug && 'bg-muted', r.status === 'archived' && 'opacity-60')}
+                    >
+                      <span className={cn('block truncate text-sm', r.slug === activeSlug && 'font-medium')}>{r.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {formatDate(r.updated_at)}{r.status === 'archived' ? ' · archived' : ''}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+    </div>
+  );
+}
 
-      {isOld && shown && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-          <span>You are reading version {shown.version}{shown.note ? ` — ${shown.note}` : ''}. The current one is {report.current_version}.</span>
-          <Button size="sm" variant="outline" disabled={restore.isPending}
-            onClick={() => restore.mutate({ p_slug: report.slug, p_version: shown.version }, { onSuccess: () => onVersion(null) })}>
-            Restore as newest
-          </Button>
+function ReportView({ report, version, loading, restoring, onRestore, onShow }: {
+  report: ReportCard; version: ReportVersion | undefined; loading: boolean; restoring: boolean;
+  onRestore: (v: number) => void; onShow: (tab: string) => void;
+}) {
+  const { formatDateTime } = usePlatformFormat();
+  const isOld = !!version && version.version !== report.current_version;
+  // A page an agent published as HTML is its own layout; text reads in a column.
+  const column = version?.format === 'html' ? 'max-w-none' : 'max-w-[680px]';
+  const quiet = 'hover:text-foreground';
+
+  return (
+    <article className={cn('mx-auto pb-24 pt-4', column)}>
+      <h1 className="flex items-center gap-2 font-serif text-3xl leading-tight">
+        {report.title}
+        {report.locked_fields.length > 0 && <Lock className="h-4 w-4 text-muted-foreground" aria-label="Set by a person — agents keep it" />}
+      </h1>
+      {version && (
+        <p className="mt-3 text-[13px] text-muted-foreground">
+          {version.requested_by ? `${version.requested_by} via ${version.published_by}` : version.published_by}
+          {' · '}{formatDateTime(version.created_at)}
+          {' · '}Version {version.version}
+          {report.status === 'archived' && ' · Archived'}
+        </p>
+      )}
+
+      {isOld && version && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3 text-[13px]">
+          <span>You are reading version {version.version}{version.note ? ` — ${version.note}` : ''}. The current one is {report.current_version}.</span>
+          <Button size="sm" variant="outline" disabled={restoring} onClick={() => onRestore(version.version)}>Restore as newest</Button>
         </div>
       )}
-      {!isOld && shown?.note && <p className="text-xs text-muted-foreground">This version: {shown.note}</p>}
 
-      {isLoading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        : shown ? <ReportBody format={shown.format} content={shown.content} />
-          : <p className="text-sm text-muted-foreground">This report has no content yet.</p>}
+      <div className="mt-8">
+        {loading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          : version ? <ReportBody format={version.format} content={version.content} />
+            : <p className="text-sm text-muted-foreground">This report has no content yet.</p>}
+      </div>
 
-      <DetailsDialog report={report} open={editing} onOpenChange={setEditing} />
+      {/* What leads elsewhere: one quiet row, each opening its tab of the panel. */}
+      <div className="mt-12 flex flex-wrap gap-x-4 gap-y-1 border-t border-border/60 pt-4 text-[13px] text-muted-foreground">
+        <button type="button" className={quiet} onClick={() => onShow('history')}>
+          {report.current_version === 1 ? '1 version' : `${report.current_version} versions`}
+        </button>
+        <button type="button" className={quiet} onClick={() => onShow('info')}>Details</button>
+        <button type="button" className={quiet} onClick={() => onShow('ask')}>Ask FlowPilot</button>
+      </div>
+    </article>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[96px_1fr] gap-2 px-2 py-1">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
     </div>
+  );
+}
+
+/** What the report is, who published it, who it is for and what it is about. */
+function ReportInfo({ report, version, onEdit }: { report: ReportCard; version: ReportVersion | undefined; onEdit: () => void }) {
+  const { formatDateTime } = usePlatformFormat();
+  const href = report.subject_type ? subjectHref(report.subject_type, report.subject_id) : null;
+  return (
+    <div className="space-y-5 text-[13px]">
+      {report.description && <p className="px-2">{report.description}</p>}
+      <dl>
+        {report.category && <Row label="Category">{report.category}</Row>}
+        {report.audience_module && <Row label="Written for">{report.audience_module}</Row>}
+        {report.subject_type && (
+          <Row label="About">
+            {href
+              ? <Link to={href} className="underline-offset-2 hover:underline">{subjectLabel(report.subject_type)} →</Link>
+              : `${subjectLabel(report.subject_type)}${report.subject_id ? ` ${report.subject_id}` : ''}`}
+          </Row>
+        )}
+        {version && <Row label="Published by">{version.published_by}</Row>}
+        {version?.requested_by && <Row label="Asked by">{version.requested_by}</Row>}
+        <Row label="Updated">{formatDateTime(report.updated_at)}</Row>
+        {report.tags.length > 0 && <Row label="Tags">{report.tags.join(', ')}</Row>}
+        <Row label="Address"><span className="font-mono text-xs">{report.slug}</span></Row>
+        {report.status === 'archived' && <Row label="Status">Archived</Row>}
+      </dl>
+      {report.locked_fields.length > 0 && (
+        <p className="px-2 text-muted-foreground">
+          Set by a person, kept when an agent publishes again: {report.locked_fields.join(', ')}.
+        </p>
+      )}
+      <Button variant="outline" size="sm" onClick={onEdit}>Edit details</Button>
+    </div>
+  );
+}
+
+/** Every version, newest first; the one being read is marked, any can be read. */
+function ReportHistory({ versions, current, reading, onRead }: {
+  versions: ReportVersion[]; current: number; reading: number | undefined; onRead: (v: number) => void;
+}) {
+  const { formatDateTime } = usePlatformFormat();
+  if (versions.length === 0) return <p className="px-2 text-[13px] text-muted-foreground">No versions yet.</p>;
+  return (
+    <ul className="space-y-0.5 text-[13px]">
+      {versions.map((v) => (
+        <li key={v.version}>
+          <button
+            type="button"
+            onClick={() => onRead(v.version)}
+            aria-current={v.version === reading ? 'true' : undefined}
+            className={cn('block w-full rounded-md px-2 py-1.5 text-left hover:bg-muted', v.version === reading && 'bg-muted')}
+          >
+            <span className="flex items-baseline justify-between gap-2">
+              <span className={cn(v.version === reading && 'font-medium')}>
+                Version {v.version}{v.version === current ? ' · current' : ''}
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(v.created_at)}</span>
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {v.note || (v.requested_by ? `${v.requested_by} via ${v.published_by}` : v.published_by)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -285,13 +542,4 @@ function DetailsDialog({ report, open, onOpenChange }: { report: ReportCard; ope
       </DialogContent>
     </Dialog>
   );
-}
-
-/** What the report is about, linking to its page when it has one. */
-function SubjectBadge({ type, id }: { type: string; id: string | null }) {
-  const href = subjectHref(type, id);
-  const label = `About: ${subjectLabel(type)}${!href && id ? ` ${id}` : ''}`;
-  return href
-    ? <Link to={href}><Badge variant="outline" className="font-normal hover:bg-accent">{label} →</Badge></Link>
-    : <Badge variant="outline" className="font-normal">{label}</Badge>;
 }
