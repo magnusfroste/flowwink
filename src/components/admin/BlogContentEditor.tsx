@@ -61,7 +61,10 @@ export function BlogContentEditor({
   // Update editable state when disabled changes
   useEffect(() => {
     if (editor) {
-      editor.setEditable(!disabled);
+      // false: no update event. Tiptap emits one by default, and onUpdate would
+      // hand the editor's still-empty document to onChange — over the post that
+      // was loading (seen 2026-12-13: a post opened blank, ready to be saved so).
+      editor.setEditable(!disabled, false);
     }
   }, [editor, disabled]);
 
