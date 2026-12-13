@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { LensToggle } from '@/components/admin/LensToggle';
@@ -14,7 +14,6 @@ import { useQuotes, getQuoteCustomerName, getQuoteCustomerEmail, getQuoteCompany
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OwnerChip } from '@/components/admin/OwnerChip';
-import { QuoteDetailSheet } from '@/components/admin/quotes/QuoteDetailSheet';
 import { CreateQuoteDialog } from '@/components/admin/quotes/CreateQuoteDialog';
 import { RecurringQuotesTab } from '@/components/admin/quotes/RecurringQuotesTab';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
@@ -30,34 +29,25 @@ const STATUS_COLORS: Record<QuoteStatus, string> = {
 
 export default function QuotesPage() {
   const { formatCurrency, formatDate, formatDateTime } = usePlatformFormat();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | 'all'>('all');
   const [view, setView] = useState<'list' | 'recurring'>('list');
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('id'));
   const [createOpen, setCreateOpen] = useState(false);
   const [processOpen, setProcessOpen] = useState(false);
   useOpenOnQueryParam('new', '1', () => setCreateOpen(true));
 
-  useEffect(() => {
-    const id = searchParams.get('id');
-    if (id) setSelectedId(id);
-  }, [searchParams]);
-
-  const handleSheetOpenChange = (open: boolean) => {
-    if (!open) {
-      setSelectedId(null);
-      if (searchParams.get('id')) {
-        searchParams.delete('id');
-        setSearchParams(searchParams, { replace: true });
-      }
-    }
-  };
+  // A quote is a page (/admin/quotes/:id). The old deep link
+  // /admin/quotes?id=<id> still lands on it.
+  const deepLinked = searchParams.get('id');
 
   const { data: rawQuotes = [], isLoading } = useQuotes(
     statusFilter === 'all' ? undefined : statusFilter
   );
   const { lens, uid, coveredUids } = useOwnershipLens();
   const quotes = applyLens(rawQuotes, 'quotes', lens, uid, coveredUids);
+
+  if (deepLinked) return <Navigate to={`/admin/quotes/${deepLinked}`} replace />;
 
   return (
     <AdminLayout>
@@ -130,7 +120,7 @@ export default function QuotesPage() {
                     <TableRow
                       key={q.id}
                       className="cursor-pointer"
-                      onClick={() => setSelectedId(q.id)}
+                      onClick={() => navigate(`/admin/quotes/${q.id}`)}
                     >
                       <TableCell className="font-mono text-sm">{q.quote_number}</TableCell>
                       <TableCell>
@@ -164,12 +154,6 @@ export default function QuotesPage() {
         </div>
         </>
         )}
-
-        <QuoteDetailSheet
-          quoteId={selectedId}
-          open={!!selectedId}
-          onOpenChange={handleSheetOpenChange}
-        />
 
         <CreateQuoteDialog open={createOpen} onOpenChange={setCreateOpen} />
       </AdminPageContainer>

@@ -20,7 +20,7 @@ import { join } from 'node:path';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
 const sql = read('supabase/migrations/20260808220000_contracts-quote-link-and-number.sql');
-const quoteSheet = read('src/components/admin/quotes/QuoteDetailSheet.tsx');
+const quoteSheet = read('src/pages/admin/QuoteDetailPage.tsx');
 const contractDialog = read('src/components/admin/contracts/NewContractDialog.tsx');
 
 describe('the link survives what happens to the quote', () => {

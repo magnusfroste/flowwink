@@ -3,7 +3,7 @@
  *
  * This setting existed before this dialog did: quote-sign reads it server-side
  * (invoice mode auto-creates a draft invoice on accept; contract mode does
- * not), and QuoteDetailSheet reorders its actions around it. But it could only
+ * not), and the quote page (QuoteDetailPage) reorders its actions around it. But it could only
  * be changed by writing site_settings directly — a dial with consequences and
  * no handle. The handle lives here, on the quotes page, because the person
  * wondering why accept did or didn't create an invoice is standing right here.

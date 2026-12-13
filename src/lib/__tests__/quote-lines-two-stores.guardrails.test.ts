@@ -34,7 +34,7 @@ import { computeInvoiceTotals } from '@/hooks/useInvoices';
  */
 
 const root = process.cwd();
-const sheet = readFileSync(join(root, 'src/components/admin/quotes/QuoteDetailSheet.tsx'), 'utf8');
+const sheet = readFileSync(join(root, 'src/pages/admin/QuoteDetailPage.tsx'), 'utf8');
 const quotesHook = readFileSync(join(root, 'src/hooks/useQuotes.ts'), 'utf8');
 
 /** Offertlammet ur QA-körningen: en rad, 2 247,50 kr inklusive moms. */
@@ -204,7 +204,7 @@ describe('canConvertQuoteToInvoice: defekten får inte resa vidare till fakturan
 });
 
 describe('panelen och hooken är faktiskt kopplade till spärren', () => {
-  it('QuoteDetailSheet läser BÅDA källorna', () => {
+  it('QuoteDetailPage läser BÅDA källorna', () => {
     expect(sheet).toContain('useQuoteItems');
     expect(sheet).toContain('resolveQuoteLines');
   });
