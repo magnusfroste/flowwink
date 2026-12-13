@@ -78,7 +78,14 @@ export function WikiMarkdown({ content, knownSlugs, titles, className }: Props) 
   };
 
   return (
-    <div className={cn('prose prose-neutral dark:prose-invert max-w-none prose-headings:scroll-mt-20', className)}>
+    // Quieter heading scale than prose's (h2 1.5em, h1 2.25em): Swedish
+    // compounds wrapped nearly every heading in a 720 px column. text-balance
+    // makes the ones that still wrap break evenly (Magnus 2026-12-13).
+    <div className={cn(
+      'prose prose-neutral dark:prose-invert max-w-none prose-headings:scroll-mt-20',
+      'prose-headings:text-balance prose-headings:break-words prose-h1:text-[1.6em] prose-h2:text-[1.3em] prose-h3:text-[1.1em]',
+      className,
+    )}>
       {/* data-source-line on every block: switching to the source lands on the
           same paragraph (WikiPage), because preprocess keeps line numbers. */}
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSourceLines]} components={components}>
