@@ -40,7 +40,7 @@ category: general
   space beside the list, as Claude, Notion and Apple Notes do. A narrower
   window moves it left with its margins. No surface sets its own width or
   position: draw it with `ReadingColumn`
-  (`src/components/admin/side-panel/ReadingColumn.tsx`): `document` (680 px,
+  (`src/components/admin/side-panel/ReadingColumn.tsx`): `document` (720 px,
   running text: wiki, KB, blog, reports), `record` (768 px, a record with
   sections: contact, company, deal, invoice) or `full` (a layout of its own).
   To change how every content page sits, change that file.

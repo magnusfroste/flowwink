@@ -8,12 +8,14 @@ import { cn } from '@/lib/utils';
  * window moves it left with its margins; no surface sets its own width or
  * position. Change it here and every content surface follows.
  *
- * - `document` — running text: wiki, KB, blog, reports.
+ * - `document` — running text: wiki, KB, blog, reports. 720 px (was 680,
+ *   Magnus 2026-12-13): ~85 characters at 17 px, Notion's width — a wiki is
+ *   skimmed, and its tables and lists were what felt cramped.
  * - `record`   — a record with sections: contact, company, deal, invoice.
  * - `full`     — a layout of its own (an agent's HTML report, side-by-side preview).
  */
 const READING_WIDTHS = {
-  document: 'max-w-[680px]',
+  document: 'max-w-[720px]',
   record: 'max-w-3xl',
   full: 'max-w-none',
 } as const;

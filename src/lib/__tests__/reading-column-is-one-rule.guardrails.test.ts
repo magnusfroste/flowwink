@@ -38,7 +38,7 @@ describe('the reading column is one rule', () => {
   });
 
   it('every surface draws its column with ReadingColumn, never its own width', () => {
-    const own = /mx-auto[^"'`]*\bmax-w-|\bmax-w-\[680px\]/;
+    const own = /mx-auto[^"'`]*\bmax-w-|\bmax-w-\[(680|720)px\]/;
     const offenders = surfaces
       .filter(({ text }) => !/<ReadingColumn\b/.test(text) || own.test(text))
       .map(({ file }) => file);
@@ -48,7 +48,7 @@ describe('the reading column is one rule', () => {
   it('the column is centred, and its widths live in one place', () => {
     const col = readFileSync(join(ROOT, 'src/components/admin/side-panel/ReadingColumn.tsx'), 'utf-8');
     expect(col).toMatch(/'mx-auto w-full min-w-0'/);
-    expect(col).toMatch(/document: 'max-w-\[680px\]'/);
+    expect(col).toMatch(/document: 'max-w-\[720px\]'/);
     expect(col).toMatch(/record: 'max-w-3xl'/);
   });
 });
