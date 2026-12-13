@@ -15,6 +15,7 @@ export function TitleField({
   placeholder,
   disabled,
   className,
+  id,
   'aria-label': ariaLabel,
 }: {
   value: string;
@@ -23,6 +24,7 @@ export function TitleField({
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  id?: string;
   'aria-label': string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -42,6 +44,7 @@ export function TitleField({
   return (
     <textarea
       ref={ref}
+      id={id}
       rows={1}
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\s*\n+\s*/g, ' '))}

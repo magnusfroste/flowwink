@@ -55,7 +55,7 @@ describe('a quote or invoice number has one source', () => {
 
 describe('a person can do the quote by hand', () => {
   // Found by doing it in a browser as an admin (2026-11-17).
-  const sheet = read('src/components/admin/quotes/QuoteDetailSheet.tsx');
+  const sheet = read('src/pages/admin/QuoteDetailPage.tsx');
 
   it('the editor writes what the customer page reads: title, introduction, terms', () => {
     for (const field of ['title', 'intro_text', 'terms_text']) {

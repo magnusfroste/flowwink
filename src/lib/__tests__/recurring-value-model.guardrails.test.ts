@@ -14,7 +14,7 @@ const productMig = readFileSync(
 const quoteMig = readFileSync(
   resolve(__dirname, '../../../supabase/migrations/20260808380000_quote-line-recurrence.sql'), 'utf-8');
 const quoteSheet = readFileSync(
-  resolve(__dirname, '../../../src/components/admin/quotes/QuoteDetailSheet.tsx'), 'utf-8');
+  resolve(__dirname, '../../../src/pages/admin/QuoteDetailPage.tsx'), 'utf-8');
 const contractDialog = readFileSync(
   resolve(__dirname, '../../../src/components/admin/contracts/NewContractDialog.tsx'), 'utf-8');
 const subscriptionBirth = readFileSync(

@@ -345,7 +345,7 @@ export default function OrdersPage() {
       toast.success(`Invoice ${result.invoice_number} ready`, {
         action: {
           label: 'Open',
-          onClick: () => navigate(`/admin/invoices?invoice=${result.invoice_id}`),
+          onClick: () => navigate(`/admin/invoices/${result.invoice_id}`),
         },
       });
       queryClient.invalidateQueries({ queryKey: ['orders-invoice-map'] });
@@ -586,7 +586,7 @@ export default function OrdersPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => navigate(`/admin/invoices?invoice=${existing.id}`)}
+                                onClick={() => navigate(`/admin/invoices/${existing.id}`)}
                                 title={`View invoice ${existing.invoice_number}`}
                               >
                                 <ExternalLink className="h-4 w-4 mr-1" />
