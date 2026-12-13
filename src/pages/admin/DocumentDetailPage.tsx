@@ -22,6 +22,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
@@ -47,10 +48,10 @@ export default function DocumentDetailPage() {
   if (isLoading) {
     return (
       <AdminLayout>
-        <div className="mx-auto max-w-3xl space-y-4">
+        <ReadingColumn width="record" className="space-y-4">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64" />
-        </div>
+        </ReadingColumn>
       </AdminLayout>
     );
   }
@@ -58,12 +59,12 @@ export default function DocumentDetailPage() {
   if (!doc) {
     return (
       <AdminLayout>
-        <div className="mx-auto max-w-3xl py-16 text-center">
+        <ReadingColumn width="record" className="py-16 text-center">
           <p className="text-muted-foreground">This document does not exist, or you may not open it.</p>
           <Button variant="outline" className="mt-4" asChild>
             <Link to="/admin/documents">Back to documents</Link>
           </Button>
-        </div>
+        </ReadingColumn>
       </AdminLayout>
     );
   }
@@ -153,7 +154,8 @@ export default function DocumentDetailPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="record" className="space-y-8 pb-24">
           <header>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight">{doc.title}</h1>
             {/* ONE line: which file, how big, which version, signed or not, when added. */}
@@ -176,6 +178,7 @@ export default function DocumentDetailPage() {
           </header>
 
           <DocumentContent doc={doc} />
+          </ReadingColumn>
         </main>
 
         <SidePanel
