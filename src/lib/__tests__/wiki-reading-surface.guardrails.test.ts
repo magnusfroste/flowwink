@@ -132,7 +132,8 @@ describe('redigering är samma sida som läsning', () => {
 
   it('samma kolumn och samma typ som läsläget', () => {
     expect(page).not.toMatch(/writing \? 'max-w-3xl'/);
-    expect(page).toMatch(/<WikiSourceEditor[\s\S]{0,200}className="text-\[17px\] leading-\[1\.65\]"/);
+    // Samma storlek som läsläget — läsarens egen (READING_TEXT, 2026-12-13).
+    expect(page).toMatch(/<WikiSourceEditor[\s\S]{0,200}className=\{READING_TEXT\}/);
     expect(page).not.toMatch(/font-mono text-sm leading-relaxed/);
   });
 

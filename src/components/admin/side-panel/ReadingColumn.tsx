@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useReadingTextSize } from '@/hooks/useReadingTextSize';
 import { cn } from '@/lib/utils';
 
 /**
@@ -28,5 +29,9 @@ export function ReadingColumn({ as: Tag = 'div', width = 'document', className, 
   className?: string;
   children: ReactNode;
 }) {
-  return <Tag className={cn('mx-auto w-full min-w-0', READING_WIDTHS[width], className)}>{children}</Tag>;
+  // The reader's text size (useReadingTextSize), for the running text inside
+  // to take with READING_TEXT. The column itself keeps its width.
+  const { size } = useReadingTextSize();
+  const style = { '--reading-size': `${size}px` } as CSSProperties;
+  return <Tag style={style} className={cn('mx-auto w-full min-w-0', READING_WIDTHS[width], className)}>{children}</Tag>;
 }
