@@ -10,6 +10,8 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ### Changed
 
+- **Agents stop repeating the wiki page title as its first heading.** `manage_wiki_page` now says, in the `content_md` parameter and its instructions, that the title is drawn above the body and the body begins with content (sections `##`). On optic 30 of 91 pages opened with the title again and showed it twice.
+
 - **Choose your own text size on content pages.** The ··· menu of the wiki and the reports has a row **Text size  A−  A  A+**: 14 · 15 · 16 (default, the admin's own size) · 17 · 19 px. Headings in the text follow; the page title and the frame do not. The column keeps its width, so smaller text shows more per line and more on the screen. The choice is kept per person and device, like the list width, and every content page that draws a reading column takes it. The wiki's text was 17 px and the reports' 14 px; both start at 16 now.
 
 - **Text pages read a little wider.** The document column (wiki, KB, blog, reports) is 720 px instead of 680 px — about Notion's width, for pages that are skimmed and carry tables and lists.
