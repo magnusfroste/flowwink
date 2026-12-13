@@ -42,6 +42,8 @@ import { WikiHistoryList } from '@/components/admin/wiki/WikiHistoryList';
 import { WikiAsk } from '@/components/admin/wiki/WikiAsk';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
+import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
+import { READING_TEXT } from '@/hooks/useReadingTextSize';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { tagsInUse } from '@/lib/wiki-tags';
 
@@ -617,6 +619,8 @@ function WikiPageInner() {
                     <DropdownMenuItem onSelect={handleNew}>New page</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setSearchOpen(true)}>Search… <span className="ml-auto pl-4 text-xs text-muted-foreground">⌘K</span></DropdownMenuItem>
                     {page && <DropdownMenuItem onSelect={() => panel.show('history')}>Version history</DropdownMenuItem>}
+                    <DropdownMenuSeparator />
+                    <ReadingTextSize />
                     {page && (
                       <>
                         <DropdownMenuSeparator />
@@ -697,12 +701,12 @@ function WikiPageInner() {
                       ref={editorRef}
                       value={body}
                       onChange={setBody}
-                      className="text-[17px] leading-[1.65]"
+                      className={READING_TEXT}
                       placeholder="Write anything. Mention OtherPage to link to it."
                     />
                     {splitPreview && (
                       <div className="border-l pl-10">
-                        <WikiMarkdown content={body} knownSlugs={knownSlugs} titles={titleMap} className="text-[17px] leading-[1.65]" />
+                        <WikiMarkdown content={body} knownSlugs={knownSlugs} titles={titleMap} className={READING_TEXT} />
                       </div>
                     )}
                   </div>
@@ -726,7 +730,7 @@ function WikiPageInner() {
                         content={page?.content_md || ''}
                         knownSlugs={knownSlugs}
                         titles={titleMap}
-                        className="text-[17px] leading-[1.65]"
+                        className={READING_TEXT}
                       />
                     )}
                   </div>
