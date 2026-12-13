@@ -3,35 +3,41 @@ import { SubjectReports } from '@/components/admin/reports/SubjectReports';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { 
-  ArrowLeft, 
-  Building2, 
-  Globe, 
-  Phone, 
-  MapPin, 
-  Users, 
-  Mail,
-  Pencil,
-  Save,
-  X,
+import {
+  Building2,
+  Globe,
+  Phone,
+  MapPin,
+  Users,
   Plus,
   Sparkles,
-  Loader2
+  MoreHorizontal,
+  PanelRight,
+  Share,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { AskTab } from '@/components/admin/side-panel/AskTab';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 import { useCompany, useCompanyLeads, useUpdateCompany, useDeleteCompany } from '@/hooks/useCompanies';
 import { CreateLeadDialog } from '@/components/admin/CreateLeadDialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { getLeadStatusInfo } from '@/lib/lead-utils';
 import { CompanyResearchHistory } from '@/components/admin/companies/CompanyResearchHistory';
-import { supabase } from '@/integrations/supabase/client';
 import { callSkill } from '@/lib/call-skill';
 import { CompanyContactsSection } from '@/components/admin/CompanyContactsSection';
 import { toast } from 'sonner';
@@ -46,7 +52,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
 export default function CompanyDetailPage() {
@@ -61,6 +66,9 @@ export default function CompanyDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isEnriching, setIsEnriching] = useState(false);
   const [createLeadOpen, setCreateLeadOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const panel = useSidePanelState('company', 'info');
+  const { isWriter } = useAuth();
   const [editForm, setEditForm] = useState({
     name: '',
     domain: '',
@@ -185,94 +193,196 @@ export default function CompanyDetailPage() {
     );
   }
 
+  const day = (ts: string) => formatDateTime(ts, { year: 'numeric', month: 'short', day: 'numeric', hour: undefined, minute: undefined });
+  const longDay = (ts: string) => formatDateTime(ts, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined });
+  const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success('Link copied — colleagues with access open this company');
+  };
+
+  /*
+   * The side panel: what the page knows ABOUT the company, closed until asked
+   * for (docs/contributing/admin-surfaces.md). The middle keeps the people,
+   * the notes and what we found out about them.
+   */
+  const tabs: SidePanelTab[] = [
+    {
+      id: 'info',
+      label: 'Info',
+      content: (
+        <div className="space-y-6 text-[13px]">
+          <section className="space-y-2.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Company</h4>
+            {company.website && (
+              <div className="flex items-center gap-2.5">
+                <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <a href={company.website} target="_blank" rel="noopener noreferrer" className="truncate hover:underline">
+                  {company.website}
+                </a>
+              </div>
+            )}
+            {company.phone && (
+              <div className="flex items-center gap-2.5">
+                <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <a href={telHref(company.phone)} className="hover:underline">{company.phone}</a>
+              </div>
+            )}
+            {company.address && (
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="whitespace-pre-wrap">{company.address}</span>
+              </div>
+            )}
+            {!company.website && !company.phone && !company.address && (
+              <p className="text-muted-foreground">No website, phone or address yet.</p>
+            )}
+          </section>
+
+          {/* Registered identity — what contracts render into legal text.
+              Shown even when empty: an absent org number is a gap the
+              operator should SEE (the contract will show "[KUNDENS ORGNR]"),
+              not discover in a signed document. */}
+          <section className="space-y-1.5">
+            <h4 className="text-xs font-medium text-muted-foreground">Registered identity</h4>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Org number</span>
+              {company.org_number
+                ? <span className="font-mono">{company.org_number}</span>
+                : <Badge variant="outline" className="text-amber-600 dark:text-amber-500 font-normal">missing</Badge>}
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">VAT number</span>
+              {company.vat_number
+                ? <span className="font-mono">{company.vat_number}</span>
+                : <span className="text-muted-foreground/60">—</span>}
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Peppol id</span>
+              {company.peppol_id
+                ? <span className="font-mono">{company.peppol_id}</span>
+                : <span className="text-muted-foreground/60">from org number</span>}
+            </div>
+          </section>
+
+          {/* #97 A4: the text that grounds fit scoring and intro letters was
+              stored but never shown — an admin could not see what the AI
+              believed about this company. */}
+          {company.web_summary && (
+            <section className="space-y-2">
+              <ProvenanceLine icon={Sparkles}>
+                What we read on their site
+                {company.web_raw?.fetched_at
+                  ? ` (${formatDateTime(company.web_raw.fetched_at, { hour: undefined, minute: undefined })})`
+                  : ''}{' '}
+                — this grounds fit scoring and intro letters.
+              </ProvenanceLine>
+              <p className="whitespace-pre-wrap text-muted-foreground line-clamp-[12]">{company.web_summary}</p>
+            </section>
+          )}
+
+          <section className="space-y-1 text-xs text-muted-foreground">
+            <p>Created {longDay(company.created_at)}</p>
+            <p>Updated {longDay(company.updated_at)}</p>
+            {company.enriched_at && <p>Enriched {longDay(company.enriched_at)}</p>}
+          </section>
+        </div>
+      ),
+    },
+    {
+      // Who at the company may sign in to the customer portal, and what they see.
+      id: 'portal',
+      label: 'Portal',
+      content: id ? <CompanyContactsSection companyId={id} /> : null,
+    },
+    {
+      id: 'ask',
+      label: 'Ask',
+      hidden: !isWriter,
+      content: (
+        <AskTab
+          subject={`the company "${company.name}" (company id ${company.id})`}
+          intro="Ask FlowPilot about this company. Your question opens in FlowChat, where it reads the contacts, deals and research."
+          suggestions={[
+            'Summarise where we stand with this company',
+            'Who should we talk to next, and why?',
+            'What do we know about their needs?',
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/admin/companies">
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-serif text-2xl font-bold text-foreground">{company.name}</h1>
-              {company.domain && (
-                <p className="text-muted-foreground">{company.domain}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {isEditing ? (
-              <>
-                <Button variant="outline" onClick={() => setIsEditing(false)}>
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
-                </Button>
-                <Button onClick={handleSave} disabled={updateCompany.isPending}>
-                  <Save className="h-4 w-4 mr-2" />
-                  Save
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button 
-                  variant="outline" 
-                  onClick={handleEnrich}
-                  disabled={isEnriching || !company.domain}
-                  title={!company.domain ? 'Add a domain to enable enrichment' : undefined}
-                >
-                  {isEnriching ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-4 w-4 mr-2" />
-                  )}
-                  Enrich
-                </Button>
-                <Button variant="outline" onClick={handleEdit}>
-                  <Pencil className="h-4 w-4 mr-2" />
-                  Edit
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive">Delete</Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete company?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This will permanently delete the company. Contacts linked to the company will be kept but will lose their association.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={handleDelete}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      >
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </>
-            )}
-          </div>
+      {/* The top bar: where you are on the left, what you can do on the right. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Link to="/admin/companies" className="shrink-0 hover:text-foreground">Companies</Link>
+          <span aria-hidden="true">/</span>
+          <span className="truncate text-foreground">{company.name}</span>
+        </nav>
+        <div className="flex items-center gap-1">
+          {isEditing ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>Cancel</Button>
+              <Button size="sm" onClick={handleSave} disabled={updateCompany.isPending}>Save</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" onClick={handleEdit}>Edit</Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
+                    <Share className="mr-1.5 h-3.5 w-3.5" /> Share
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
+                onClick={panel.toggle}
+                aria-label={panel.open ? 'Hide company details' : 'Show company details'}
+                aria-pressed={panel.open}
+                title="Info, portal access, ask"
+              >
+                <PanelRight className="h-4 w-4" />
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setCreateLeadOpen(true)}>Add contact</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={handleEnrich} disabled={isEnriching || !company.domain}>
+                    {isEnriching ? 'Enriching…' : company.domain ? 'Enrich from website' : 'Enrich (add a domain first)'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => panel.show('portal')}>Portal access</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
+                    Delete company
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Company Info */}
-          <Card className="lg:col-span-1">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Company Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isEditing ? (
-                <>
+      <div className="flex items-start gap-6">
+        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
+          {isEditing ? (
+            /* Editing is the middle's job, as in the wiki: the form takes the
+               page, the panel steps aside. */
+            <section className="max-w-xl space-y-4">
+              <h1 className="text-2xl font-semibold tracking-tight">Edit company</h1>
                   <div className="space-y-2">
                     <Label>Name</Label>
                     <Input
@@ -360,199 +470,121 @@ export default function CompanyDetailPage() {
                       rows={3}
                     />
                   </div>
-                </>
-              ) : (
-                <>
-                  {company.industry && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary">{company.industry}</Badge>
-                      {company.size && (
-                        <Badge variant="outline">{company.size}</Badge>
-                      )}
-                    </div>
+            </section>
+          ) : (
+            <>
+              <header>
+                <h1 className="text-3xl font-semibold leading-tight tracking-tight">{company.name}</h1>
+                {/* ONE line: what they are and since when. A missing org
+                    number is said here too — the contract would print a gap. */}
+                <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                  {[company.domain, company.industry, company.size && `${company.size} employees`]
+                    .filter(Boolean)
+                    .map((part) => (
+                      <span key={part as string} className="after:ml-1.5 after:content-['·']">{part}</span>
+                    ))}
+                  <span>Added {day(company.created_at)}</span>
+                  {!company.org_number && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <button type="button" onClick={() => panel.show('info')} className="text-amber-600 hover:underline dark:text-amber-500">
+                        No org number
+                      </button>
+                    </>
                   )}
-                  
-                  {company.website && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Globe className="h-4 w-4 text-muted-foreground" />
-                      <a 
-                        href={company.website} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        {company.website}
-                      </a>
-                    </div>
-                  )}
-                  
-                  {company.phone && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      <a href={telHref(company.phone)} className="hover:underline">
-                        {company.phone}
-                      </a>
-                    </div>
-                  )}
-                  
-                  {company.address && (
-                    <div className="flex items-start gap-2 text-sm">
-                      <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <span className="text-muted-foreground">{company.address}</span>
-                    </div>
-                  )}
+                </p>
+              </header>
 
-                  {/* Registered identity — what contracts render into legal
-                      text. Shown even when empty: an absent org number is a
-                      gap the operator should SEE (the contract will show
-                      "[KUNDENS ORGNR]"), not discover in a signed document. */}
-                  <div className="pt-4 border-t space-y-1.5 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Org number</span>
-                      {company.org_number
-                        ? <span className="font-mono">{company.org_number}</span>
-                        : <Badge variant="outline" className="text-amber-600 dark:text-amber-500 font-normal">missing</Badge>}
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">VAT number</span>
-                      {company.vat_number
-                        ? <span className="font-mono">{company.vat_number}</span>
-                        : <span className="text-muted-foreground/60">—</span>}
-                    </div>
-                  </div>
-                  
-                  {company.notes && (
-                    <div className="pt-4 border-t">
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                        {company.notes}
-                      </p>
-                    </div>
-                  )}
-                  
-                  {/* #97 A4: the text that grounds fit scoring and intro
-                      letters was stored but never shown — an admin could not
-                      see what the AI believed about this company. */}
-                  {company.web_summary && (
-                    <div className="pt-4 border-t space-y-2">
-                      <ProvenanceLine icon={Sparkles}>
-                        What we read on their site
-                        {company.web_raw?.fetched_at
-                          ? ` (${formatDateTime(company.web_raw.fetched_at, { hour: undefined, minute: undefined })})`
-                          : ''}{' '}
-                        — this grounds fit scoring and intro letters.
-                      </ProvenanceLine>
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap line-clamp-[12]">
-                        {company.web_summary}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="pt-4 border-t text-xs text-muted-foreground space-y-1">
-                    <p>Created: {formatDateTime(company.created_at, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}</p>
-                    <p>Updated: {formatDateTime(company.updated_at, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}</p>
-                    {company.enriched_at && (
-                      <p className="flex items-center gap-1 text-primary">
-                        <Sparkles className="h-3 w-3" />
-                        Enriched: {formatDateTime(company.enriched_at, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}
-                      </p>
-                    )}
-                  </div>
-                </>
+              {company.notes && (
+                <section>
+                  <h2 className="mb-2 text-sm font-medium">Notes</h2>
+                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{company.notes}</p>
+                </section>
               )}
-            </CardContent>
-          </Card>
 
-
-          {/* Contacts/Leads */}
-          <Card className="lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Contacts ({leads?.length ?? 0})
-              </CardTitle>
-              <Button size="sm" onClick={() => setCreateLeadOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Contact
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {leadsLoading ? (
-                <div className="space-y-2">
-                  {[...Array(3)].map((_, i) => (
-                    <Skeleton key={i} className="h-12 w-full" />
-                  ))}
-                </div>
-              ) : !leads?.length ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                  <p>No contacts linked to this company</p>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="mt-3"
-                    onClick={() => setCreateLeadOpen(true)}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Contact
+              {/* The people — the work of a company page. */}
+              <section>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-medium">
+                    Contacts <span className="font-normal text-muted-foreground">· {leads?.length ?? 0}</span>
+                  </h2>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCreateLeadOpen(true)}>
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add contact
                   </Button>
                 </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Contact</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Created</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                {leadsLoading ? (
+                  <div className="space-y-2">
+                    {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+                  </div>
+                ) : !leads?.length ? (
+                  <div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+                    <Users className="mx-auto mb-2 h-6 w-6 opacity-50" />
+                    No contacts linked to this company yet.
+                  </div>
+                ) : (
+                  <ul className="divide-y">
                     {leads.map((lead) => (
-                      <TableRow key={lead.id}>
-                        <TableCell>
-                          <Link 
-                            to={`/admin/contacts/${lead.id}`}
-                            className="flex flex-col hover:underline"
-                          >
-                            <span className="font-medium">{lead.name || 'Unnamed'}</span>
-                            <span className="text-sm text-muted-foreground flex items-center gap-1">
-                              <Mail className="h-3 w-3" />
-                              {lead.email}
-                            </span>
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={getLeadStatusInfo(lead.status).color}>
+                      <li key={lead.id}>
+                        <Link
+                          to={`/admin/contacts/${lead.id}`}
+                          className="-mx-2 flex items-baseline justify-between gap-4 rounded-md px-2 py-2.5 hover:bg-muted/60"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{lead.name || 'Unnamed'}</span>
+                            <span className="block truncate text-[13px] text-muted-foreground">{lead.email}</span>
+                          </span>
+                          <span className="shrink-0 text-right text-[13px] text-muted-foreground">
                             {getLeadStatusInfo(lead.status).label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {lead.source}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {formatDateTime(lead.created_at, { year: 'numeric', month: 'short', day: 'numeric', hour: undefined, minute: undefined })}
-                        </TableCell>
-                      </TableRow>
+                            <span className="block text-xs">{lead.source} · {day(lead.created_at)}</span>
+                          </span>
+                        </Link>
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+                  </ul>
+                )}
+              </section>
 
-          {/* Research under kontakterna och över hela bredden: fit-råd,
-              beslutsfattare och problem→lösning-paren är mycket text, och en
-              tredjedels kolumn gör den till en smal remsa. Kontakterna är en
-              lista och trivs bredvid faktarutan (Magnus 2026-08-29). */}
-          <SubjectReports subjectType="company" subjectId={company.id} className="lg:col-span-3" />
+              {/* Research below the contacts and full width of the reading
+                  column: fit advice, decision makers and problem→solution
+                  pairs are a lot of text (Magnus 2026-08-29). Both hide when
+                  there is nothing to show. */}
+              <SubjectReports subjectType="company" subjectId={company.id} />
+              <CompanyResearchHistory companyId={company.id} />
+            </>
+          )}
+        </main>
 
-          <div className="lg:col-span-3">
-            <CompanyResearchHistory companyId={company.id} />
-          </div>
-        </div>
-
-        {id && <CompanyContactsSection companyId={id} />}
+        {!isEditing && (
+          <SidePanel
+            label="Company details"
+            tabs={tabs}
+            active={panel.tab}
+            onActiveChange={panel.setTab}
+            open={panel.open}
+            onOpenChange={panel.setOpen}
+          />
+        )}
       </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete company?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the company. Contacts linked to the company will be kept but will lose their association.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <CreateLeadDialog 
         open={createLeadOpen} 
