@@ -41,7 +41,7 @@ export function TwoColumnBlockEditor({ data, isEditing, onChange }: TwoColumnBlo
   // Update editable state when isEditing changes
   useEffect(() => {
     if (editor) {
-      editor.setEditable(isEditing);
+      editor.setEditable(isEditing, false);
     }
   }, [editor, isEditing]);
 

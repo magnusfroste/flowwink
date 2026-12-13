@@ -74,7 +74,7 @@ export function InfoBoxBlockEditor({ data, isEditing, onChange }: InfoBoxBlockEd
   // Sync editable state when isEditing changes
   useEffect(() => {
     if (editor) {
-      editor.setEditable(isEditing);
+      editor.setEditable(isEditing, false);
     }
   }, [editor, isEditing]);
 

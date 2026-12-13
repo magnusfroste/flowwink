@@ -38,7 +38,7 @@ export function TextBlockEditor({ data, onChange, isEditing }: TextBlockEditorPr
 
   useEffect(() => {
     if (editor && editor.isEditable !== isEditing) {
-      editor.setEditable(isEditing);
+      editor.setEditable(isEditing, false);
     }
   }, [editor, isEditing]);
 
