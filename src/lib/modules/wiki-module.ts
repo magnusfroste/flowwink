@@ -67,7 +67,7 @@ const WIKI_SKILLS: SkillSeed[] = [
             content_md: {
               type: 'string',
               description:
-                'REQUIRED for create; on update it REPLACES the entire body — everything not re-sent is lost. Full markdown body of the page — write the actual content, not just a stub or a title placeholder. Use [[WikiWord]] or CamelCase to auto-link to other pages. The server rejects empty strings with an explicit error.',
+                'REQUIRED for create; on update it REPLACES the entire body — everything not re-sent is lost. Full markdown body of the page — write the actual content, not just a stub or a title placeholder. The title is shown above the body: do NOT start content_md with a heading that repeats it (no "# <title>") — begin with the content, and use ## for the sections. Use [[WikiWord]] or CamelCase to auto-link to other pages. The server rejects empty strings with an explicit error.',
             },
             append_md: {
               type: 'string',
@@ -157,6 +157,10 @@ a body from memory is how sections disappear silently.
 - **content_md**: **REQUIRED for create; on update it REPLACES the whole body.**
   Pass the full markdown — the server rejects empty strings to prevent
   blank-page artifacts. Use \`[[Slug]]\` or \`CamelCase\` to link.
+  **The title is the page's heading** — the wiki draws it above the body. Do
+  not open \`content_md\` with \`# <title>\` or any heading that repeats or
+  shortens it: readers saw the title twice (optic, 2026-12-13, 30 of 91
+  pages). Begin with the first sentence of content; sections are \`##\`.
 - **append_md**: additive alternative to content_md on update — appended as a
   new section at the end.
 - **replace**: \`[{ find, with, all? }]\` on update — changes the named text in
