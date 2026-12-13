@@ -1,14 +1,13 @@
 import { logger } from '@/lib/logger';
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { Save, ArrowLeft, Send, Check, Star, StarOff, Eye, Settings2 } from "lucide-react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { Star, StarOff, MoreHorizontal, PanelRight, Share } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -17,13 +16,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SidePanel, type SidePanelTab } from "@/components/admin/side-panel/SidePanel";
+import { AskTab } from "@/components/admin/side-panel/AskTab";
+import { useSidePanelState } from "@/hooks/useSidePanelState";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { BlogContentEditor } from "@/components/admin/BlogContentEditor";
@@ -44,6 +42,14 @@ import { useBlogSettings, useGeneralSettings } from "@/hooks/useSiteSettings";
 import type { PageStatus, BlogPostMeta, TiptapDocument } from "@/types/cms";
 import { slugify } from '@/lib/slugify';
 
+/*
+ * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
+ * the post is the middle — title, one line, excerpt, picture, text. Its
+ * address, author, reviewer, categories, tags, featured flag and SEO are the
+ * side panel, closed until asked for (they were a sheet behind "Settings").
+ * Save, the next step (publish / submit for review), Share and the panel keep
+ * their place top right.
+ */
 function generateSlug(title: string): string {
   return slugify(title);
 }
@@ -52,7 +58,8 @@ export default function BlogPostEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isAdmin, isApprover } = useAuth();
+  const { user, isAdmin, isApprover, isWriter } = useAuth();
+  const panel = useSidePanelState("blog-post", "settings");
   const isNew = !id || id === "new";
   
   const { data: post, isLoading } = useBlogPost(isNew ? undefined : id);
@@ -245,415 +252,457 @@ export default function BlogPostEditorPage() {
     );
   }
   
-  return (
-    <AdminLayout>
-      <div className="flex flex-col h-full">
-        {/* Header */}
-        <div className="shrink-0 border-b bg-background px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/admin/blog")}>
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div>
-                <h1 className="font-serif text-2xl font-bold text-foreground">
-                  {isNew ? "New Post" : "Edit Post"}
-                </h1>
-                {!isNew && post && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge variant={post.status === "published" ? "default" : "secondary"}>
-                      {post.status}
-                    </Badge>
-                    {post.is_featured && (
-                      <Badge variant="outline">
-                        <Star className="h-3 w-3 mr-1" />
-                        Featured
-                      </Badge>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            
+  const authorName = authors?.find((a) => a.id === authorId)?.full_name;
+  const publicUrl = !isNew && post?.status === "published" ? `${window.location.origin}/blog/${post.slug}` : null;
+  const iconBtn = "h-8 w-8 p-0 text-muted-foreground hover:text-foreground";
+  const copy = (text: string, what: string) => {
+    navigator.clipboard.writeText(text).then(
+      () => toast({ title: `${what} copied` }),
+      () => toast({ title: `Could not copy the ${what.toLowerCase()}`, variant: "destructive" }),
+    );
+  };
+  const STATUS_WORDS: Record<string, string> = { draft: "Draft", reviewing: "In review", published: "Published", archived: "Archived" };
+
+  const tabs: SidePanelTab[] = [
+    {
+      id: "settings",
+      label: "Settings",
+      content: (
+        <div className="space-y-6 px-1">
+          <div className="space-y-2">
+            <Label>Address</Label>
             <div className="flex items-center gap-2">
-              {!isNew && post?.status === "published" && (
-                <Button variant="outline" asChild>
-                  <a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer">
-                    <Eye className="mr-2 h-4 w-4" />
-                    View
-                  </a>
-                </Button>
-              )}
+              <span className="text-sm text-muted-foreground">/blog/</span>
+              <Input
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="url-slug"
+                disabled={!canEdit}
+              />
+            </div>
+          </div>
 
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="outline">
-                    <Settings2 className="mr-2 h-4 w-4" />
-                    Settings
-                  </Button>
-                </SheetTrigger>
-                <SheetContent className="overflow-y-auto">
-                  <SheetHeader>
-                    <SheetTitle>Post Settings</SheetTitle>
-                    <SheetDescription>
-                      Configure post metadata, SEO, and categories
-                    </SheetDescription>
-                  </SheetHeader>
-                  
-                  <div className="space-y-6 mt-6">
-                    {/* Featured */}
-                    <div className="flex items-center justify-between">
-                      <Label>Featured Post</Label>
-                      <Button
-                        variant={isFeatured ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setIsFeatured(!isFeatured)}
-                        disabled={!canEdit}
-                      >
-                        {isFeatured ? (
-                          <>
-                            <Star className="mr-2 h-4 w-4 fill-current" />
-                            Featured
-                          </>
-                        ) : (
-                          <>
-                            <StarOff className="mr-2 h-4 w-4" />
-                            Not Featured
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                    
-                    <Separator />
-                    
-                    {/* Author */}
-                    <div className="space-y-2">
-                      <Label>Author</Label>
-                      <Select value={authorId} onValueChange={setAuthorId} disabled={!canEdit}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select author" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {authors?.map((author) => (
-                            <SelectItem key={author.id} value={author.id}>
-                              {author.full_name || "Unnamed"}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    {/* Reviewer (if enabled) */}
-                    {blogSettings?.showReviewer && (
-                      <div className="space-y-2">
-                        <Label>Content Reviewer</Label>
-                        <Select
-                          value={reviewerId || 'none'}
-                          onValueChange={(v) => setReviewerId(v === 'none' ? '' : v)}
-                          disabled={!canEdit}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select reviewer" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">None</SelectItem>
-                            {authors?.map((author) => (
-                              <SelectItem key={author.id} value={author.id}>
-                                {author.full_name || "Unnamed"}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                    
-                    <Separator />
-                    
-                    {/* Categories */}
-                    <div className="space-y-2">
-                      <Label>Categories</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {categories?.map((category) => (
-                          <Badge
-                            key={category.id}
-                            variant={selectedCategories.includes(category.id) ? "default" : "outline"}
-                            className="cursor-pointer"
-                            onClick={() => {
-                              if (!canEdit) return;
-                              setSelectedCategories(prev =>
-                                prev.includes(category.id)
-                                  ? prev.filter(id => id !== category.id)
-                                  : [...prev, category.id]
-                              );
-                            }}
-                          >
-                            {category.name}
-                          </Badge>
-                        ))}
-                        {(!categories || categories.length === 0) && (
-                          <p className="text-sm text-muted-foreground">
-                            No categories. Create some first.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    
-                    {/* Tags */}
-                    <div className="space-y-2">
-                      <Label>Tags</Label>
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {selectedTags.map((tagId) => {
-                          const tag = tags?.find(t => t.id === tagId);
-                          return (
-                            <Badge
-                              key={tagId}
-                              variant="secondary"
-                              className="cursor-pointer"
-                              onClick={() => {
-                                if (!canEdit) return;
-                                setSelectedTags(prev => prev.filter(id => id !== tagId));
-                              }}
-                            >
-                              {tag?.name || tagId} ×
-                            </Badge>
-                          );
-                        })}
-                      </div>
-                      <div className="flex gap-2">
-                        <Input
-                          placeholder="Add tag..."
-                          value={newTagInput}
-                          onChange={(e) => setNewTagInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddTag();
-                            }
-                          }}
-                          disabled={!canEdit}
-                        />
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleAddTag}
-                          disabled={!canEdit || !newTagInput.trim()}
-                        >
-                          Add
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    <Separator />
-                    
-                    {/* SEO */}
-                    <div className="space-y-4">
-                      <Label className="text-base font-medium">SEO</Label>
-                      
-                      <div className="space-y-2">
-                        <Label className="text-sm">SEO Title</Label>
-                        <Input
-                          value={meta.seoTitle || ""}
-                          onChange={(e) => setMeta({ ...meta, seoTitle: e.target.value })}
-                          placeholder={title}
-                          disabled={!canEdit}
-                        />
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label className="text-sm">Meta Description</Label>
-                        <Textarea
-                          value={meta.description || ""}
-                          onChange={(e) => setMeta({ ...meta, description: e.target.value })}
-                          placeholder={excerpt || "Enter a description for search engines"}
-                          rows={3}
-                          disabled={!canEdit}
-                        />
-                      </div>
+          <Separator />
 
-                      <div className="space-y-2">
-                        <Label className="text-sm">Open Graph image URL</Label>
-                        <Input
-                          value={meta.ogImage || ""}
-                          onChange={(e) => setMeta({ ...meta, ogImage: e.target.value })}
-                          placeholder="https://example.com/social-preview.jpg"
-                          disabled={!canEdit}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Falls back to the featured image if empty.
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm">Canonical URL</Label>
-                        <Input
-                          value={meta.canonicalUrl || ""}
-                          onChange={(e) => setMeta({ ...meta, canonicalUrl: e.target.value })}
-                          placeholder="Auto — leave empty to use the post URL"
-                          disabled={!canEdit}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm">Keywords</Label>
-                        <Input
-                          value={Array.isArray(meta.keywords) ? (meta.keywords as string[]).join(", ") : (meta.keywords as string || "")}
-                          onChange={(e) =>
-                            setMeta({
-                              ...meta,
-                              keywords: e.target.value
-                                .split(",")
-                                .map((s) => s.trim())
-                                .filter(Boolean),
-                            })
-                          }
-                          placeholder="comma, separated, keywords"
-                          disabled={!canEdit}
-                        />
-                      </div>
-
-                    </div>
-                  </div>
-                </SheetContent>
-              </Sheet>
-              
-              {canEdit && (
-                <Button onClick={handleSave} disabled={isSaving || !hasChanges}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {isSaving ? "Saving..." : "Save"}
-                </Button>
-              )}
-              
-              {!isNew && post && (
+          {/* Featured */}
+          <div className="flex items-center justify-between">
+            <Label>Featured Post</Label>
+            <Button
+              variant={isFeatured ? "default" : "outline"}
+              size="sm"
+              onClick={() => setIsFeatured(!isFeatured)}
+              disabled={!canEdit}
+            >
+              {isFeatured ? (
                 <>
-                  {post.status === "draft" && reviewEnabled && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => handleStatusChange("reviewing")}
-                      disabled={statusMutation.isPending}
-                    >
-                      <Send className="mr-2 h-4 w-4" />
-                      Submit for Review
-                    </Button>
-                  )}
-                  
-                  {post.status === "draft" && !reviewEnabled && (
-                    <Button
-                      onClick={() => handleStatusChange("published")}
-                      disabled={statusMutation.isPending}
-                    >
-                      <Check className="mr-2 h-4 w-4" />
-                      Publish
-                    </Button>
-                  )}
-                  
-                  {post.status === "reviewing" && canPublish && (
-                    <Button
-                      onClick={() => handleStatusChange("published")}
-                      disabled={statusMutation.isPending}
-                    >
-                      <Check className="mr-2 h-4 w-4" />
-                      Publish
-                    </Button>
-                  )}
+                  <Star className="mr-2 h-4 w-4 fill-current" />
+                  Featured
+                </>
+              ) : (
+                <>
+                  <StarOff className="mr-2 h-4 w-4" />
+                  Not Featured
                 </>
               )}
+            </Button>
+          </div>
+          
+          <Separator />
+          
+          {/* Author */}
+          <div className="space-y-2">
+            <Label>Author</Label>
+            <Select value={authorId} onValueChange={setAuthorId} disabled={!canEdit}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select author" />
+              </SelectTrigger>
+              <SelectContent>
+                {authors?.map((author) => (
+                  <SelectItem key={author.id} value={author.id}>
+                    {author.full_name || "Unnamed"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* Reviewer (if enabled) */}
+          {blogSettings?.showReviewer && (
+            <div className="space-y-2">
+              <Label>Content Reviewer</Label>
+              <Select
+                value={reviewerId || 'none'}
+                onValueChange={(v) => setReviewerId(v === 'none' ? '' : v)}
+                disabled={!canEdit}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select reviewer" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {authors?.map((author) => (
+                    <SelectItem key={author.id} value={author.id}>
+                      {author.full_name || "Unnamed"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          
+          <Separator />
+          
+          {/* Categories */}
+          <div className="space-y-2">
+            <Label>Categories</Label>
+            <div className="flex flex-wrap gap-2">
+              {categories?.map((category) => (
+                <Badge
+                  key={category.id}
+                  variant={selectedCategories.includes(category.id) ? "default" : "outline"}
+                  className="cursor-pointer"
+                  onClick={() => {
+                    if (!canEdit) return;
+                    setSelectedCategories(prev =>
+                      prev.includes(category.id)
+                        ? prev.filter(id => id !== category.id)
+                        : [...prev, category.id]
+                    );
+                  }}
+                >
+                  {category.name}
+                </Badge>
+              ))}
+              {(!categories || categories.length === 0) && (
+                <p className="text-sm text-muted-foreground">
+                  No categories. Create some first.
+                </p>
+              )}
             </div>
           </div>
+          
+          {/* Tags */}
+          <div className="space-y-2">
+            <Label>Tags</Label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {selectedTags.map((tagId) => {
+                const tag = tags?.find(t => t.id === tagId);
+                return (
+                  <Badge
+                    key={tagId}
+                    variant="secondary"
+                    className="cursor-pointer"
+                    onClick={() => {
+                      if (!canEdit) return;
+                      setSelectedTags(prev => prev.filter(id => id !== tagId));
+                    }}
+                  >
+                    {tag?.name || tagId} ×
+                  </Badge>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Add tag..."
+                value={newTagInput}
+                onChange={(e) => setNewTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddTag();
+                  }
+                }}
+                disabled={!canEdit}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAddTag}
+                disabled={!canEdit || !newTagInput.trim()}
+              >
+                Add
+              </Button>
+            </div>
+          </div>
+          
         </div>
-        
-        {/* Editor */}
-        <div className="flex-1 overflow-auto p-6">
-          <div className="max-w-4xl mx-auto space-y-6">
-            {/* Title & Slug */}
-            <Card>
-              <CardContent className="pt-6 space-y-4">
-                <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="Post title"
-                    className="text-lg font-medium"
-                    disabled={!canEdit}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label>URL Slug</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">/blog/</span>
-                    <Input
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value)}
-                      placeholder="url-slug"
-                      disabled={!canEdit}
-                    />
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label>Excerpt</Label>
-                    <AITextAssistant
-                      value={excerpt}
-                      onChange={setExcerpt}
-                      context={content ? `Blog post titled: ${title}` : undefined}
-                      actions={['summarize', 'improve']}
-                      compact
-                    />
-                  </div>
-                  <Textarea
-                    value={excerpt}
-                    onChange={(e) => setExcerpt(e.target.value)}
-                    placeholder="A brief summary of the post (shown in listings)"
-                    rows={2}
-                    disabled={!canEdit}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Featured Image */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Featured Image</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ImagePickerField
-                  value={featuredImage}
-                  onChange={setFeaturedImage}
-                />
-                {featuredImage && (
-                  <div className="mt-3">
-                    <Label className="text-sm">Alt Text</Label>
-                    <Input
-                      value={featuredImageAlt}
-                      onChange={(e) => setFeaturedImageAlt(e.target.value)}
-                      placeholder="Describe the image"
-                      className="mt-1"
-                      disabled={!canEdit}
-                    />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-            
-            {/* Content */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Content</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <BlogContentEditor
-                  content={content}
-                  onChange={setContent}
-                  disabled={!canEdit}
-                  placeholder="Start writing your article..."
-                />
-              </CardContent>
-            </Card>
+      ),
+    },
+    {
+      id: "seo",
+      label: "SEO",
+      content: (
+        <div className="space-y-4 px-1">
+          <div className="space-y-2">
+            <Label className="text-sm">SEO Title</Label>
+            <Input
+              value={meta.seoTitle || ""}
+              onChange={(e) => setMeta({ ...meta, seoTitle: e.target.value })}
+              placeholder={title}
+              disabled={!canEdit}
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label className="text-sm">Meta Description</Label>
+            <Textarea
+              value={meta.description || ""}
+              onChange={(e) => setMeta({ ...meta, description: e.target.value })}
+              placeholder={excerpt || "Enter a description for search engines"}
+              rows={3}
+              disabled={!canEdit}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">Open Graph image URL</Label>
+            <Input
+              value={meta.ogImage || ""}
+              onChange={(e) => setMeta({ ...meta, ogImage: e.target.value })}
+              placeholder="https://example.com/social-preview.jpg"
+              disabled={!canEdit}
+            />
+            <p className="text-xs text-muted-foreground">
+              Falls back to the featured image if empty.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">Canonical URL</Label>
+            <Input
+              value={meta.canonicalUrl || ""}
+              onChange={(e) => setMeta({ ...meta, canonicalUrl: e.target.value })}
+              placeholder="Auto — leave empty to use the post URL"
+              disabled={!canEdit}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">Keywords</Label>
+            <Input
+              value={Array.isArray(meta.keywords) ? (meta.keywords as string[]).join(", ") : (meta.keywords as string || "")}
+              onChange={(e) =>
+                setMeta({
+                  ...meta,
+                  keywords: e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              placeholder="comma, separated, keywords"
+              disabled={!canEdit}
+            />
           </div>
         </div>
+      ),
+    },
+    {
+      id: "ask",
+      label: "Ask",
+      hidden: !isWriter || isNew,
+      content: (
+        <AskTab
+          subject={`the blog post "${title}" (slug ${slug})`}
+          intro="Ask FlowPilot about this post. Your question opens in FlowChat, where it reads the post, the site and the editorial plan."
+          suggestions={[
+            "Is this post ready to publish?",
+            "Suggest a sharper title and excerpt",
+            "Which earlier posts should it link to?",
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <AdminLayout>
+      {/* The top bar: where you are on the left, what you can do on the right. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Link to="/admin/blog" className="shrink-0 hover:text-foreground">Blog</Link>
+          <span aria-hidden="true">/</span>
+          <span className="truncate text-foreground">{isNew ? "New post" : title || "Untitled"}</span>
+        </nav>
+        <div className="flex items-center gap-1">
+          {canEdit && (
+            <Button variant="ghost" size="sm" onClick={handleSave} disabled={isSaving || !hasChanges}>
+              {isSaving ? "Saving..." : "Save"}
+            </Button>
+          )}
+          {!isNew && post && (
+            <>
+              {post.status === "draft" && reviewEnabled && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleStatusChange("reviewing")}
+                  disabled={statusMutation.isPending}
+                >
+                  Submit for Review
+                </Button>
+              )}
+              
+              {post.status === "draft" && !reviewEnabled && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleStatusChange("published")}
+                  disabled={statusMutation.isPending}
+                >
+                  Publish
+                </Button>
+              )}
+              
+              {post.status === "reviewing" && canPublish && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleStatusChange("published")}
+                  disabled={statusMutation.isPending}
+                >
+                  Publish
+                </Button>
+              )}
+            </>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
+                <Share className="mr-1.5 h-3.5 w-3.5" /> Share
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => copy(window.location.href, "Link")}>Copy link</DropdownMenuItem>
+              {publicUrl && (
+                <>
+                  <DropdownMenuItem onSelect={() => copy(publicUrl, "Public link")}>Copy public link</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href={publicUrl} target="_blank" rel="noopener noreferrer">View on the site</a>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, panel.open && "bg-muted text-foreground")}
+            onClick={panel.toggle}
+            aria-label={panel.open ? "Hide post settings" : "Show post settings"}
+            aria-pressed={panel.open}
+            title="Address, author, categories, tags, SEO"
+          >
+            <PanelRight className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => panel.show("settings")}>Post settings</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => panel.show("seo")}>SEO</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-6">
+        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
+          <header>
+            <Input
+              value={title}
+              onChange={(e) => handleTitleChange(e.target.value)}
+              placeholder="Post title"
+              aria-label="Title"
+              disabled={!canEdit}
+              className="-ml-2 h-auto border-transparent bg-transparent px-2 py-1 text-3xl font-semibold tracking-tight shadow-none hover:border-input focus-visible:border-input disabled:cursor-default disabled:opacity-100"
+            />
+            {/* ONE line: where it stands, who wrote it, where it lives. */}
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+              <span>{isNew ? "New" : STATUS_WORDS[post?.status ?? "draft"] ?? post?.status}</span>
+              {isFeatured && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Featured</span>
+                </>
+              )}
+              {authorName && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>By {authorName}</span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <button type="button" className="hover:text-foreground" onClick={() => panel.show("settings")}>
+                /blog/{slug || "…"}
+              </button>
+            </p>
+          </header>
+
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Excerpt</Label>
+              <AITextAssistant
+                value={excerpt}
+                onChange={setExcerpt}
+                context={content ? `Blog post titled: ${title}` : undefined}
+                actions={['summarize', 'improve']}
+                compact
+              />
+            </div>
+            <Textarea
+              value={excerpt}
+              onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="A brief summary of the post (shown in listings)"
+              rows={2}
+              disabled={!canEdit}
+            />
+          </section>
+
+          <section className="space-y-2">
+            <Label>Featured image</Label>
+            <ImagePickerField
+              value={featuredImage}
+              onChange={setFeaturedImage}
+            />
+            {featuredImage && (
+              <div className="mt-3">
+                <Label className="text-sm">Alt Text</Label>
+                <Input
+                  value={featuredImageAlt}
+                  onChange={(e) => setFeaturedImageAlt(e.target.value)}
+                  placeholder="Describe the image"
+                  className="mt-1"
+                  disabled={!canEdit}
+                />
+              </div>
+            )}
+          </section>
+
+          <section>
+            <BlogContentEditor
+              content={content}
+              onChange={setContent}
+              disabled={!canEdit}
+              placeholder="Start writing your article..."
+            />
+          </section>
+        </main>
+
+        <SidePanel
+          label="Post settings"
+          tabs={tabs}
+          active={panel.tab}
+          onActiveChange={panel.setTab}
+          open={panel.open}
+          onOpenChange={panel.setOpen}
+        />
       </div>
     </AdminLayout>
   );

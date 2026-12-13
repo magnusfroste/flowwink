@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Save, Eye, EyeOff, Sparkles, Loader2, Bold, Italic, List, ListOrdered, Quote, Heading2, Heading3, Globe, Lock } from "lucide-react";
+import { useParams, useNavigate, useSearchParams, Link as RouterLink } from "react-router-dom";
+import { Eye, EyeOff, Sparkles, Loader2, Bold, Italic, List, ListOrdered, Quote, Heading2, Heading3, Globe, Lock, MoreHorizontal, PanelRight, Share } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { toast } from "sonner";
@@ -10,7 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SidePanel, type SidePanelTab } from "@/components/admin/side-panel/SidePanel";
+import { AskTab } from "@/components/admin/side-panel/AskTab";
+import { useSidePanelState } from "@/hooks/useSidePanelState";
+import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -37,6 +44,13 @@ import { Toggle } from "@/components/ui/toggle";
 import { Separator } from "@/components/ui/separator";
 import { slugify } from '@/lib/slugify';
 
+/*
+ * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
+ * the question and its answer are the middle; where the article is filed, who
+ * may read it, its address and its history are the side panel, closed until
+ * asked for. Save, Share and the panel keep their place top right.
+ */
+
 export default function KbArticleEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -51,6 +65,8 @@ export default function KbArticleEditorPage() {
   const { data: article, isLoading: articleLoading } = useKbArticle(isNew ? "" : id || "");
   const createArticle = useCreateKbArticle();
   const updateArticle = useUpdateKbArticle();
+  const { isWriter } = useAuth();
+  const panel = useSidePanelState("kb-article", "settings");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -134,6 +150,7 @@ export default function KbArticleEditorPage() {
     
     if (!formData.category_id) {
       toast.error("Please select a category");
+      panel.show("settings");
       return;
     }
 
@@ -193,252 +210,333 @@ export default function KbArticleEditorPage() {
     );
   }
 
-  return (
-    <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/admin/knowledge-base")}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+  const categoryName = categories?.find((c) => c.id === formData.category_id)?.name;
+  const publicUrl = !isNew && formData.slug ? `${window.location.origin}/kb/${formData.slug}` : null;
+  const iconBtn = "h-8 w-8 p-0 text-muted-foreground hover:text-foreground";
+  const copy = (text: string, what: string) => {
+    navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error(`Could not copy the ${what.toLowerCase()}`));
+  };
+
+  const tabs: SidePanelTab[] = [
+    {
+      id: "settings",
+      label: "Settings",
+      content: (
+        <div className="space-y-4 px-1 text-[13px]">
+        <div>
+          <Label>Category</Label>
+          {categoriesLoading ? (
+            <Skeleton className="h-10" />
+          ) : (
+            <Select
+              value={formData.category_id}
+              onValueChange={value => setFormData(prev => ({ ...prev, category_id: value }))}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories?.map(category => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+
+        {/* Audience — who may ever see this article */}
+        <div className="space-y-2">
+          <Label>Audience</Label>
+          <ToggleGroup
+            type="single"
+            value={formData.visibility}
+            onValueChange={(value) => {
+              if (value === "public" || value === "internal") {
+                setFormData(prev => ({ ...prev, visibility: value }));
+              }
+            }}
+            className="grid grid-cols-2 gap-2"
+          >
+            <ToggleGroupItem value="public" className="justify-center gap-2 border rounded-md data-[state=on]:bg-primary/10 data-[state=on]:text-primary">
+              <Globe className="h-4 w-4" />
+              Public
+            </ToggleGroupItem>
+            <ToggleGroupItem value="internal" className="justify-center gap-2 border rounded-md data-[state=on]:bg-warning/10 data-[state=on]:text-warning">
+              <Lock className="h-4 w-4" />
+              Internal
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p className="text-xs text-muted-foreground">
+            {formData.visibility === "internal"
+              ? "Internal — staff only. Live for signed-in staff and staff-facing agents, invisible to visitors and the site chat. Not the same as unpublished: unpublished is a draft nobody sees, staff included."
+              : "Public — visitors and the site chat. Anyone can read it once published. Not the same as unpublished: unpublished is a draft nobody sees, staff included."}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border p-3">
+          <div className="flex items-center gap-2">
+            {formData.is_published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
             <div>
-              <h1 className="font-serif text-2xl font-bold text-foreground">{isNew ? "New Article" : "Edit Article"}</h1>
-              <p className="text-sm text-muted-foreground">
-                {isNew ? "Create a new knowledge base article" : formData.title}
+              <Label>Published</Label>
+              <p className="text-xs text-muted-foreground">
+                {formData.is_published
+                  ? formData.visibility === "internal" ? "Live for staff" : "Live on public pages"
+                  : "Draft — nobody sees it, staff included"}
               </p>
             </div>
           </div>
-          <Button onClick={handleSave} disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
+          <Switch
+            checked={formData.is_published}
+            onCheckedChange={checked => setFormData(prev => ({ ...prev, is_published: checked }))}
+          />
+        </div>
+
+
+        <div className="flex items-center justify-between rounded-lg border p-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4" />
+            <div>
+              <Label>Featured</Label>
+              <p className="text-xs text-muted-foreground">Show prominently</p>
+            </div>
+          </div>
+          <Switch
+            checked={formData.is_featured}
+            onCheckedChange={checked => setFormData(prev => ({ ...prev, is_featured: checked }))}
+          />
+        </div>
+
+          <div>
+            <Label>Slug</Label>
+            <Input
+              value={formData.slug}
+              onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+              placeholder="how-to-reset-password"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">The address: /kb/{formData.slug || "…"}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "history",
+      label: "History",
+      hidden: isNew || !id,
+      content: id ? <KbVersionHistoryCard articleId={id} /> : null,
+    },
+    {
+      id: "ask",
+      label: "Ask",
+      hidden: !isWriter || isNew,
+      content: (
+        <AskTab
+          subject={`the knowledge base article "${formData.title}" (slug ${formData.slug})`}
+          intro="Ask FlowPilot about this article. Your question opens in FlowChat, where it reads the article and what visitors ask."
+          suggestions={[
+            "Is this answer complete and correct?",
+            "Which visitor questions does it not answer yet?",
+            "Suggest a shorter, clearer answer",
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <AdminLayout>
+      {/* The top bar: where you are on the left, what you can do on the right. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          <RouterLink to="/admin/knowledge-base" className="shrink-0 hover:text-foreground">Knowledge base</RouterLink>
+          <span aria-hidden="true">/</span>
+          <span className="truncate text-foreground">{isNew ? "New article" : formData.title || "Untitled"}</span>
+        </nav>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={handleSave} disabled={isPending}>
+            {isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
             {isPending ? "Saving..." : "Save"}
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 rounded-full px-3">
+                <Share className="mr-1.5 h-3.5 w-3.5" /> Share
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => copy(window.location.href, "Link")}>Copy link</DropdownMenuItem>
+              {publicUrl && formData.is_published && formData.visibility === "public" && (
+                <>
+                  <DropdownMenuItem onSelect={() => copy(publicUrl, "Public link")}>Copy public link</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href={publicUrl} target="_blank" rel="noreferrer">Open on the site</a>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, panel.open && "bg-muted text-foreground")}
+            onClick={panel.toggle}
+            aria-label={panel.open ? "Hide article settings" : "Show article settings"}
+            aria-pressed={panel.open}
+            title="Category, audience, address, history"
+          >
+            <PanelRight className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => panel.show("settings")}>Settings</DropdownMenuItem>
+              {!isNew && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => panel.show("history")}>Version history</DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
+      </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Article Content</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label>Title</Label>
-                  <Input
-                    value={formData.title}
-                    onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                    placeholder="How to reset your password"
-                  />
-                </div>
+      <div className="flex items-start gap-6">
+        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
+          <header>
+            <Input
+              value={formData.title}
+              onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              placeholder="How to reset your password"
+              aria-label="Title"
+              className="-ml-2 h-auto border-transparent bg-transparent px-2 py-1 text-3xl font-semibold tracking-tight shadow-none hover:border-input focus-visible:border-input"
+            />
+            {/* ONE line: where it is filed, who may read it, whether it is live. */}
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+              <button type="button" className="hover:text-foreground" onClick={() => panel.show("settings")}>
+                {categoryName ? `In ${categoryName}` : "No category yet"}
+              </button>
+              <span aria-hidden="true">·</span>
+              <span>{formData.visibility === "internal" ? "Internal" : "Public"}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formData.is_published ? "Published" : "Draft"}</span>
+              {formData.is_featured && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Featured</span>
+                </>
+              )}
+            </p>
+          </header>
 
-                <div>
-                  <Label>Slug</Label>
-                  <Input
-                    value={formData.slug}
-                    onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
-                    placeholder="how-to-reset-password"
-                  />
-                </div>
+          <section>
+            <div className="flex items-center justify-between">
+              <Label>Question</Label>
+              <AITextAssistant
+                value={formData.question}
+                onChange={(text) => setFormData(prev => ({ ...prev, question: text }))}
+                actions={['improve']}
+                compact
+              />
+            </div>
+            <Textarea
+              value={formData.question}
+              onChange={e => setFormData(prev => ({ ...prev, question: e.target.value }))}
+              placeholder="How do I reset my password?"
+              rows={2}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              The question as users would ask it
+            </p>
+          </section>
 
-                <div>
-                  <div className="flex items-center justify-between">
-                    <Label>Question</Label>
-                    <AITextAssistant
-                      value={formData.question}
-                      onChange={(text) => setFormData(prev => ({ ...prev, question: text }))}
-                      actions={['improve']}
-                      compact
-                    />
-                  </div>
-                  <Textarea
-                    value={formData.question}
-                    onChange={e => setFormData(prev => ({ ...prev, question: e.target.value }))}
-                    placeholder="How do I reset my password?"
-                    rows={2}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    The question as users would ask it
-                  </p>
-                </div>
+          <section>
+            <Label className="mb-2 block">Answer</Label>
+            <div className="border rounded-lg overflow-hidden bg-card">
+            {editor && (
+              <div className="border-b px-3 py-2 flex items-center gap-1 flex-wrap bg-muted/30">
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('bold')}
+                  onPressedChange={() => editor.chain().focus().toggleBold().run()}
+                  aria-label="Bold"
+                >
+                  <Bold className="h-4 w-4" />
+                </Toggle>
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('italic')}
+                  onPressedChange={() => editor.chain().focus().toggleItalic().run()}
+                  aria-label="Italic"
+                >
+                  <Italic className="h-4 w-4" />
+                </Toggle>
+                <Separator orientation="vertical" className="h-6 mx-1" />
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('heading', { level: 2 })}
+                  onPressedChange={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+                  aria-label="Heading 2"
+                >
+                  <Heading2 className="h-4 w-4" />
+                </Toggle>
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('heading', { level: 3 })}
+                  onPressedChange={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+                  aria-label="Heading 3"
+                >
+                  <Heading3 className="h-4 w-4" />
+                </Toggle>
+                <Separator orientation="vertical" className="h-6 mx-1" />
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('bulletList')}
+                  onPressedChange={() => editor.chain().focus().toggleBulletList().run()}
+                  aria-label="Bullet list"
+                >
+                  <List className="h-4 w-4" />
+                </Toggle>
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('orderedList')}
+                  onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}
+                  aria-label="Numbered list"
+                >
+                  <ListOrdered className="h-4 w-4" />
+                </Toggle>
+                <Toggle
+                  size="sm"
+                  pressed={editor.isActive('blockquote')}
+                  onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}
+                  aria-label="Quote"
+                >
+                  <Quote className="h-4 w-4" />
+                </Toggle>
+                <Separator orientation="vertical" className="h-6 mx-1" />
+                <AITiptapToolbar editor={editor} context="Knowledge base article" />
+              </div>
+            )}
+              <EditorContent editor={editor} className="tiptap" />
+            </div>
+          </section>
+        </main>
 
-                <div>
-                  <Label className="mb-2 block">Answer</Label>
-                  <div className="border rounded-lg overflow-hidden bg-card">
-                    {editor && (
-                      <div className="border-b px-3 py-2 flex items-center gap-1 flex-wrap bg-muted/30">
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('bold')}
-                          onPressedChange={() => editor.chain().focus().toggleBold().run()}
-                          aria-label="Bold"
-                        >
-                          <Bold className="h-4 w-4" />
-                        </Toggle>
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('italic')}
-                          onPressedChange={() => editor.chain().focus().toggleItalic().run()}
-                          aria-label="Italic"
-                        >
-                          <Italic className="h-4 w-4" />
-                        </Toggle>
-                        <Separator orientation="vertical" className="h-6 mx-1" />
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('heading', { level: 2 })}
-                          onPressedChange={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                          aria-label="Heading 2"
-                        >
-                          <Heading2 className="h-4 w-4" />
-                        </Toggle>
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('heading', { level: 3 })}
-                          onPressedChange={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-                          aria-label="Heading 3"
-                        >
-                          <Heading3 className="h-4 w-4" />
-                        </Toggle>
-                        <Separator orientation="vertical" className="h-6 mx-1" />
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('bulletList')}
-                          onPressedChange={() => editor.chain().focus().toggleBulletList().run()}
-                          aria-label="Bullet list"
-                        >
-                          <List className="h-4 w-4" />
-                        </Toggle>
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('orderedList')}
-                          onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}
-                          aria-label="Numbered list"
-                        >
-                          <ListOrdered className="h-4 w-4" />
-                        </Toggle>
-                        <Toggle
-                          size="sm"
-                          pressed={editor.isActive('blockquote')}
-                          onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}
-                          aria-label="Quote"
-                        >
-                          <Quote className="h-4 w-4" />
-                        </Toggle>
-                        <Separator orientation="vertical" className="h-6 mx-1" />
-                        <AITiptapToolbar editor={editor} context="Knowledge base article" />
-                      </div>
-                    )}
-                    <EditorContent editor={editor} className="tiptap" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Settings</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label>Category</Label>
-                  {categoriesLoading ? (
-                    <Skeleton className="h-10" />
-                  ) : (
-                    <Select
-                      value={formData.category_id}
-                      onValueChange={value => setFormData(prev => ({ ...prev, category_id: value }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories?.map(category => (
-                          <SelectItem key={category.id} value={category.id}>
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-
-
-                {/* Audience — who may ever see this article */}
-                <div className="space-y-2">
-                  <Label>Audience</Label>
-                  <ToggleGroup
-                    type="single"
-                    value={formData.visibility}
-                    onValueChange={(value) => {
-                      if (value === "public" || value === "internal") {
-                        setFormData(prev => ({ ...prev, visibility: value }));
-                      }
-                    }}
-                    className="grid grid-cols-2 gap-2"
-                  >
-                    <ToggleGroupItem value="public" className="justify-center gap-2 border rounded-md data-[state=on]:bg-primary/10 data-[state=on]:text-primary">
-                      <Globe className="h-4 w-4" />
-                      Public
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="internal" className="justify-center gap-2 border rounded-md data-[state=on]:bg-warning/10 data-[state=on]:text-warning">
-                      <Lock className="h-4 w-4" />
-                      Internal
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                  <p className="text-xs text-muted-foreground">
-                    {formData.visibility === "internal"
-                      ? "Internal — staff only. Live for signed-in staff and staff-facing agents, invisible to visitors and the site chat. Not the same as unpublished: unpublished is a draft nobody sees, staff included."
-                      : "Public — visitors and the site chat. Anyone can read it once published. Not the same as unpublished: unpublished is a draft nobody sees, staff included."}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border p-3">
-                  <div className="flex items-center gap-2">
-                    {formData.is_published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                    <div>
-                      <Label>Published</Label>
-                      <p className="text-xs text-muted-foreground">
-                        {formData.is_published
-                          ? formData.visibility === "internal" ? "Live for staff" : "Live on public pages"
-                          : "Draft — nobody sees it, staff included"}
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={formData.is_published}
-                    onCheckedChange={checked => setFormData(prev => ({ ...prev, is_published: checked }))}
-                  />
-                </div>
-
-
-                <div className="flex items-center justify-between rounded-lg border p-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4" />
-                    <div>
-                      <Label>Featured</Label>
-                      <p className="text-xs text-muted-foreground">Show prominently</p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={formData.is_featured}
-                    onCheckedChange={checked => setFormData(prev => ({ ...prev, is_featured: checked }))}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-
-            {!isNew && id && <KbVersionHistoryCard articleId={id} />}
-          </div>
-        </div>
+        <SidePanel
+          label="Article settings"
+          tabs={tabs}
+          active={panel.tab}
+          onActiveChange={panel.setTab}
+          open={panel.open}
+          onOpenChange={panel.setOpen}
+        />
       </div>
     </AdminLayout>
   );
