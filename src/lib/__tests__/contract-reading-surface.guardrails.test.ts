@@ -24,6 +24,14 @@ const tab = (id: string) => {
 };
 
 describe('the middle is the agreement', () => {
+  it('the title is the shared TitleField — heading-sized, and it wraps a long title instead of cutting it off', () => {
+    expect(main).toMatch(/<TitleField(?:(?!\/>)[\s\S])*aria-label="(Contract title|Title)"/);
+    expect(main).not.toMatch(/<Input\b[^>]*aria-label="(Contract title|Title)"/);
+    const field = readFileSync(join(process.cwd(), 'src/components/admin/TitleField.tsx'), 'utf-8');
+    expect(field).toMatch(/<textarea/);
+    expect(field).toMatch(/text-3xl/);
+  });
+
   it('the title, then ONE line — with whom, where it stands, which version', () => {
     expect(main).toMatch(/aria-label="Contract title"/);
     expect(main).toMatch(/With \{contract\.counterparty_name\}/);

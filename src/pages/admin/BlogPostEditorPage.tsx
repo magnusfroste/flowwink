@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Star, StarOff, MoreHorizontal, PanelRight, Share } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
+import { TitleField } from "@/components/admin/TitleField";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -615,13 +616,12 @@ export default function BlogPostEditorPage() {
       <div className="flex items-start gap-6">
         <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
           <header>
-            <Input
+            <TitleField
               value={title}
-              onChange={(e) => handleTitleChange(e.target.value)}
+              onChange={handleTitleChange}
               placeholder="Post title"
               aria-label="Title"
               disabled={!canEdit}
-              className="-ml-2 h-auto border-transparent bg-transparent px-2 py-1 text-3xl font-semibold tracking-tight shadow-none hover:border-input focus-visible:border-input disabled:cursor-default disabled:opacity-100"
             />
             {/* ONE line: where it stands, who wrote it, where it lives. */}
             <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">

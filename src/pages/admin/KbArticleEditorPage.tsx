@@ -4,6 +4,7 @@ import { Eye, EyeOff, Sparkles, Loader2, Bold, Italic, List, ListOrdered, Quote,
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { toast } from "sonner";
+import { TitleField } from "@/components/admin/TitleField";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -411,12 +412,11 @@ export default function KbArticleEditorPage() {
       <div className="flex items-start gap-6">
         <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
           <header>
-            <Input
+            <TitleField
               value={formData.title}
-              onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              onChange={(v) => setFormData(prev => ({ ...prev, title: v }))}
               placeholder="How to reset your password"
               aria-label="Title"
-              className="-ml-2 h-auto border-transparent bg-transparent px-2 py-1 text-3xl font-semibold tracking-tight shadow-none hover:border-input focus-visible:border-input"
             />
             {/* ONE line: where it is filed, who may read it, whether it is live. */}
             <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">

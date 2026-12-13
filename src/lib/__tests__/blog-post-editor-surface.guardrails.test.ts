@@ -15,6 +15,14 @@ const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
 const bar = page.slice(page.indexOf('aria-label="Breadcrumb"'), page.indexOf('<main'));
 
 describe('the blog post editor', () => {
+  it('the title is the shared TitleField — heading-sized, and it wraps a long title instead of cutting it off', () => {
+    expect(main).toMatch(/<TitleField(?:(?!\/>)[\s\S])*aria-label="(Contract title|Title)"/);
+    expect(main).not.toMatch(/<Input\b[^>]*aria-label="(Contract title|Title)"/);
+    const field = readFileSync(join(process.cwd(), 'src/components/admin/TitleField.tsx'), 'utf-8');
+    expect(field).toMatch(/<textarea/);
+    expect(field).toMatch(/text-3xl/);
+  });
+
   it('the middle is the text — no cards, no columns of settings', () => {
     for (const m of ['aria-label="Title"', '<Textarea', '<BlogContentEditor', '<ImagePickerField']) expect(main, m).toContain(m);
     expect(main).not.toMatch(/<Card\b|<Badge\b|lg:grid-cols/);
