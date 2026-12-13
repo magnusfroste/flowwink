@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { READING_TEXT } from "@/hooks/useReadingTextSize";
 import { useEditor, EditorContent, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -295,7 +296,7 @@ export function BlogContentEditor({
       {/* Editor Content */}
       <EditorContent 
         editor={editor} 
-        className="tiptap prose dark:prose-invert prose-sm sm:prose lg:prose-lg max-w-none p-6 min-h-[400px] focus:outline-none" 
+        className={`tiptap prose dark:prose-invert max-w-none p-6 min-h-[400px] focus:outline-none ${READING_TEXT}`}
       />
       
       {/* Media Library Dialog */}

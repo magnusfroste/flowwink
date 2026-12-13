@@ -84,7 +84,7 @@ const KB_SKILLS: SkillSeed[] = [
             },
             answer: {
               type: 'string',
-              description: 'REQUIRED for create and for any update that changes the body. Full article body — plain text or markdown. The server mirrors this into both answer_text (search/chat) and answer_json (Tiptap doc used by the public renderer), so passing only the title leaves the public page blank. Empty strings are rejected. MARKDOWN SURVIVES the round trip: "- " lines become real bullet lists in the rendered article, so an existing article can be rewritten without flattening its structure — send the WHOLE body (update replaces it, it does not patch).',
+              description: 'REQUIRED for create and for any update that changes the body. Full article body — plain text or markdown. The server mirrors this into both answer_text (search/chat) and answer_json (Tiptap doc used by the public renderer), so passing only the title leaves the public page blank. Empty strings are rejected. MARKDOWN SURVIVES the round trip: "- " lines become real bullet lists in the rendered article, so an existing article can be rewritten without flattening its structure — send the WHOLE body (update replaces it, it does not patch). The title (and question) is shown above the body: do NOT open the answer with a heading that repeats it (no "# <title>") — begin with the content, and use ## for sections.',
             },
             category: {
               type: 'string',
