@@ -39,8 +39,11 @@ describe('läsaren hittar det skrivaren skrev', () => {
     expect(page).toMatch(/<CompanyResearchHistory companyId=\{company\.id\} \/>/);
     // Fit-råd, beslutsfattare och problem→lösning-paren är mycket text; en
     // tredjedels kolumn gjorde den till en smal remsa (Magnus 2026-08-29).
-    expect(page).toMatch(/lg:col-span-3">\s*\n\s*<CompanyResearchHistory/);
-    expect(page.indexOf('Contacts/Leads')).toBeLessThan(page.indexOf('<CompanyResearchHistory companyId'));
+    // Sedan 2026-12-13 (admin-surfaces) är mitten en enda läskolumn: forskningen
+    // står i den, under kontakterna, aldrig i sidopanelen.
+    const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
+    expect(main).toMatch(/<CompanyResearchHistory companyId=\{company\.id\} \/>/);
+    expect(main.indexOf('The people')).toBeLessThan(main.indexOf('<CompanyResearchHistory companyId'));
   });
 });
 
