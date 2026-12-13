@@ -40,6 +40,8 @@ import {
 } from "@/hooks/useKnowledgeBase";
 import { extractPlainText } from "@/lib/tiptap-utils";
 import { AITiptapToolbar } from "@/components/admin/AITiptapToolbar";
+import { READING_TEXT } from "@/hooks/useReadingTextSize";
+import { ReadingTextSize } from "@/components/admin/side-panel/ReadingTextSize";
 import { AITextAssistant } from "@/components/admin/AITextAssistant";
 import { KbVersionHistoryCard } from "@/components/admin/kb/KbVersionHistoryCard";
 import { Toggle } from "@/components/ui/toggle";
@@ -90,7 +92,7 @@ export default function KbArticleEditorPage() {
     content: "",
     editorProps: {
       attributes: {
-        class: "prose dark:prose-invert prose-sm max-w-none min-h-[200px] focus:outline-none p-4",
+        class: `prose dark:prose-invert max-w-none min-h-[200px] focus:outline-none p-4 ${READING_TEXT}`,
       },
     },
   });
@@ -399,6 +401,8 @@ export default function KbArticleEditorPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => panel.show("settings")}>Settings</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <ReadingTextSize />
               {!isNew && (
                 <>
                   <DropdownMenuSeparator />
@@ -412,7 +416,7 @@ export default function KbArticleEditorPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="document" className="space-y-8 pb-24">
+          <ReadingColumn width="document" as="article" className="space-y-8 pb-24">
           <header>
             <TitleField
               value={formData.title}
