@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
-import { AskFlowPilot } from '@/components/admin/side-panel/AskFlowPilot';
+import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMinWidth } from '@/hooks/use-min-width';
@@ -165,11 +165,10 @@ export default function ReportsPage() {
       id: 'ask',
       label: 'Ask',
       content: (
-        <AskFlowPilot
-          about={`About the report "${current.title}" (slug ${current.slug})`}
+        <AskTab
+          subject={`the report "${current.title}" (slug ${current.slug})`}
           intro="Ask FlowPilot about this report. Your question opens in FlowChat, where it reads the report alongside the rest of what it knows."
           suggestions={['Summarise this report in three points', 'What should we do about what it shows?', 'What changed since the previous version?']}
-          placeholder="Ask about this report…"
         />
       ),
     },

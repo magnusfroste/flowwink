@@ -117,7 +117,8 @@ describe('the actions keep their place', () => {
   });
 
   it('Ask hands off to FlowChat and never calls a model itself', () => {
-    const ask = readFileSync('src/components/admin/side-panel/AskFlowPilot.tsx', 'utf8');
+    const ask = readFileSync('src/components/admin/side-panel/AskTab.tsx', 'utf8');
+    expect(page).toMatch(/<AskTab\s+subject=\{`the report/);
     expect(ask).toMatch(/navigate\(`\/admin\/flowchat\?prompt=\$\{encodeURIComponent/);
     expect(ask).not.toMatch(/chat-completion|functions\.invoke|fetch\(/);
   });

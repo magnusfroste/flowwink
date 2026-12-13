@@ -60,7 +60,8 @@ category: general
   (`/admin/flowchat?prompt=…`), pre-filled with what the page is about and
   never sent by itself. A surface never builds its own AI call (Law 3); see
   `WikiAsk.tsx`.
-- On a phone the panel is a sheet.
+- On a phone, and in any window under 1024 px, the panel is a sheet: beside
+  the admin menu a docked panel left a 768 px window a 136 px column.
 
 ### 3. The same actions in the same place
 
