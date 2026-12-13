@@ -31,6 +31,7 @@ import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
 import { DealHistoryTimeline } from '@/components/admin/deals/DealHistoryTimeline';
 import { LostReasonDialog, lostReasonLabel } from '@/components/admin/crm/LostReasonDialog';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount } from '@/hooks/useDealsParity';
@@ -304,7 +305,8 @@ export default function DealDetailPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="record" className="space-y-10 pb-24">
           <header>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight">{title}</h1>
             {/* ONE line: with whom, how much, by when. */}
@@ -372,6 +374,7 @@ export default function DealDetailPage() {
 
           {/* Universal activity timeline (notes / todos / calls / meetings) */}
           <EntityActivityTimeline entityType="deal" entityId={deal.id} title="Notes & Tasks" />
+          </ReadingColumn>
         </main>
 
         <SidePanel

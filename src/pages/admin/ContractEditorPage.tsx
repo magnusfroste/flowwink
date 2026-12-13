@@ -26,6 +26,7 @@ import { ContractBillingPanel } from '@/components/admin/contracts/ContractBilli
 import { DocumentsPanel } from '@/components/admin/documents/DocumentsPanel';
 import { ContractAppendicesPanel } from '@/components/admin/contracts/ContractAppendicesPanel';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
@@ -229,7 +230,8 @@ export default function ContractEditorPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="record" className="space-y-10 pb-24">
           <header>
             <TitleField
               value={titleDraft ?? contract.title}
@@ -276,6 +278,7 @@ export default function ContractEditorPage() {
           <ContractObligationsPanel contractId={contract.id} />
 
           <ContractBillingPanel contract={contract as any} />
+          </ReadingColumn>
         </main>
 
         <SidePanel

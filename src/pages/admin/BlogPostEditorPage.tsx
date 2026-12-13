@@ -20,6 +20,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidePanel, type SidePanelTab } from "@/components/admin/side-panel/SidePanel";
+import { ReadingColumn } from "@/components/admin/side-panel/ReadingColumn";
 import { AskTab } from "@/components/admin/side-panel/AskTab";
 import { useSidePanelState } from "@/hooks/useSidePanelState";
 import { cn } from "@/lib/utils";
@@ -614,7 +615,8 @@ export default function BlogPostEditorPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-8 pb-24">
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="document" className="space-y-8 pb-24">
           <header>
             <TitleField
               value={title}
@@ -693,6 +695,7 @@ export default function BlogPostEditorPage() {
               placeholder="Start writing your article..."
             />
           </section>
+          </ReadingColumn>
         </main>
 
         <SidePanel
