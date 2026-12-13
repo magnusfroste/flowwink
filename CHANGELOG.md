@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **FlowTable is the table.** The base, its tables and ··· are one row (it was three bars, with the base's badge shown twice); the toolbar is small quiet controls, with import and export in one menu and no filled button competing with the sheet; a column marks its type with a small icon instead of "TEXT" in capitals; a status column no longer draws an arrow on every row; deleting a table moved from a red link in the footer into ···, beside sharing and deleting the base. The table runs edge to edge, and on a phone the list of bases is put away behind a switcher so the table gets the screen.
 
 - **Choose your own text size on content pages.** The ··· menu of the wiki and the reports has a row **Text size  A−  A  A+**: 14 · 15 · 16 (default, the admin's own size) · 17 · 19 px. Headings in the text follow; the page title and the frame do not. The column keeps its width, so smaller text shows more per line and more on the screen. The choice is kept per person and device, like the list width, and every content page that draws a reading column takes it. The wiki's text was 17 px and the reports' 14 px; both start at 16 now.
 

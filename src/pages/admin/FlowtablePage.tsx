@@ -34,7 +34,9 @@ import { useToast } from '@/hooks/use-toast';
 import {
   Table2, Plus, Download, Upload, MoreHorizontal, Trash2, ChevronDown, LayoutGrid, List as ListIcon, Rows3,
   Send, Users, X, Database, PanelLeft, PanelRight, Filter, ArrowUpDown, Columns3, GripVertical,
-  Maximize2, ChevronLeft, ChevronRight, WrapText, Lock,
+  Maximize2, ChevronLeft, ChevronRight, WrapText, Lock, Check,
+  Type, AlignLeft, Hash, CheckSquare, CircleDot, Tags, Calendar, Link as LinkIcon, AtSign, Phone,
+  Link2, Search, Sigma, User as UserIcon, Coins, Star,
 } from 'lucide-react';
 import {
   useFlowtableBases, useCreateBase, useUpdateBase, useDeleteBase,
@@ -92,6 +94,13 @@ const APP_ROLE_FILTERS = [
   'admin', 'employee', 'sales', 'hr', 'accounting', 'support',
   'warehouse', 'marketing', 'purchasing', 'projects', 'writer', 'approver',
 ] as const;
+
+/** A column says its type with a small mark, not a word in capitals on every header. */
+const FIELD_TYPE_ICON: Record<FlowtableFieldType, typeof Type> = {
+  text: Type, longtext: AlignLeft, number: Hash, checkbox: CheckSquare, select: CircleDot,
+  multiselect: Tags, date: Calendar, url: LinkIcon, email: AtSign, phone: Phone, link: Link2,
+  lookup: Search, rollup: Sigma, user: UserIcon, currency: Coins, rating: Star,
+};
 
 const TYPES_WITH_OPTIONS = new Set<FlowtableFieldType>(['select', 'multiselect', 'link', 'lookup', 'rollup', 'user', 'currency']);
 const ROLLUP_AGGS = ['count', 'sum', 'avg', 'min', 'max'] as const;
@@ -591,22 +600,21 @@ export default function FlowtablePage() {
 
   return (
     <AdminLayout>
-      <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden">
+      <div className="-m-8 flex h-[calc(100vh-var(--ft-top,2.5rem))] overflow-hidden">
         {/* Bases sidebar */}
         <aside
-          className={`border-r bg-muted/30 flex flex-col transition-all duration-200 ${
-            basesMinimized ? 'w-14' : 'w-60'
+          className={`hidden md:flex border-r flex-col transition-all duration-200 ${
+            basesMinimized ? 'w-14' : 'w-56'
           }`}
         >
-          <div className={`border-b flex items-center ${basesMinimized ? 'flex-col p-1.5 gap-1.5' : 'p-3 justify-between'}`}>
+          <div className={`flex items-center ${basesMinimized ? 'flex-col p-1.5 gap-1.5' : 'h-12 px-3 gap-1'}`}>
             {!basesMinimized && (
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Database className="h-4 w-4" /> Bases
-              </div>
+              <div className="flex-1 text-[13px] font-medium text-muted-foreground">Bases</div>
             )}
             <Button
               size="icon"
               variant="ghost"
+              className="h-7 w-7 text-muted-foreground"
               onClick={() => {
                 setBasesMinimized((v) => {
                   const next = !v;
@@ -620,11 +628,11 @@ export default function FlowtablePage() {
             >
               {basesMinimized ? <PanelRight className="h-4 w-4" /> : <PanelLeft className="h-4 w-4" />}
             </Button>
-            <Button size="icon" variant="ghost" onClick={handleCreateBase} title="New base">
+            <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground" onClick={handleCreateBase} title="New base">
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
             {bases.length === 0 && !basesMinimized && (
               <p className="text-xs text-muted-foreground px-2 py-4">
                 No bases yet. Create one to start.
@@ -638,12 +646,12 @@ export default function FlowtablePage() {
                   onClick={() => navigate(`/admin/flowtable/${b.slug}`)}
                   title={b.name}
                   className={`w-full rounded-md text-sm flex items-center gap-2 group ${
-                    basesMinimized ? 'justify-center px-1 py-1.5' : 'text-left px-2 py-2'
-                  } ${isActive ? 'bg-background shadow-sm' : 'hover:bg-background/60'}`}
+                    basesMinimized ? 'justify-center px-1 py-1.5' : 'text-left px-2 py-1.5'
+                  } ${isActive ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}
                 >
                   <span
                     className={`rounded flex items-center justify-center font-bold text-white shrink-0 ${
-                      basesMinimized ? 'h-8 w-8 text-[11px]' : 'h-6 w-6 text-[10px]'
+                      basesMinimized ? 'h-8 w-8 text-[11px]' : 'h-5 w-5 text-[9px]'
                     }`}
                     style={{ background: b.color }}
                   >
@@ -681,53 +689,109 @@ export default function FlowtablePage() {
             </div>
           ) : (
             <>
-              {/* Base header */}
-              <div className="border-b px-4 py-2 flex items-center gap-2 bg-background">
-                <span
-                  className="h-7 w-7 rounded flex items-center justify-center text-xs font-bold text-white"
-                  style={{ background: activeBase.color }}
-                >
-                  {activeBase.name.slice(0, 2).toUpperCase()}
-                </span>
+              {/* One row: the base, its tables, and what you can do with them.
+                  It was three bars — a header with the base's badge again, a
+                  tinted tab strip, the toolbar — before the table began. */}
+              <div className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
+                {/* On a phone the list of bases is put away; this is the way between them. */}
+                {bases.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 md:hidden" aria-label="Switch base">
+                        <Database className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {bases.map((b) => (
+                        <DropdownMenuItem key={b.id} onClick={() => navigate(`/admin/flowtable/${b.slug}`)}>
+                          {b.id === activeBase.id && <Check className="mr-2 h-3.5 w-3.5" />}
+                          <span className={b.id === activeBase.id ? '' : 'pl-[22px]'}>{b.name}</span>
+                        </DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={handleCreateBase}>
+                        <Plus className="mr-2 h-3.5 w-3.5" /> New base
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
                 <input
                   value={activeBase.name}
                   onChange={(e) =>
                     updateBase.mutate({ id: activeBase.id, patch: { name: e.target.value } })
                   }
-                  className="bg-transparent border-0 outline-none text-base font-semibold flex-1 min-w-0"
+                  aria-label="Base name"
+                  className="min-w-[4rem] max-w-[16rem] shrink-0 bg-transparent text-[15px] font-semibold outline-none [field-sizing:content]"
                 />
-                {/* The label follows the state instead of naming one direction.
-                    "Share with workspace" read as an invitation to opt in, which
-                    is backwards now that shared is the default — the switch is
-                    how you opt OUT. */}
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Label htmlFor="ws-share" className="cursor-pointer flex items-center gap-1.5">
-                    {activeBase.workspace_shared ? (
-                      <><Users className="h-3.5 w-3.5" /> Shared with colleagues</>
-                    ) : (
-                      <><Lock className="h-3.5 w-3.5" /> Private to you</>
-                    )}
-                  </Label>
-                  <Switch
-                    id="ws-share"
-                    checked={activeBase.workspace_shared}
-                    title={
-                      activeBase.workspace_shared
-                        ? 'Everyone can see this base. Switch off to make it private.'
-                        : 'Only you can see this base — and neither can FlowPilot. Switch on to share it.'
-                    }
-                    onCheckedChange={(v) =>
-                      updateBase.mutate({ id: activeBase.id, patch: { workspace_shared: v } })
-                    }
-                  />
-                </div>
+                {!activeBase.workspace_shared && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground" title="Only you can see this base — and neither can FlowPilot.">
+                    <Lock className="h-3 w-3" /> Private to you
+                  </span>
+                )}
+                <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
+                <nav aria-label="Tables" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+                  {tables.map((t) => {
+                    const isActive = activeTable?.id === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => navigate(`/admin/flowtable/${activeBase.slug}/${t.slug}`)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm ${
+                          isActive ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {t.name}
+                      </button>
+                    );
+                  })}
+                  <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-muted-foreground" onClick={handleCreateTable} title="Add table">
+                    <Plus className="h-3.5 w-3.5" />
+                    <span className="sr-only">Add table</span>
+                  </Button>
+                </nav>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label="More actions">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent align="end" className="w-64">
+                    {/* The label follows the state instead of naming one direction.
+                        "Share with workspace" read as an invitation to opt in, which
+                        is backwards now that shared is the default — choosing it is
+                        how you opt OUT. */}
                     <DropdownMenuItem
-                      className="text-destructive"
+                      className="flex items-start gap-2"
+                      onClick={() =>
+                        updateBase.mutate({ id: activeBase.id, patch: { workspace_shared: !activeBase.workspace_shared } })
+                      }
+                    >
+                      {activeBase.workspace_shared ? <Users className="mt-0.5 h-4 w-4" /> : <Lock className="mt-0.5 h-4 w-4" />}
+                      <span className="flex flex-col">
+                        <span>{activeBase.workspace_shared ? 'Shared with colleagues' : 'Private to you'}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {activeBase.workspace_shared
+                            ? 'Everyone can see this base. Choose to make it private.'
+                            : 'Only you can see this base — and neither can FlowPilot. Choose to share it.'}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {activeTable && (
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => {
+                          if (confirm(`Delete table "${activeTable.name}" and all its records?`)) {
+                            deleteTable.mutate({ id: activeTable.id, base_id: activeBase.id });
+                          }
+                        }}
+                      >
+                        Delete table "{activeTable.name}"
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
                       onClick={() => {
                         if (confirm(`Delete base "${activeBase.name}" and all its tables?`)) {
                           deleteBase.mutate(activeBase.id);
@@ -735,31 +799,10 @@ export default function FlowtablePage() {
                         }
                       }}
                     >
-                      <Trash2 className="h-4 w-4 mr-2" /> Delete base
+                      Delete base
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </div>
-
-              {/* Tables tabs */}
-              <div className="border-b px-2 flex items-center gap-1 bg-muted/20 overflow-x-auto">
-                {tables.map((t) => {
-                  const isActive = activeTable?.id === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => navigate(`/admin/flowtable/${activeBase.slug}/${t.slug}`)}
-                      className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${
-                        isActive ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {t.name}
-                    </button>
-                  );
-                })}
-                <Button size="sm" variant="ghost" onClick={handleCreateTable}>
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add table
-                </Button>
               </div>
 
               {!activeTable ? (
@@ -769,8 +812,8 @@ export default function FlowtablePage() {
               ) : (
                 <>
                   {/* Toolbar */}
-                  <div className="border-b px-3 py-2 flex items-center gap-2 bg-background">
-                    <div className="flex items-center rounded-md border overflow-hidden text-xs">
+                  <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-1.5">
+                    <div className="flex shrink-0 items-center rounded-md bg-muted/60 p-0.5 text-xs">
                       {(['grid', 'list', 'card', 'kanban'] as const).map((mode) => {
                         const Icon = mode === 'grid' ? Rows3 : mode === 'list' ? ListIcon : mode === 'card' ? LayoutGrid : Columns3;
                         return (
@@ -779,12 +822,14 @@ export default function FlowtablePage() {
                             onClick={() =>
                               updateTable.mutate({ id: activeTable.id, base_id: activeBase.id, patch: { view_mode: mode } })
                             }
-                            className={`px-2.5 py-1.5 flex items-center gap-1 ${
-                              activeTable.view_mode === mode ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'
+                            title={`${mode[0].toUpperCase()}${mode.slice(1)} view`}
+                            aria-pressed={activeTable.view_mode === mode}
+                            className={`flex items-center gap-1 rounded px-2 py-1 ${
+                              activeTable.view_mode === mode ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             <Icon className="h-3.5 w-3.5" />
-                            <span className="capitalize">{mode}</span>
+                            <span className="hidden capitalize xl:inline">{mode}</span>
                           </button>
                         );
                       })}
@@ -871,15 +916,15 @@ export default function FlowtablePage() {
                     <div className="flex-1" />
                     {selected.size > 0 && (
                       <>
-                        <Badge variant="secondary">{selected.size} selected</Badge>
+                        <span className="px-1 text-xs text-muted-foreground">{selected.size} selected</span>
                         <Button
-                          size="sm" variant="outline"
+                          size="sm" variant="ghost" className="h-8"
                           onClick={() => setPushOpen(true)}
                         >
                           <Send className="h-3.5 w-3.5 mr-1" /> Push to CRM
                         </Button>
                         <Button
-                          size="sm" variant="ghost"
+                          size="sm" variant="ghost" className="h-8"
                           onClick={async () => {
                             await deleteRecords.mutateAsync({ ids: Array.from(selected), table_id: activeTable.id });
                             setSelected(new Set());
@@ -891,20 +936,22 @@ export default function FlowtablePage() {
                     )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="outline">
-                          <Download className="h-3.5 w-3.5 mr-1" /> Export
-                          <ChevronDown className="h-3 w-3 ml-1" />
+                        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-xs text-muted-foreground" title="Import and export">
+                          <Download className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">Import / export</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                          <Upload className="h-3.5 w-3.5 mr-2" /> Import CSV or TSV…
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel className="text-xs text-muted-foreground">Export</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => handleExport(',')}>CSV (comma)</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleExport(';')}>CSV (semicolon)</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleExport('\t')}>TSV (tab)</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                      <Upload className="h-3.5 w-3.5 mr-1" /> Import
-                    </Button>
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -918,9 +965,11 @@ export default function FlowtablePage() {
                     />
                     <Button
                       size="sm"
+                      variant="ghost"
+                      className="h-8 gap-1 px-2 text-xs"
                       onClick={() => createRecord.mutate({ table_id: activeTable.id, position: Date.now() })}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Add row
+                      <Plus className="h-3.5 w-3.5" /> Add row
                     </Button>
                   </div>
 
@@ -993,21 +1042,9 @@ export default function FlowtablePage() {
                     )}
                   </div>
 
-                  {/* Footer */}
-                  <div className="border-t px-3 py-1.5 text-xs text-muted-foreground flex items-center justify-between bg-muted/20">
-                    <span>{records.length} record{records.length === 1 ? '' : 's'}</span>
-                    {tables.length > 0 && activeTable && (
-                      <button
-                        className="text-destructive/70 hover:text-destructive"
-                        onClick={() => {
-                          if (confirm(`Delete table "${activeTable.name}" and all its records?`)) {
-                            deleteTable.mutate({ id: activeTable.id, base_id: activeBase.id });
-                          }
-                        }}
-                      >
-                        Delete this table
-                      </button>
-                    )}
+                  {/* Footer: the count. Deleting the table is in ··· beside the tables. */}
+                  <div className="shrink-0 border-t px-3 py-1 text-xs text-muted-foreground">
+                    {records.length} record{records.length === 1 ? '' : 's'}
                   </div>
                 </>
               )}
@@ -1135,7 +1172,7 @@ function GridView(props: {
   return (
     <div className="min-w-fit">
       <table className="border-collapse text-sm">
-        <thead className="sticky top-0 bg-muted/40 z-10">
+        <thead className="sticky top-0 z-10 bg-background">
           <tr>
             <th className="border-r border-b w-16 min-w-16 max-w-16 p-0">
               <div className="h-9 flex items-center justify-center">
@@ -1187,7 +1224,10 @@ function GridView(props: {
                     }}
                     className="bg-transparent border-0 outline-none flex-1 min-w-0 font-medium text-foreground"
                   />
-                  <span className="text-[10px] uppercase opacity-60">{f.type}</span>
+                  {(() => {
+                    const TypeIcon = FIELD_TYPE_ICON[f.type] ?? Type;
+                    return <TypeIcon className="h-3 w-3 shrink-0 opacity-50" aria-label={f.type} />;
+                  })()}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button className="opacity-0 group-hover:opacity-100">
@@ -1678,7 +1718,7 @@ function CellEditor({ field, value, record, fields, onChange, rowHeight = 'short
         <select
           value={(value as string) ?? ''}
           onChange={(e) => onChange(e.target.value || null)}
-          className={common}
+          className={`${common} cursor-pointer appearance-none`}
         >
           <option value=""></option>
           {choices.map((c) => <option key={c} value={c}>{c}</option>)}
