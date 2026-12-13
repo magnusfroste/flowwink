@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
@@ -377,181 +378,183 @@ export default function CompanyDetailPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
-          {isEditing ? (
-            /* Editing is the middle's job, as in the wiki: the form takes the
-               page, the panel steps aside. */
-            <section className="max-w-xl space-y-4">
-              <h1 className="text-2xl font-semibold tracking-tight">Edit company</h1>
-                  <div className="space-y-2">
-                    <Label>Name</Label>
-                    <Input
-                      value={editForm.name}
-                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Domain</Label>
-                    <Input
-                      value={editForm.domain}
-                      onChange={(e) => setEditForm({ ...editForm, domain: e.target.value })}
-                      placeholder="example.com"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Industry</Label>
-                    <Input
-                      value={editForm.industry}
-                      onChange={(e) => setEditForm({ ...editForm, industry: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Size</Label>
-                    <Input
-                      value={editForm.size}
-                      onChange={(e) => setEditForm({ ...editForm, size: e.target.value })}
-                      placeholder="1-10, 11-50, 51-200..."
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Website</Label>
-                    <Input
-                      value={editForm.website}
-                      onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
-                      placeholder="https://..."
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Phone</Label>
-                    <Input
-                      value={editForm.phone}
-                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="record" className="space-y-10 pb-24">
+            {isEditing ? (
+              /* Editing is the middle's job, as in the wiki: the form takes the
+                 page, the panel steps aside. */
+              <section className="max-w-xl space-y-4">
+                <h1 className="text-2xl font-semibold tracking-tight">Edit company</h1>
                     <div className="space-y-2">
-                      <Label>Org number</Label>
+                      <Label>Name</Label>
                       <Input
-                        value={editForm.org_number}
-                        onChange={(e) => setEditForm({ ...editForm, org_number: e.target.value })}
-                        placeholder="556616-1658"
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>VAT number</Label>
+                      <Label>Domain</Label>
                       <Input
-                        value={editForm.vat_number}
-                        onChange={(e) => setEditForm({ ...editForm, vat_number: e.target.value })}
-                        placeholder="SE556616165801"
+                        value={editForm.domain}
+                        onChange={(e) => setEditForm({ ...editForm, domain: e.target.value })}
+                        placeholder="example.com"
                       />
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Peppol id</Label>
-                    <Input
-                      value={editForm.peppol_id}
-                      onChange={(e) => setEditForm({ ...editForm, peppol_id: e.target.value })}
-                      placeholder="0007:5566161658 — leave empty to use the org number"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Address</Label>
-                    <Textarea
-                      value={editForm.address}
-                      onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                      rows={2}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Notes</Label>
-                    <Textarea
-                      value={editForm.notes}
-                      onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
-                      rows={3}
-                    />
-                  </div>
-            </section>
-          ) : (
-            <>
-              <header>
-                <h1 className="text-3xl font-semibold leading-tight tracking-tight">{company.name}</h1>
-                {/* ONE line: what they are and since when. A missing org
-                    number is said here too — the contract would print a gap. */}
-                <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
-                  {[company.domain, company.industry, company.size && `${company.size} employees`]
-                    .filter(Boolean)
-                    .map((part) => (
-                      <span key={part as string} className="after:ml-1.5 after:content-['·']">{part}</span>
-                    ))}
-                  <span>Added {day(company.created_at)}</span>
-                  {!company.org_number && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <button type="button" onClick={() => panel.show('info')} className="text-amber-600 hover:underline dark:text-amber-500">
-                        No org number
-                      </button>
-                    </>
-                  )}
-                </p>
-              </header>
-
-              {company.notes && (
-                <section>
-                  <h2 className="mb-2 text-sm font-medium">Notes</h2>
-                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{company.notes}</p>
-                </section>
-              )}
-
-              {/* The people — the work of a company page. */}
-              <section>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-medium">
-                    Contacts <span className="font-normal text-muted-foreground">· {leads?.length ?? 0}</span>
-                  </h2>
-                  <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCreateLeadOpen(true)}>
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Add contact
-                  </Button>
-                </div>
-                {leadsLoading ? (
-                  <div className="space-y-2">
-                    {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
-                  </div>
-                ) : !leads?.length ? (
-                  <div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-                    <Users className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                    No contacts linked to this company yet.
-                  </div>
-                ) : (
-                  <ul className="divide-y">
-                    {leads.map((lead) => (
-                      <li key={lead.id}>
-                        <Link
-                          to={`/admin/contacts/${lead.id}`}
-                          className="-mx-2 flex items-baseline justify-between gap-4 rounded-md px-2 py-2.5 hover:bg-muted/60"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium">{lead.name || 'Unnamed'}</span>
-                            <span className="block truncate text-[13px] text-muted-foreground">{lead.email}</span>
-                          </span>
-                          <span className="shrink-0 text-right text-[13px] text-muted-foreground">
-                            {getLeadStatusInfo(lead.status).label}
-                            <span className="block text-xs">{lead.source} · {day(lead.created_at)}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                    <div className="space-y-2">
+                      <Label>Industry</Label>
+                      <Input
+                        value={editForm.industry}
+                        onChange={(e) => setEditForm({ ...editForm, industry: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Size</Label>
+                      <Input
+                        value={editForm.size}
+                        onChange={(e) => setEditForm({ ...editForm, size: e.target.value })}
+                        placeholder="1-10, 11-50, 51-200..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Website</Label>
+                      <Input
+                        value={editForm.website}
+                        onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Phone</Label>
+                      <Input
+                        value={editForm.phone}
+                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label>Org number</Label>
+                        <Input
+                          value={editForm.org_number}
+                          onChange={(e) => setEditForm({ ...editForm, org_number: e.target.value })}
+                          placeholder="556616-1658"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>VAT number</Label>
+                        <Input
+                          value={editForm.vat_number}
+                          onChange={(e) => setEditForm({ ...editForm, vat_number: e.target.value })}
+                          placeholder="SE556616165801"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Peppol id</Label>
+                      <Input
+                        value={editForm.peppol_id}
+                        onChange={(e) => setEditForm({ ...editForm, peppol_id: e.target.value })}
+                        placeholder="0007:5566161658 — leave empty to use the org number"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Address</Label>
+                      <Textarea
+                        value={editForm.address}
+                        onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                        rows={2}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Notes</Label>
+                      <Textarea
+                        value={editForm.notes}
+                        onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                        rows={3}
+                      />
+                    </div>
               </section>
+            ) : (
+              <>
+                <header>
+                  <h1 className="text-3xl font-semibold leading-tight tracking-tight">{company.name}</h1>
+                  {/* ONE line: what they are and since when. A missing org
+                      number is said here too — the contract would print a gap. */}
+                  <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                    {[company.domain, company.industry, company.size && `${company.size} employees`]
+                      .filter(Boolean)
+                      .map((part) => (
+                        <span key={part as string} className="after:ml-1.5 after:content-['·']">{part}</span>
+                      ))}
+                    <span>Added {day(company.created_at)}</span>
+                    {!company.org_number && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <button type="button" onClick={() => panel.show('info')} className="text-amber-600 hover:underline dark:text-amber-500">
+                          No org number
+                        </button>
+                      </>
+                    )}
+                  </p>
+                </header>
 
-              {/* Research below the contacts and full width of the reading
-                  column: fit advice, decision makers and problem→solution
-                  pairs are a lot of text (Magnus 2026-08-29). Both hide when
-                  there is nothing to show. */}
-              <SubjectReports subjectType="company" subjectId={company.id} />
-              <CompanyResearchHistory companyId={company.id} />
-            </>
-          )}
+                {company.notes && (
+                  <section>
+                    <h2 className="mb-2 text-sm font-medium">Notes</h2>
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{company.notes}</p>
+                  </section>
+                )}
+
+                {/* The people — the work of a company page. */}
+                <section>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-medium">
+                      Contacts <span className="font-normal text-muted-foreground">· {leads?.length ?? 0}</span>
+                    </h2>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCreateLeadOpen(true)}>
+                      <Plus className="mr-1 h-3.5 w-3.5" /> Add contact
+                    </Button>
+                  </div>
+                  {leadsLoading ? (
+                    <div className="space-y-2">
+                      {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+                    </div>
+                  ) : !leads?.length ? (
+                    <div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+                      <Users className="mx-auto mb-2 h-6 w-6 opacity-50" />
+                      No contacts linked to this company yet.
+                    </div>
+                  ) : (
+                    <ul className="divide-y">
+                      {leads.map((lead) => (
+                        <li key={lead.id}>
+                          <Link
+                            to={`/admin/contacts/${lead.id}`}
+                            className="-mx-2 flex items-baseline justify-between gap-4 rounded-md px-2 py-2.5 hover:bg-muted/60"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium">{lead.name || 'Unnamed'}</span>
+                              <span className="block truncate text-[13px] text-muted-foreground">{lead.email}</span>
+                            </span>
+                            <span className="shrink-0 text-right text-[13px] text-muted-foreground">
+                              {getLeadStatusInfo(lead.status).label}
+                              <span className="block text-xs">{lead.source} · {day(lead.created_at)}</span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* Research below the contacts and full width of the reading
+                    column: fit advice, decision makers and problem→solution
+                    pairs are a lot of text (Magnus 2026-08-29). Both hide when
+                    there is nothing to show. */}
+                <SubjectReports subjectType="company" subjectId={company.id} />
+                <CompanyResearchHistory companyId={company.id} />
+              </>
+            )}
+          </ReadingColumn>
         </main>
 
         {!isEditing && (

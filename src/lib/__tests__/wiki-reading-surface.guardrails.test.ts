@@ -27,7 +27,7 @@ const panelState = read('src/hooks/useSidePanelState.ts');
 
 describe('innehållet först', () => {
   it('texten står i en läskolumn, inte i en ram', () => {
-    expect(page).toMatch(/max-w-\[680px\]/);
+    expect(page).toMatch(/<ReadingColumn as="article" width=\{writing && splitPreview \? 'full' : 'document'\}/);
     expect(page).not.toMatch(/rounded-md border bg-card p-6 cursor-text/);
   });
 

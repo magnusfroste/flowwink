@@ -35,8 +35,17 @@ category: general
 ### 1. The middle is the thing
 
 - The record, document or conversation the person came for, and nothing in
-  front of it. Text sits in a reading column (~680 px, `max-w-[680px]`).
-  Reading text has no card or frame around it.
+  front of it. Reading text has no card or frame around it.
+- **The reading column is one platform rule** (2026-12-13): centred in the
+  space beside the list, as Claude, Notion and Apple Notes do. A narrower
+  window moves it left with its margins. No surface sets its own width or
+  position: draw it with `ReadingColumn`
+  (`src/components/admin/side-panel/ReadingColumn.tsx`): `document` (680 px,
+  running text: wiki, KB, blog, reports), `record` (768 px, a record with
+  sections: contact, company, deal, invoice) or `full` (a layout of its own).
+  To change how every content page sits, change that file.
+  `reading-column-is-one-rule` holds every surface that mounts `SidePanel`
+  to it.
 - Under the title goes **one line** of who, when and how long, in
   `text-[13px] text-muted-foreground`. No badges, pills, slugs, ids, word
   counts or tag editors above the content.
@@ -114,6 +123,8 @@ record's parent where there is one).
 | Pins, ownership lens, anything that is a way of working | `profiles.preferences` | Follows the person between devices |
 
 ## Adopting it on a surface
+
+The column: `<main className="min-w-0 flex-1"><ReadingColumn width="record">…` (see `LeadDetailPage.tsx`).
 
 1. Move metadata out from above the content into `SidePanel` tabs; keep one
    line under the title.

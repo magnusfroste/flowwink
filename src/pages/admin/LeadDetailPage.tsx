@@ -43,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
@@ -539,119 +540,121 @@ export default function LeadDetailPage() {
       </div>
 
       <div className="flex items-start gap-6">
-        <main className="mx-auto min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
-          <header>
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight">{displayName}</h1>
-            {/* ONE line: who they are with, how to reach them, since when. */}
-            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
-              {lead.companies && (
-                <>
-                  <Link to={`/admin/companies/${lead.companies.id}`} className="hover:text-foreground">{companyName}</Link>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              <a href={`mailto:${lead.email}`} className="hover:text-foreground">{lead.email}</a>
-              {lead.phone && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <a href={telHref(lead.phone)} className="hover:text-foreground">{lead.phone}</a>
-                </>
-              )}
-              <span aria-hidden="true">·</span>
-              <span>Added {day(lead.created_at)}</span>
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              {/* "Lifecycle", not "Status": where the PERSON stands with us
-                  (prospect → lead → opportunity → customer). A deal's
-                  pipeline stage is the other axis — a contact can be an
-                  opportunity with a deal in "New" (Peter, 2026-11-05). */}
-              <span className="text-[13px] text-muted-foreground">Lifecycle:</span>
-              <Select value={lead.status} onValueChange={handleStatusChange}>
-                <SelectTrigger className="h-8 w-40 text-[13px]" aria-label="Lifecycle">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* The whole funnel, from the configured pipeline —
-                      prospect first (triage, outside the pipeline). A
-                      record whose status is missing here renders a blank
-                      trigger, which is exactly what a prospect did. */}
-                  {statusOptions.map((o) => (
-                    <SelectItem key={o.key} value={o.key}>{o.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {lead.needs_review && (
-                <Badge variant="destructive" className="flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3" />
-                  Needs review
-                </Badge>
-              )}
-            </div>
-          </header>
-
-          {/* Lost reason (Odoo lost discipline) — shown while the contact is lost */}
-          {lead.status === 'lost' && (lead.lost_reason || lead.lost_note) && (
-            <section className="rounded-lg bg-destructive/5 px-4 py-3 text-sm">
-              <p className="font-medium">
-                Lost{lead.lost_reason ? ` · ${lostReasonLabel(lead.lost_reason)}` : ''}
-              </p>
-              {lead.lost_note && <p className="mt-1 text-muted-foreground">{lead.lost_note}</p>}
-              <p className="mt-1 text-xs text-muted-foreground">Re-opening (any other status) clears the lost reason.</p>
-            </section>
-          )}
-
-          {/* Where we stand — the balance to the activity ledger. Always
-              rendered: an empty panel with a button is an invitation, while a
-              hidden one is a feature nobody discovers. The provenance line is
-              not decoration — a sales ledger is never complete, so a summary
-              that does not say what it rests on is an assertion. */}
-          <section>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium">Where we stand</h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs text-muted-foreground"
-                disabled={isSummarising}
-                onClick={handleSummarise}
-              >
-                {isSummarising
-                  ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading the log…</>
-                  : <><RefreshCw className="h-3.5 w-3.5 mr-1" /> {lead.ai_summary ? 'Update' : 'Summarise'}</>}
-              </Button>
-            </div>
-            {lead.ai_summary ? (
-              <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{lead.ai_summary}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No standing summary yet. It is written from the activity log — log what happened, then summarise.
-              </p>
-            )}
-            {lead.ai_summary && lead.ai_summary_at && (
-              <p className="text-xs text-muted-foreground mt-2">
-                {formatDateTime(lead.ai_summary_at, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                {lead.ai_summary_basis?.entries != null && (
-                  <> · based on {lead.ai_summary_basis.entries} logged {lead.ai_summary_basis.entries === 1 ? 'entry' : 'entries'}
-                    {lead.ai_summary_basis.through ? ` through ${lead.ai_summary_basis.through.slice(0, 10)}` : ''}</>
+        <main className="min-w-0 flex-1">
+          <ReadingColumn width="record" className="space-y-10 pb-24">
+            <header>
+              <h1 className="text-3xl font-semibold leading-tight tracking-tight">{displayName}</h1>
+              {/* ONE line: who they are with, how to reach them, since when. */}
+              <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                {lead.companies && (
+                  <>
+                    <Link to={`/admin/companies/${lead.companies.id}`} className="hover:text-foreground">{companyName}</Link>
+                    <span aria-hidden="true">·</span>
+                  </>
                 )}
-                . Anything that never reached the log is not in here.
+                <a href={`mailto:${lead.email}`} className="hover:text-foreground">{lead.email}</a>
+                {lead.phone && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a href={telHref(lead.phone)} className="hover:text-foreground">{lead.phone}</a>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span>Added {day(lead.created_at)}</span>
               </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {/* "Lifecycle", not "Status": where the PERSON stands with us
+                    (prospect → lead → opportunity → customer). A deal's
+                    pipeline stage is the other axis — a contact can be an
+                    opportunity with a deal in "New" (Peter, 2026-11-05). */}
+                <span className="text-[13px] text-muted-foreground">Lifecycle:</span>
+                <Select value={lead.status} onValueChange={handleStatusChange}>
+                  <SelectTrigger className="h-8 w-40 text-[13px]" aria-label="Lifecycle">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* The whole funnel, from the configured pipeline —
+                        prospect first (triage, outside the pipeline). A
+                        record whose status is missing here renders a blank
+                        trigger, which is exactly what a prospect did. */}
+                    {statusOptions.map((o) => (
+                      <SelectItem key={o.key} value={o.key}>{o.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {lead.needs_review && (
+                  <Badge variant="destructive" className="flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Needs review
+                  </Badge>
+                )}
+              </div>
+            </header>
+
+            {/* Lost reason (Odoo lost discipline) — shown while the contact is lost */}
+            {lead.status === 'lost' && (lead.lost_reason || lead.lost_note) && (
+              <section className="rounded-lg bg-destructive/5 px-4 py-3 text-sm">
+                <p className="font-medium">
+                  Lost{lead.lost_reason ? ` · ${lostReasonLabel(lead.lost_reason)}` : ''}
+                </p>
+                {lead.lost_note && <p className="mt-1 text-muted-foreground">{lead.lost_note}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">Re-opening (any other status) clears the lost reason.</p>
+              </section>
             )}
-          </section>
 
-          {/* Deals Section — the process flow's "Open the deal" scrolls here. */}
-          <div id="lead-deals">
-            <DealSection leadId={lead.id} />
-          </div>
+            {/* Where we stand — the balance to the activity ledger. Always
+                rendered: an empty panel with a button is an invitation, while a
+                hidden one is a feature nobody discovers. The provenance line is
+                not decoration — a sales ledger is never complete, so a summary
+                that does not say what it rests on is an assertion. */}
+            <section>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-medium">Where we stand</h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs text-muted-foreground"
+                  disabled={isSummarising}
+                  onClick={handleSummarise}
+                >
+                  {isSummarising
+                    ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading the log…</>
+                    : <><RefreshCw className="h-3.5 w-3.5 mr-1" /> {lead.ai_summary ? 'Update' : 'Summarise'}</>}
+                </Button>
+              </div>
+              {lead.ai_summary ? (
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{lead.ai_summary}</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No standing summary yet. It is written from the activity log — log what happened, then summarise.
+                </p>
+              )}
+              {lead.ai_summary && lead.ai_summary_at && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  {formatDateTime(lead.ai_summary_at, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {lead.ai_summary_basis?.entries != null && (
+                    <> · based on {lead.ai_summary_basis.entries} logged {lead.ai_summary_basis.entries === 1 ? 'entry' : 'entries'}
+                      {lead.ai_summary_basis.through ? ` through ${lead.ai_summary_basis.through.slice(0, 10)}` : ''}</>
+                  )}
+                  . Anything that never reached the log is not in here.
+                </p>
+              )}
+            </section>
 
-          {/* Tasks */}
-          <CrmTasksCard leadId={lead.id} />
+            {/* Deals Section — the process flow's "Open the deal" scrolls here. */}
+            <div id="lead-deals">
+              <DealSection leadId={lead.id} />
+            </div>
 
-          {/* Discuss: composer + unified cross-module timeline. The ACTION
-              surface — you come here to write, not to read. Notes are the Note
-              tab; a separate "Add Note" card used to write to the same
-              lead_activities log twice over. */}
-          <RecordDiscussPanel leadId={lead.id} email={lead.email} />
+            {/* Tasks */}
+            <CrmTasksCard leadId={lead.id} />
+
+            {/* Discuss: composer + unified cross-module timeline. The ACTION
+                surface — you come here to write, not to read. Notes are the Note
+                tab; a separate "Add Note" card used to write to the same
+                lead_activities log twice over. */}
+            <RecordDiscussPanel leadId={lead.id} email={lead.email} />
+          </ReadingColumn>
         </main>
 
         <SidePanel
