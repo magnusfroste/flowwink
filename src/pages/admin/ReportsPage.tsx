@@ -23,6 +23,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
+import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -243,6 +244,8 @@ export default function ReportsPage() {
                   {current && <DropdownMenuItem onSelect={() => panel.show('history')}>Version history</DropdownMenuItem>}
                   {current && (
                     <>
+                      <DropdownMenuSeparator />
+                      <ReadingTextSize />
                       <DropdownMenuSeparator />
                       <DropdownMenuItem disabled={archive.isPending} onSelect={toggleArchived}>
                         {current.status === 'archived' ? 'Restore from archive' : 'Archive report'}

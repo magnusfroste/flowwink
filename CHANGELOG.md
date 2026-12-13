@@ -10,6 +10,8 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ### Changed
 
+- **Choose your own text size on content pages.** The ··· menu of the wiki and the reports has a row **Text size  A−  A  A+**: 14 · 15 · 16 (default, the admin's own size) · 17 · 19 px. Headings in the text follow; the page title and the frame do not. The column keeps its width, so smaller text shows more per line and more on the screen. The choice is kept per person and device, like the list width, and every content page that draws a reading column takes it. The wiki's text was 17 px and the reports' 14 px; both start at 16 now.
+
 - **Text pages read a little wider.** The document column (wiki, KB, blog, reports) is 720 px instead of 680 px — about Notion's width, for pages that are skimmed and carry tables and lists.
 - **Wiki headings fit on one line more often.** The page title is 30 px (was 36 px, now the same as the contact and company pages) and the headings in the text use a quieter scale (h2 1.3em, was 1.5em). Swedish compounds wrapped nearly every heading. A heading that still wraps breaks evenly (`text-balance`).
 

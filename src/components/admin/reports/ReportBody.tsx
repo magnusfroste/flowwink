@@ -8,6 +8,7 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { parseReport, resolvePath, type ChartType, type LiveSpec, type ReportSegment } from '@/lib/report-blocks';
+import { READING_TEXT } from '@/hooks/useReadingTextSize';
 
 /**
  * Draws a report: markdown with the AgentReports blocks (::kpis, ::note,
@@ -76,7 +77,7 @@ function Segment({ seg }: { seg: ReportSegment }) {
   switch (seg.kind) {
     case 'markdown':
       return (
-        <div className="prose prose-sm max-w-none dark:prose-invert prose-headings:font-serif prose-table:text-sm">
+        <div className={cn('prose max-w-none dark:prose-invert prose-headings:font-serif prose-table:text-sm', READING_TEXT)}>
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{seg.text}</ReactMarkdown>
         </div>
       );
@@ -101,7 +102,7 @@ function Segment({ seg }: { seg: ReportSegment }) {
           seg.tone === 'ok' && 'border-success/40 bg-success/10',
           seg.tone === 'info' && 'border-border bg-muted/40')}>
           <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown remarkPlugins={[remarkGfm]}>{seg.text}</ReactMarkdown></div>
+          <div className={cn('prose max-w-none dark:prose-invert', READING_TEXT)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{seg.text}</ReactMarkdown></div>
         </div>
       );
     }
@@ -109,7 +110,7 @@ function Segment({ seg }: { seg: ReportSegment }) {
       return (
         <details className="rounded-lg border border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">{seg.summary}</summary>
-          <div className="prose prose-sm mt-3 max-w-none dark:prose-invert"><ReactMarkdown remarkPlugins={[remarkGfm]}>{seg.text}</ReactMarkdown></div>
+          <div className={cn('prose mt-3 max-w-none dark:prose-invert', READING_TEXT)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{seg.text}</ReactMarkdown></div>
         </details>
       );
     case 'live':
