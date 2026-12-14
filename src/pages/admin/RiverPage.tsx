@@ -47,6 +47,7 @@ import { cn } from '@/lib/utils';
 import { LinkifiedText } from '@/components/ui/linkified-text';
 import { StartVideoCallButton } from '@/components/meet/StartVideoCallButton';
 import { JoinCallLink } from '@/components/meet/JoinCallLink';
+import { LinkPreviewCard } from '@/components/admin/river/LinkPreviewCard';
 import { startedCallPost } from '@/lib/meet-link';
 
 const QUICK_EMOJIS = ['👍', '❤️', '🎉', '🚀', '🔥', '👀', '💡', '😂'];
@@ -330,6 +331,7 @@ function RepliesThread({ parentId }: { parentId: string }) {
                 <LinkifiedText text={r.body} />
               </div>
               <JoinCallLink text={r.body} className="mt-1.5" />
+              {r.link_preview && <LinkPreviewCard preview={r.link_preview} compact />}
               {Array.isArray(r.media_urls) && r.media_urls.length > 0 && (
                 <div className="grid grid-cols-2 gap-2 mt-2 max-w-md">
                   {r.media_urls.map((u) => (
@@ -431,6 +433,7 @@ function PostCard({
               <LinkifiedText text={post.body} />
             </div>
             <JoinCallLink text={post.body} className="mt-2" />
+            {post.link_preview && <LinkPreviewCard preview={post.link_preview} />}
             {Array.isArray(post.media_urls) && post.media_urls.length > 0 && (
               <div
                 className={cn(

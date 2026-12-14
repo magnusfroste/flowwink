@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { callSkill } from '@/lib/call-skill';
+import { logger } from '@/lib/logger';
+import { findMeetLink } from '@/lib/meet-link';
+import type { RiverLinkPreview } from '@/components/admin/river/LinkPreviewCard';
 
 export type RiverPost = {
   id: string;
@@ -12,6 +16,8 @@ export type RiverPost = {
   reply_count: number;
   reaction_count: number;
   created_at: string;
+  /** The card under the first link, kept on the post (preview_river_link). */
+  link_preview?: RiverLinkPreview | null;
 };
 
 export type RiverAuthor = {
@@ -136,6 +142,15 @@ export function useCreateRiverPost() {
         .select()
         .single();
       if (error) throw error;
+      // A link gets its card from the platform (the browser cannot read
+      // another site's page). Not awaited: the post is up at once, the card
+      // follows — the feed refreshes when it is in. A video-call post has
+      // its own Join button.
+      if (/https?:\/\//i.test(input.body) && !findMeetLink(input.body)) {
+        callSkill('preview_river_link', { post_id: data.id })
+          .then(() => qc.invalidateQueries({ queryKey: ['river'] }))
+          .catch((e) => logger.warn('[river] link preview failed', e));
+      }
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['river'] }),

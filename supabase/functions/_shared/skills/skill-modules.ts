@@ -488,6 +488,7 @@ export const SKILL_OWNER_MODULE: Readonly<Record<string, string>> = Object.freez
   "post_units_depreciation": "fixedAssets",
   "predict_lead_score": "leads",
   "prepare_vat_return": "accounting",
+  "preview_river_link": "river",
   "process_due_social_posts": "paidGrowth",
   "process_signal": "salesIntelligence",
   "procurement_run": "inventory",
