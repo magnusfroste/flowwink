@@ -1,8 +1,5 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
-import {
-  Card, CardContent, CardHeader, CardTitle,
-} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -11,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-import { History, GitCommit } from 'lucide-react';
+import { GitCommit } from 'lucide-react';
 import { useQuoteRevisions, useAmendQuote } from '@/hooks/useQuoteRevisions';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
@@ -51,14 +48,13 @@ export function QuoteRevisionsPanel({ quoteId, currency, currentSnapshot, curren
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
-          <History className="h-4 w-4" /> Revision history
-        </CardTitle>
+    // A section of the quote's panel, which names it — no card or title of
+    // its own (2026-12-14, the contact's pattern).
+    <div>
+      <div className="mb-3 flex items-center justify-end">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outline" className="h-7 text-xs">
               <GitCommit className="h-4 w-4 mr-1" /> Record revision
             </Button>
           </DialogTrigger>
@@ -93,8 +89,8 @@ export function QuoteRevisionsPanel({ quoteId, currency, currentSnapshot, curren
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </div>
+      <div className="space-y-2">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : revisions.length === 0 ? (
@@ -125,7 +121,7 @@ export function QuoteRevisionsPanel({ quoteId, currency, currentSnapshot, curren
             </div>
           ))
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

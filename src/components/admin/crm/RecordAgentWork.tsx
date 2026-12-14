@@ -44,12 +44,21 @@ export function AgentWorkList({
   empty,
   limit = LIMIT,
 }: {
-  scope: { leadId: string } | { dealId: string } | { agent: AgentName };
+  scope: { leadId: string } | { dealId: string } | { quoteId: string } | { agent: AgentName };
   empty: string;
   limit?: number;
 }) {
   const active = useActiveModules();
-  const key = 'leadId' in scope ? ['lead', scope.leadId] : 'dealId' in scope ? ['deal', scope.dealId] : ['agent', scope.agent];
+  // A record is found by the argument its skills name it with
+  // (input->>'lead_id' …), each with a partial index of its own.
+  const record: [string, string] | null = 'leadId' in scope
+    ? ['lead_id', scope.leadId]
+    : 'dealId' in scope
+      ? ['deal_id', scope.dealId]
+      : 'quoteId' in scope
+        ? ['quote_id', scope.quoteId]
+        : null;
+  const key = record ?? ['agent', (scope as { agent: AgentName }).agent];
   const { data, isLoading } = useQuery({
     queryKey: ['record-agent-work', ...key],
     staleTime: 60_000,
@@ -57,11 +66,9 @@ export function AgentWorkList({
       let q = supabase
         .from('agent_activity')
         .select('id, agent, api_key_id, skill_name, status, created_at, input');
-      q = 'leadId' in scope
-        ? q.eq('input->>lead_id', scope.leadId)
-        : 'dealId' in scope
-          ? q.eq('input->>deal_id', scope.dealId)
-          : q.eq('agent', scope.agent);
+      q = record
+        ? q.eq(`input->>${record[0]}`, record[1])
+        : q.eq('agent', (scope as { agent: AgentName }).agent);
       const { data: rows, error } = await q
         .order('created_at', { ascending: false })
         .limit(limit * 5);

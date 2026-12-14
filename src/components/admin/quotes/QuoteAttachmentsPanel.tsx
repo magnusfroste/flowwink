@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Paperclip, Upload, Trash2, ExternalLink } from 'lucide-react';
 import {
@@ -34,17 +33,16 @@ export function QuoteAttachmentsPanel({ quoteId }: Props) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Paperclip className="h-4 w-4" /> Attachments
-        </CardTitle>
-        <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={attach.isPending}>
+    // A section of the quote's panel, which names it — no card or title of
+    // its own (2026-12-14, the contact's pattern).
+    <div>
+      <div className="mb-3 flex items-center justify-end">
+        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => inputRef.current?.click()} disabled={attach.isPending}>
           <Upload className="h-4 w-4 mr-1" /> Upload
         </Button>
         <input ref={inputRef} type="file" className="hidden" onChange={onFile} />
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </div>
+      <div className="space-y-2">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : attachments.length === 0 ? (
@@ -75,7 +73,7 @@ export function QuoteAttachmentsPanel({ quoteId }: Props) {
             </div>
           ))
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
