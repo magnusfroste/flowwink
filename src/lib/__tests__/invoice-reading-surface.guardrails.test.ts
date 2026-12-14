@@ -54,37 +54,74 @@ describe('the middle is the invoice', () => {
     }
   });
 
-  it('credit notes and the e-invoice are tabs of the panel, not the middle', () => {
+  it('credit notes and the e-invoice are in the panels, not the middle', () => {
     expect(main).not.toContain('<EinvoicePanel');
     expect(tab('einvoice')).toContain('<EinvoicePanel invoice={invoice} />');
     expect(tab('credit')).toContain('creditNotes.map');
   });
 });
 
+/*
+ * Two panels, as a contact (Magnus 2026-12-14: "vi kör på den som en standard
+ * för andra sidor"). Activity is what happened with the invoice; the details
+ * what we keep beside it. The ··· at the far right is gone: the invoice's
+ * number in the breadcrumb is its menu.
+ */
+describe('the two panels', () => {
+  const activity = page.slice(page.indexOf('const sections: SidePanelSection[]'), page.indexOf('const detailSections'));
+  const details = page.slice(page.indexOf('const detailSections'), page.indexOf('const ask ='));
+
+  it('Activity: the timeline, credit notes and what agents changed — open by default', () => {
+    expect(page).toMatch(/useSidePanelState\('invoice-activity', 'timeline', true\)/);
+    expect(activity).toMatch(/<InvoiceTimeline/);
+    expect(activity).toMatch(/id: 'credit'/);
+    expect(activity).toMatch(/<AgentWorkList scope=\{\{ invoiceId: invoice\.id \}\}/);
+  });
+
+  it('details: the e-invoice, with Ask in the head — closed, on the old key', () => {
+    expect(page).toMatch(/useSidePanelState\('invoice', 'einvoice'\)/);
+    expect(details).toMatch(/id: 'einvoice'/);
+    expect(page).toMatch(/sections=\{detailSections\}\s*ask=\{ask\}/);
+    expect(page).not.toMatch(/SidePanelTab|tabs=\{/);
+  });
+
+  it('below BOTH_FIT one panel at a time', () => {
+    expect(page).toMatch(/const BOTH_FIT = 1600;/);
+    expect(page).toMatch(/other\.open && window\.innerWidth < BOTH_FIT\) other\.setOpen\(false\)/);
+  });
+
+  it('an agent’s work on an invoice is found by its own index', () => {
+    const sql = read('supabase/migrations/20261214220000_agentens-arbete-pa-en-faktura.sql');
+    expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS agent_activity_input_invoice_id_idx[\s\S]*\(input->>'invoice_id'\)/);
+    expect(read('src/components/admin/crm/RecordAgentWork.tsx')).toMatch(/\['invoice_id', scope\.invoiceId\]/);
+  });
+});
+
 describe('the top bar', () => {
-  it('next step · Share · panel · ··· — Send on a draft, Record Payment once it is out', () => {
-    const order = ['Send', 'Record Payment', 'Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
+  it('next step · Share · Activity · details — Send on a draft, Record Payment once it is out', () => {
+    const order = ['Send', 'Record Payment', 'Share', "togglePanel('activity')", "togglePanel('details')"].map((m) => bar.indexOf(m));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(bar).toMatch(/invoice\.status === 'draft' && !isCreditNote \?/);
-    expect(bar).toMatch(/useSidePanelState|panel\.toggle/);
-    expect(page).toMatch(/useSidePanelState\('invoice', 'credit'\)/);
+    expect(page).not.toMatch(/MoreHorizontal|More actions/);
   });
 
   it('sending reads the invoice again, so Record Payment is offered next', () => {
     expect(page).toMatch(/toast\.success\('Invoice sent'\);[\s\S]{0,200}invalidateQueries\(\{ queryKey: \['invoice', invoice\.id\] \}\)/);
   });
 
-  it('delete is last in ···, after a separator, drafts only', () => {
-    const menu = bar.slice(bar.indexOf('More actions'));
+  it('the number is the menu; delete is last, after a separator, drafts only', () => {
+    const menu = page.slice(page.indexOf('<RecordTitleMenu name={invoice.invoice_number}'), page.indexOf('</RecordTitleMenu>'));
+    expect(menu).toMatch(/Issue credit note/);
+    expect(menu).toMatch(/actions\.map/);
     expect(menu.indexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete draft'));
     expect(menu).toMatch(/invoice\.status === 'draft' && \(/);
+    expect(menu.trimEnd().endsWith(')}')).toBe(true);
     expect(bar).not.toMatch(/<Trash2/);
   });
 
   it('Ask hands off to FlowChat — no AI call of its own', () => {
-    expect(tab('ask')).toMatch(/<AskTab/);
-    expect(tab('ask')).toMatch(/hidden: !isWriter/);
+    expect(page.slice(page.indexOf('const ask ='))).toMatch(/isWriter \? \(\s*<AskTab/);
     expect(page).not.toMatch(/chat-completion/);
   });
 });
