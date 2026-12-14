@@ -150,6 +150,11 @@ two toggles, the activity panel and the side panel; a record can have both:
   Closed by default.
 - One at a time below 1600 px (opening one closes the other); both beside
   the record above it. Each remembers its width and folds.
+- **The deal** follows (2026-12-14): its stage, notes and quotes are the
+  middle; Tasks, Log, Notes, Agents and Change history the Activity panel;
+  value, team, contact, tags, followers and reports the side panel. A
+  timeline or form that goes into a panel takes `bare` (no card, the form
+  stacked to the panel's width, an outline Add instead of a filled one).
 
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
