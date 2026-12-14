@@ -95,7 +95,7 @@ export default function LeadDetailPage() {
   // Above the loading/not-found returns: hooks must run in the same order every
   // render, and the early returns below are exactly the trap.
   const statusOptions = useLeadStatusOptions();
-  const panel = useSidePanelState('contact', 'details', true);
+  const panel = useSidePanelState('contact', 'log', true);
   const { data: openTasks = [] } = useCrmTasks({ leadId: id });
   const { data: contactDeals = [] } = useDeals(id);
   const dealsOn = useIsModuleEnabled('deals');
@@ -397,40 +397,10 @@ export default function LeadDetailPage() {
   );
 
   /*
-   * The side panel: SECTIONS, all at once, each folded by a click — the
-   * contact's working parts (tasks, deals, where in the process) above what
-   * the page knows about them (details, emails, visits). Claude's activity
-   * panel is the model (Magnus 2026-12-13): it says what each part is and
-   * shows them together. The middle keeps the story — where we stand and the
-   * conversation. Open by default on a wide screen: tasks and deals are part
-   * of the first read.
+   * The details — who they are, where they came from, how warm, consent. The
+   * last part of the middle: read when needed, never in the way of the work.
    */
-  const sections: SidePanelSection[] = [
-    {
-      id: 'tasks',
-      label: 'Tasks',
-      count: openTasks.length || null,
-      content: <CrmTasksCard leadId={lead.id} bare />,
-    },
-    {
-      // The process flow's "Create deal" opens this section's dialog.
-      id: 'deals',
-      label: 'Deals',
-      count: contactDeals.length || null,
-      hidden: !dealsOn,
-      content: <div id="lead-deals"><DealSection leadId={lead.id} variant="panel" /></div>,
-    },
-    {
-      // Where this record stands in quote-to-cash — an onboarding read: new
-      // colleagues read the chain, not the modules.
-      id: 'process',
-      label: 'Process',
-      content: <LeadProcessFlow leadId={lead.id} email={lead.email} />,
-    },
-    {
-      id: 'details',
-      label: 'Details',
-      content: (
+  const details = (
         <div className="space-y-6 text-[13px]">
           <section className="space-y-2.5">
             <h4 className="font-sans text-xs font-medium text-muted-foreground">Contact</h4>
@@ -479,11 +449,32 @@ export default function LeadDetailPage() {
           {/* GDPR consent center (crm parity: consent_center) */}
           <LeadConsentCard email={lead.email} />
         </div>
-      ),
+  );
+
+  /*
+   * The ACTIVITY panel (Magnus 2026-12-14: "är inte det aktiviteter som skall
+   * ligga på den — den är väl default synlig"): what happens with the contact
+   * over time — the tasks ahead, the log to write in and read, the emails and
+   * the visits. Open by default on a wide screen, as Claude's activity panel
+   * is. The middle keeps the record itself: where we stand, the deals, the
+   * process and the details.
+   */
+  const sections: SidePanelSection[] = [
+    {
+      id: 'tasks',
+      label: 'Tasks',
+      count: openTasks.length || null,
+      content: <CrmTasksCard leadId={lead.id} bare />,
     },
     {
-      // Drill-downs into what the conversation in the middle already
-      // summarises: the email-only view (full bodies, open quotes) …
+      // Note / Call / Email / Meeting, and the timeline under it.
+      id: 'log',
+      label: 'Log',
+      content: <RecordDiscussPanel leadId={lead.id} email={lead.email} bare />,
+    },
+    {
+      // Drill-downs into what the log already tells: the email-only view
+      // (full bodies, open quotes) …
       id: 'emails',
       label: 'Emails',
       collapsed: true,
@@ -539,9 +530,9 @@ export default function LeadDetailPage() {
             size="sm"
             className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
             onClick={panel.toggle}
-            aria-label={panel.open ? 'Hide contact details' : 'Show contact details'}
+            aria-label={panel.open ? 'Hide activity' : 'Show activity'}
             aria-pressed={panel.open}
-            title="Tasks, deals, process, details"
+            title="Tasks, log, emails, visits"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
@@ -553,7 +544,7 @@ export default function LeadDetailPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={handleQualify} disabled={qualifyLead.isPending}>Score activity</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => panel.show('process')}>Where in the process</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => document.getElementById('lead-process')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Where in the process</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
                 Delete contact
@@ -665,17 +656,34 @@ export default function LeadDetailPage() {
               )}
             </section>
 
-            {/* Discuss: composer + unified cross-module timeline. The ACTION
-                surface — you come here to write, not to read. Notes are the Note
-                tab; a separate "Add Note" card used to write to the same
-                lead_activities log twice over. */}
-            <RecordDiscussPanel leadId={lead.id} email={lead.email} />
+            {/* The deals — what is being sold to this person. The process
+                flow's "Create deal" opens this section's dialog. */}
+            {dealsOn && (
+              <section id="lead-deals" className="scroll-mt-4">
+                <h2 className="mb-2 text-sm font-medium">
+                  Deals{contactDeals.length > 0 && <span className="ml-1.5 font-normal text-muted-foreground">{contactDeals.length}</span>}
+                </h2>
+                <DealSection leadId={lead.id} variant="panel" />
+              </section>
+            )}
+
+            {/* Where this record stands in quote-to-cash — an onboarding read:
+                new colleagues read the chain, not the modules. */}
+            <section id="lead-process" className="scroll-mt-4">
+              <h2 className="mb-3 text-sm font-medium">Process</h2>
+              <LeadProcessFlow leadId={lead.id} email={lead.email} />
+            </section>
+
+            <section id="lead-details" className="scroll-mt-4">
+              <h2 className="mb-3 text-sm font-medium">Details</h2>
+              {details}
+            </section>
           </ReadingColumn>
         </main>
 
         <SidePanel
-          label="Contact details"
-          title="Contact"
+          label="Contact activity"
+          title="Activity"
           sections={sections}
           ask={ask}
           active={panel.tab}

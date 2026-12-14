@@ -77,3 +77,42 @@ describe('a panel of sections', () => {
     expect(screen.queryByText('two tasks')).toBeNull();
   });
 });
+
+/**
+ * The docked panel is 384 px to start and the person drags it wider or
+ * narrower by its left edge (2026-12-14, after the Modules drawer at 512 px
+ * read better than the contact's 320). Remembered per panel and device.
+ */
+describe('the docked panel can be resized', () => {
+  const width = () => (screen.getByRole('complementary') as HTMLElement).style.width;
+
+  it('starts at 384 px', () => {
+    draw();
+    expect(width()).toBe('384px');
+  });
+
+  it('the left edge is a separator the keyboard moves, kept between 320 and 560 and remembered', () => {
+    draw();
+    const edge = screen.getByRole('separator', { name: /resize contact details/i });
+    fireEvent.keyDown(edge, { key: 'ArrowLeft' });
+    expect(width()).toBe('400px');
+    expect(store.get('side-panel-width:Contact details')).toBe('400');
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(edge, { key: 'ArrowLeft' });
+    expect(width()).toBe('560px');
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(edge, { key: 'ArrowRight' });
+    expect(width()).toBe('320px');
+    fireEvent.doubleClick(edge);
+    expect(width()).toBe('384px');
+  });
+
+  it('a remembered width is used, and dragging moves it', () => {
+    store.set('side-panel-width:Contact details', '480');
+    draw();
+    expect(width()).toBe('480px');
+    const edge = screen.getByRole('separator');
+    fireEvent.pointerDown(edge, { clientX: 1000 });
+    fireEvent.pointerMove(window, { clientX: 960 });
+    fireEvent.pointerUp(window);
+    expect(width()).toBe('520px');
+  });
+});

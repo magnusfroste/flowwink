@@ -15,6 +15,11 @@ interface RecordDiscussPanelProps {
   email?: string;
   /** Hide the timeline (e.g. when caller already renders one) */
   hideTimeline?: boolean;
+  /**
+   * In a record's activity panel: no card of its own and the four verbs
+   * across the panel's width (the panel says what it is).
+   */
+  bare?: boolean;
 }
 
 type ComposerTab = DiscussActivityType;
@@ -32,7 +37,7 @@ const TABS: { value: ComposerTab; label: string; icon: React.ElementType; placeh
  * Discuss panel: activity logger for what happened offline, real composer for
  * email. Drop in on any lead/customer record.
  */
-export function RecordDiscussPanel({ leadId, email, hideTimeline }: RecordDiscussPanelProps) {
+export function RecordDiscussPanel({ leadId, email, hideTimeline, bare = false }: RecordDiscussPanelProps) {
   const [type, setType] = useState<ComposerTab>('note');
   const [body, setBody] = useState('');
   const [subject, setSubject] = useState('');
@@ -65,20 +70,15 @@ export function RecordDiscussPanel({ leadId, email, hideTimeline }: RecordDiscus
     );
   };
 
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Discuss</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+  const composer = (
+    <>
           <Tabs value={type} onValueChange={(v) => setType(v as ComposerTab)}>
-            <TabsList className="h-9">
+            <TabsList className={bare ? 'grid h-9 w-full grid-cols-4' : 'h-9'}>
               {TABS.map(t => {
                 const Icon = t.icon;
                 return (
-                  <TabsTrigger key={t.value} value={t.value} className="text-xs h-7">
-                    <Icon className="h-3.5 w-3.5 mr-1.5" />
+                  <TabsTrigger key={t.value} value={t.value} className="text-xs h-7 px-1.5">
+                    <Icon className="h-3.5 w-3.5 mr-1 shrink-0" />
                     {t.label}
                   </TabsTrigger>
                 );
@@ -136,10 +136,23 @@ export function RecordDiscussPanel({ leadId, email, hideTimeline }: RecordDiscus
               {isEmail ? 'Send email' : `Log ${activeTab.label.toLowerCase()}`}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+    </>
+  );
 
-      {!hideTimeline && <UnifiedTimeline leadId={leadId} email={email} />}
+  return (
+    <div className="space-y-4">
+      {bare ? (
+        <div className="space-y-3">{composer}</div>
+      ) : (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Discuss</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">{composer}</CardContent>
+        </Card>
+      )}
+
+      {!hideTimeline && <UnifiedTimeline leadId={leadId} email={email} bare={bare} />}
     </div>
   );
 }

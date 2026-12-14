@@ -101,9 +101,10 @@ export function LeadProcessFlow({ leadId, email }: Props) {
     }
   })();
 
-  // Drawn as a vertical list: it lives in the contact's side panel (320 px),
-  // where a row of chips wrapped onto three lines and arrows pointed nowhere.
-  // One step per line, the next one carries its action under it.
+  // Drawn as a vertical list, one step per line, the next one carrying its
+  // action under it: as a row of chips it wrapped onto three lines and its
+  // arrows pointed nowhere (2026-12-13). Since 2026-12-14 it is a part of the
+  // contact's middle again, and the list reads as well there.
   return (
     <div>
       <TooltipProvider>

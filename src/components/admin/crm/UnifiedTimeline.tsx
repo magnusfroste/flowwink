@@ -26,6 +26,8 @@ const ICON_MAP: Record<string, React.ElementType> = {
 interface UnifiedTimelineProps {
   leadId?: string;
   email?: string;
+  /** Inside a record's activity panel: no card, the filters wrap. */
+  bare?: boolean;
 }
 
 const TYPE_FILTERS = [
@@ -38,20 +40,12 @@ const TYPE_FILTERS = [
   { value: 'order', label: 'Orders' },
 ];
 
-export function UnifiedTimeline({ leadId, email }: UnifiedTimelineProps) {
+export function UnifiedTimeline({ leadId, email, bare = false }: UnifiedTimelineProps) {
   const { data: events = [], isLoading } = useUnifiedTimeline(leadId, email);
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Activity Timeline</CardTitle>
-        <CardDescription>
-          All interactions across channels ({events.length} events)
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+  const timeline = (
         <Tabs defaultValue="all">
-          <TabsList className="mb-4 h-8">
+          <TabsList className={bare ? 'mb-3 h-auto flex-wrap justify-start' : 'mb-4 h-8'}>
             {TYPE_FILTERS.map(f => {
               const count = f.value === 'all' 
                 ? events.length 
@@ -84,7 +78,28 @@ export function UnifiedTimeline({ leadId, email }: UnifiedTimelineProps) {
             </TabsContent>
           ))}
         </Tabs>
-      </CardContent>
+  );
+
+  if (bare) {
+    return (
+      <div className="border-t border-border/60 pt-4">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">
+          Timeline · {events.length} {events.length === 1 ? 'event' : 'events'} across channels
+        </p>
+        {timeline}
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Activity Timeline</CardTitle>
+        <CardDescription>
+          All interactions across channels ({events.length} events)
+        </CardDescription>
+      </CardHeader>
+      <CardContent>{timeline}</CardContent>
     </Card>
   );
 }
