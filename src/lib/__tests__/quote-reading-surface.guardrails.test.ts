@@ -1,9 +1,13 @@
 /**
  * A quote is a page (/admin/quotes/:id), on the admin-surface rule
  * (docs/contributing/admin-surfaces.md, 2026-12-13): the middle is what the
- * customer reads, under ONE line; prepayment, internal notes, files, revisions
- * and Ask are tabs of a side panel closed until asked for; the next step top
- * right.
+ * customer reads, under ONE line; the next step top right.
+ *
+ * 2026-12-14, the contact's pattern ("Two panels on a record"): an Activity
+ * panel, open by default — the timeline (sent, opened, accepted …), the
+ * revisions, what the agents changed — and the side panel, closed —
+ * prepayment and internal notes, files, Ask. The quote's number in the
+ * breadcrumb is its menu; the ··· at the far right is gone.
  *
  * Before: a sheet over the list with a status badge in its title and up to
  * nine buttons in a row at its foot, a red trash can among them. The nightly
@@ -66,29 +70,56 @@ describe('the middle is what the customer reads', () => {
   });
 });
 
+describe('the Activity panel: what happened', () => {
+  const activity = page.slice(page.indexOf('const sections: SidePanelSection[]'), page.indexOf('const detailSections'));
+
+  it('the timeline, the revisions and the agents, in that order', () => {
+    const order = ["id: 'timeline'", "id: 'revisions'", "id: 'agents'"].map((m) => activity.indexOf(m));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(activity).toContain('<QuoteTimeline quote={quote} />');
+    expect(activity).toContain('<AgentWorkList scope={{ quoteId: quote.id }}');
+  });
+
+  it('is open by default, the details closed under their old key; one at a time below BOTH_FIT', () => {
+    expect(page).toContain("useSidePanelState('quote-activity', 'timeline', true)");
+    expect(page).toContain("useSidePanelState('quote', 'details')");
+    expect(page).toContain('const BOTH_FIT = 1600;');
+  });
+
+  it('the agents it lists are found by an index', () => {
+    expect(read('supabase/migrations/20261214210000_agentens-arbete-pa-en-offert.sql'))
+      .toMatch(/CREATE INDEX IF NOT EXISTS agent_activity_input_quote_id_idx[\s\S]*\(input->>'quote_id'\)/);
+  });
+});
+
 describe('the top bar', () => {
-  it('next step · Share · panel · ···', () => {
-    const order = ['{primary}', 'Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
+  const menu = bar.slice(bar.indexOf('<RecordTitleMenu'), bar.indexOf('</RecordTitleMenu>'));
+
+  it('next step · Share · Activity · panel — no ··· any more', () => {
+    const right = bar.slice(bar.indexOf('</nav>'));
+    const order = ['{primary}', 'Share', "togglePanel('activity')", "togglePanel('details')"].map((m) => right.indexOf(m));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(page).toMatch(/useSidePanelState\('quote', 'details'\)/);
+    expect(page).not.toMatch(/MoreHorizontal|More actions/);
   });
 
   it('the next step follows the quote: send, remind, then the follow-through', () => {
-    const primary = page.slice(page.indexOf('const primary ='), page.indexOf('const tabs'));
+    const primary = page.slice(page.indexOf('const primary ='), page.indexOf('const togglePanel'));
     expect(primary).toMatch(/quote\.status === 'draft'[\s\S]*Send to Customer[\s\S]*Send Reminder[\s\S]*contractFirst[\s\S]*Draft contract[\s\S]*Create Invoice/);
   });
 
-  it('delete is last in ···, after a separator', () => {
-    const menu = bar.slice(bar.indexOf('More actions'));
-    expect(menu.lastIndexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete quote'));
+  it('the number is the menu: approval and the status steps, delete last after a separator', () => {
+    expect(menu).toContain('name={quote.quote_number}');
     expect(menu).toContain('Request approval');
+    expect(menu).toContain('actions.map');
+    expect(menu.lastIndexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete quote'));
     expect(bar).not.toMatch(/<Trash2/);
   });
 
   it('Ask hands off to FlowChat — no AI call of its own', () => {
-    expect(tab('ask')).toMatch(/<AskTab/);
-    expect(tab('ask')).toMatch(/hidden: !isWriter/);
+    expect(page).toMatch(/const ask = isWriter \? \(\s*<AskTab/);
+    expect(page).toContain('ask={ask}');
     expect(page).not.toMatch(/chat-completion/);
   });
 });

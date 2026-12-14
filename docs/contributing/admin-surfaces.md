@@ -155,6 +155,13 @@ two toggles, the activity panel and the side panel; a record can have both:
   value, team, contact, tags, followers and reports the side panel. A
   timeline or form that goes into a panel takes `bare` (no card, the form
   stacked to the panel's width, an outline Add instead of a filled one).
+- **The quote** follows (2026-12-14): the middle stays what the customer
+  reads; the Activity panel is its Timeline (`quoteTimeline` — created, sent,
+  opened, reminded, accepted or declined by whom, invoiced, paid), Revisions
+  and Agents; prepayment, internal notes, files and Ask the side panel; its
+  number in the breadcrumb is the menu (approval, the status steps, delete
+  last). A component that only ever lives in a panel draws no card or title
+  of its own — the section names it.
 
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
