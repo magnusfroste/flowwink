@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261214160000",
-      "migrations_count": 800,
+      "migration_head": "20261214210000",
+      "migrations_count": 801,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3205,6 +3205,10 @@
         {
           "version": "20261214160000",
           "name": "agentens-arbete-pa-en-affar"
+        },
+        {
+          "version": "20261214210000",
+          "name": "agentens-arbete-pa-en-offert"
         }
       ]
     },

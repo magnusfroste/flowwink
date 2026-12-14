@@ -40,18 +40,19 @@ import { WikiTagEditor } from '@/components/admin/wiki/WikiTagEditor';
 import { WikiTOC } from '@/components/admin/wiki/WikiTOC';
 import { WikiHistoryList } from '@/components/admin/wiki/WikiHistoryList';
 import { WikiAsk } from '@/components/admin/wiki/WikiAsk';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { READING_TEXT } from '@/hooks/useReadingTextSize';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { tagsInUse } from '@/lib/wiki-tags';
 
 import {
+  Activity,
   BookOpen,
   Columns2,
   Link2,
-  MoreHorizontal,
   PanelLeft,
   PanelRight,
   Save,
@@ -102,6 +103,12 @@ function readStoredWidth(): number {
  * nothing beside the text. Per device, like the width.
  */
 const NAV_KEY = 'wiki-nav-open';
+
+/**
+ * Below this window width one panel is open at a time. Wider than a record's
+ * (1600): the wiki has its page list on the left as well.
+ */
+const BOTH_FIT = 1800;
 function readNavOpen(): boolean {
   try {
     return localStorage.getItem(NAV_KEY) !== '0';
@@ -197,7 +204,29 @@ function WikiPageInner() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [navOpen, setNavOpen] = useState<boolean>(readNavOpen);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Two panels, as a contact: Activity (what happened to the page — its
+  // versions) and the details (what we know about it — outline, tags,
+  // links, Ask). Both closed on a reading page until asked for; the details
+  // keep the old 'wiki' key, so a reader's choice holds.
   const panel = useSidePanelState('wiki', 'outline');
+  const activity = useSidePanelState('wiki-activity', 'history');
+  // Both remembered open, then the window shrank: keep the details.
+  useEffect(() => {
+    if (panel.open && activity.open && window.innerWidth < BOTH_FIT) activity.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Opening one panel closes the other unless the window holds both beside
+  // the page list and the text (BOTH_FIT).
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showPanel = (which: 'activity' | 'details', section: string) => {
+    const other = which === 'activity' ? panel : activity;
+    if (other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    (which === 'activity' ? activity : panel).show(section);
+  };
 
   /*
    * One page in both modes. Switching between the text and its source keeps
@@ -445,7 +474,11 @@ function WikiPageInner() {
     <WikiNav pages={pages} activeSlug={slug} onSearch={() => setSearchOpen(true)} onNew={handleNew} />
   );
 
-  const tabs: SidePanelTab[] = [
+  const activitySections: SidePanelSection[] = [
+    { id: 'history', label: 'Versions', hidden: !page, content: <WikiHistoryList slug={slug} currentTitle={page?.title} /> },
+  ];
+
+  const sections: SidePanelSection[] = [
     { id: 'outline', label: 'Outline', content: <WikiTOC content={page?.content_md || ''} /> },
     {
       id: 'info',
@@ -479,14 +512,13 @@ function WikiPageInner() {
             <dt className="text-muted-foreground">Address</dt>
             <dd className="truncate font-mono text-xs" title={slug}>{slug}</dd>
           </dl>
-          <Button variant="outline" size="sm" onClick={copyMarkdown}>Copy as Markdown</Button>
         </div>
       ),
     },
-    { id: 'history', label: 'History', hidden: !page, content: <WikiHistoryList slug={slug} currentTitle={page?.title} /> },
     {
       id: 'links',
       label: 'Links',
+      count: backlinks.length || undefined,
       hidden: !page,
       content: (
         <div className="space-y-5 text-[13px]">
@@ -527,8 +559,27 @@ function WikiPageInner() {
         </div>
       ),
     },
-    { id: 'ask', label: 'Ask', hidden: !page || !isWriter, content: <WikiAsk slug={slug} title={page?.title ?? slug} /> },
   ];
+  const ask = page && isWriter ? <WikiAsk slug={slug} title={page.title ?? slug} /> : undefined;
+
+  // The page's name in the breadcrumb is its menu (RecordTitleMenu), as a
+  // contact's is: what you do WITH the page opens from its name; the top
+  // right keeps Edit, Share and the two panels. Not while writing — Save and
+  // Cancel are the only ways out then.
+  const nameMenu = page && !editing ? (
+    <RecordTitleMenu name={page.title || slug} label={`${page.title || slug} — actions`}>
+      <DropdownMenuItem onSelect={handleNew}>New page</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setSearchOpen(true)}>Search… <span className="ml-auto pl-4 text-xs text-muted-foreground">⌘K</span></DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+      <DropdownMenuItem onSelect={copyMarkdown}>Copy as Markdown</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => showPanel('activity', 'history')}>Version history</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <ReadingTextSize />
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={handleDelete} className="text-destructive focus:text-destructive">Delete page</DropdownMenuItem>
+    </RecordTitleMenu>
+  ) : null;
 
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
 
@@ -552,7 +603,9 @@ function WikiPageInner() {
               </Button>
             )}
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-              <Link to={`/admin/wiki/${HOME_SLUG}`} className="shrink-0 hover:text-foreground">Wiki</Link>
+              {slug === HOME_SLUG && nameMenu ? nameMenu : (
+                <Link to={`/admin/wiki/${HOME_SLUG}`} className="shrink-0 hover:text-foreground">Wiki</Link>
+              )}
               {trail.map((t) => (
                 <span key={t.slug} className="flex min-w-0 items-center gap-1.5">
                   <span aria-hidden="true">/</span>
@@ -562,7 +615,7 @@ function WikiPageInner() {
               {slug !== HOME_SLUG && (
                 <>
                   <span aria-hidden="true">/</span>
-                  <span className="truncate text-foreground">{page?.title || title || slug}</span>
+                  {nameMenu ?? <span className="truncate text-foreground">{page?.title || title || slug}</span>}
                 </>
               )}
             </nav>
@@ -601,34 +654,25 @@ function WikiPageInner() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  className={cn(iconBtn, activity.open && 'bg-muted text-foreground')}
+                  onClick={() => togglePanel('activity')}
+                  aria-label={activity.open ? 'Hide activity' : 'Show activity'}
+                  aria-pressed={activity.open}
+                  title="Activity — the page's versions"
+                >
+                  <Activity className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-                  onClick={panel.toggle}
+                  onClick={() => togglePanel('details')}
                   aria-label={panel.open ? 'Hide page details' : 'Show page details'}
                   aria-pressed={panel.open}
-                  title="Outline, info, history, links"
+                  title="Details — outline, info, links, Ask"
                 >
                   <PanelRight className="h-4 w-4" />
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={handleNew}>New page</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setSearchOpen(true)}>Search… <span className="ml-auto pl-4 text-xs text-muted-foreground">⌘K</span></DropdownMenuItem>
-                    {page && <DropdownMenuItem onSelect={() => panel.show('history')}>Version history</DropdownMenuItem>}
-                    <DropdownMenuSeparator />
-                    <ReadingTextSize />
-                    {page && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={handleDelete} className="text-destructive focus:text-destructive">Delete page</DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </>
             )}
           </div>
@@ -738,12 +782,12 @@ function WikiPageInner() {
                   {page && (
                     <div className="mt-16 flex flex-wrap gap-x-5 gap-y-1 border-t border-border/60 pt-4 text-[13px] text-muted-foreground">
                       {backlinks.length > 0 && (
-                        <button type="button" onClick={() => panel.show('links')} className="flex items-center gap-1.5 hover:text-foreground">
+                        <button type="button" onClick={() => showPanel('details', 'links')} className="flex items-center gap-1.5 hover:text-foreground">
                           <Link2 className="h-3.5 w-3.5" />
                           Linked from {backlinks.length} {backlinks.length === 1 ? 'page' : 'pages'}
                         </button>
                       )}
-                      <button type="button" onClick={() => panel.show('history')} className="hover:text-foreground">Version history</button>
+                      <button type="button" onClick={() => showPanel('activity', 'history')} className="hover:text-foreground">Version history</button>
                     </div>
                   )}
                 </>
@@ -751,10 +795,24 @@ function WikiPageInner() {
             </ReadingColumn>
           </main>
 
+          {/* Both step aside while you write: the text has the room. */}
+          {!writing && (
+            <SidePanel
+              label="Page activity"
+              title="Activity"
+              sections={activitySections}
+              active={activity.tab}
+              onActiveChange={activity.setTab}
+              open={activity.open}
+              onOpenChange={activity.setOpen}
+            />
+          )}
           {!writing && (
             <SidePanel
               label="Page details"
-              tabs={tabs}
+              title="Details"
+              sections={sections}
+              ask={ask}
               active={panel.tab}
               onActiveChange={panel.setTab}
               open={panel.open}
