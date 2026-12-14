@@ -53,7 +53,7 @@ const RIVER_SKILLS: SkillSeed[] = [
             body: {
               type: 'string',
               description:
-                'Markdown body (URLs auto-link). Required for create/reply.',
+                'Markdown body (URLs auto-link; the first link gets its preview card). Required for create/reply.',
             },
             parent_id: {
               type: 'string',
@@ -159,6 +159,40 @@ ILIKE search over \`river_posts.body\`. Returns most recent matches.
 ### Parameters
 - **query**: required.
 - **limit**: optional, default 10.`,
+  },
+  {
+    name: 'preview_river_link',
+    description:
+      "Fetch the card for the first link in a River post — the page's picture, title, description and site name from its Open Graph tags — and keep it on the post, so the feed shows it under the text. The River page calls it after a person posts; post_to_river does it by itself for an agent's post. Use when: a post's link shows no card (re-fetch it), or a page's card has changed. NOT for: reading a web page's content (scrape_url); posting (post_to_river).",
+    category: 'communication',
+    handler: 'module:river',
+    scope: 'internal',
+    trust_level: 'auto',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'preview_river_link',
+        description: "Fetch and store the link card for a River post's first URL.",
+        parameters: {
+          type: 'object',
+          properties: {
+            post_id: { type: 'string', description: 'The River post id.' },
+          },
+          required: ['post_id'],
+          additionalProperties: false,
+        },
+      },
+    },
+    instructions: `## preview_river_link
+### What
+Reads the FIRST http(s) link in the post's own body (never a URL passed in),
+fetches the page through the platform's outbound rule (public addresses
+only, redirects judged again, 8 s, the head only) and stores
+\`{ url, title, description?, image?, site_name? }\` in
+\`river_posts.link_preview\`. A page with no title, a PDF, a 404 or a refused
+address stores NULL — no card, never an error.
+### Answer
+\`{ post_id, url, link_preview, status: previewed | no_preview }\`.`,
   },
   {
     name: 'share_weekly_knowledge',

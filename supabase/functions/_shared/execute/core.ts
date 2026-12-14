@@ -37,6 +37,7 @@ import { stampAgentError, classifyRuleRefusal, RAISE_EXCEPTION_SQLSTATE } from '
 import { applyBodyEdits, readBodyEdits } from '../wiki/body-edits.ts';
 import { scheduleState, SCHEDULE_STATE_LEGEND, type ScheduledAutomation } from '../automations/schedule-state.ts';
 import { fetchPublic } from '../net/outbound-url.ts';
+import { fetchLinkPreview, firstUrl } from '../net/link-preview.ts';
 import { classifySkillModule } from '../mcp/groups.ts';
 import { readAllRows } from '../read-all-rows.ts';
 import { fiscalYearOf, fiscalYearStart, openingBalancesAt } from '../accounting/opening-balance.ts';
@@ -8391,6 +8392,23 @@ async function executeRiverAction(
     };
   }
 
+  // The card under a pasted link: read from the post's OWN body, never from
+  // an argument, so the skill can only ever fill in what the post says.
+  if (skillName === 'preview_river_link') {
+    const postId = String(args.post_id ?? '').trim();
+    if (!postId) return { error: 'post_id is required', code: 'MISSING_REQUIRED_PARAMETER' };
+    const { data: post, error: readErr } = await supabase
+      .from('river_posts').select('id, body').eq('id', postId).maybeSingle();
+    if (readErr) throw new Error(`read river post failed: ${readErr.message}`);
+    if (!post) return { found: false, error: `No River post with id ${postId}`, code: 'NOT_FOUND' };
+    const url = firstUrl(String((post as { body?: unknown }).body ?? ''));
+    const preview = url ? await fetchLinkPreview(url) : null;
+    const { error: updErr } = await supabase
+      .from('river_posts').update({ link_preview: preview }).eq('id', postId);
+    if (updErr) throw new Error(`save link preview failed: ${updErr.message}`);
+    return { post_id: postId, url, link_preview: preview, status: preview ? 'previewed' : 'no_preview' };
+  }
+
   const action = String((args as any).action || 'list');
 
   if (action === 'list') {
@@ -8454,6 +8472,12 @@ async function executeRiverAction(
 
     const insert: Record<string, unknown> = { body, media_urls };
     if (parent_id) insert.parent_id = parent_id;
+    // An agent's post with a link gets its card as a person's does.
+    const linked = firstUrl(body);
+    if (linked) {
+      const preview = await fetchLinkPreview(linked);
+      if (preview) insert.link_preview = preview;
+    }
 
     // river_posts.author_id is `DEFAULT auth.uid() NOT NULL`, so service-role
     // (autonomous MCP) writes — which have no auth.uid() — hit the NOT NULL

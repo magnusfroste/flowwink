@@ -15,7 +15,7 @@ Internal team social feed — X / Instagram / Slack-inspired. Short messages, im
 A lightweight internal channel for the staff. Think Slack #general crossed with X: post a status, drop a screenshot, reply in a thread, react with an emoji. Authenticated-only — never exposed to visitors.
 
 ## Schema
-- `river_posts` — `author_id`, `body`, `media_urls jsonb`, `parent_id` (thread), `pinned`, counters (`reply_count`, `reaction_count`)
+- `river_posts` — `author_id`, `body`, `media_urls jsonb`, `parent_id` (thread), `pinned`, counters (`reply_count`, `reaction_count`), `link_preview jsonb` (the card under the first link)
 - `river_reactions` — `post_id`, `user_id`, `emoji` (unique per triple)
 - Storage bucket `river-media` (public read, authenticated upload, owner delete)
 
@@ -30,6 +30,7 @@ Both tables are on the `supabase_realtime` publication. The feed UI subscribes i
 
 ## Skills (MCP-exposed)
 - `post_to_river` — `action: create | reply | pin | unpin | delete | list`, optional `body`, `parent_id`, `id`, `media_urls[]`
+- `preview_river_link` — `post_id`: fetches the card of the post's first link (Open Graph: picture, title, description, site name) through the outbound rule and stores it in `link_preview`; trust `auto`
 - `search_river` — `query`, `limit`
 
 Both routed via `agent-execute` handler `module:river` → `executeRiverAction`.
@@ -39,6 +40,7 @@ Both routed via `agent-execute` handler `module:river` → `executeRiverAction`.
 - Composer with markdown body, image upload (max 4), `⌘↵` to post
 - Pinned posts float to the top with a primary-tinted card
 - URLs and `#tags` auto-link in the rendered body
+- The first link gets a card (picture, title, description) under the post (2026-12-14). The page is read by the platform, never the browser (CORS), once when the post is written: the River page calls `preview_river_link` after a person posts, `post_to_river` does it itself for an agent. A video-call link keeps its Join button instead (`supabase/functions/_shared/net/link-preview.ts`, `LinkPreviewCard.tsx`)
 - Click "Reply" to open a thread inline with its own composer
 
 ## Files
