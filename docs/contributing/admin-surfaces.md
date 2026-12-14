@@ -105,7 +105,7 @@ category: general
   - wiki page, as a record (2026-12-14): Activity = Versions; details = Outline · Info · Links, and Ask in the head
   - document (KB, contract template): Outline · Info · History · Links · Ask
   - person or company (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
-  - money (invoice, quote, order): Payments · History · Ask
+  - money (quote, invoice), as a record (2026-12-14): Activity = Timeline · (revisions | credit notes) · Agents; details = what we keep beside it (prepayment and notes, files | the e-invoice), and Ask in the head
 - **Ask** is always FlowPilot. It hands the question to FlowChat
   (`/admin/flowchat?prompt=…`), pre-filled with what the page is about and
   never sent by itself. A surface never builds its own AI call (Law 3); see

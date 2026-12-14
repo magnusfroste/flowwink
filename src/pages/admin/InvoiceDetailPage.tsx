@@ -4,17 +4,20 @@
  * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
  * the invoice is the middle — its number, ONE line (customer, company, where
  * it stands, due, total), the lines, totals, what is paid, due date, notes and
- * the buyer's reference, with Save changes under them. Credit notes, the
- * e-invoice and Ask are tabs of the side panel, closed until asked for. Top
- * right the next step — Send on a draft, Record payment once it is out — then
- * Share, the panel and ··· (PDF, the status steps, credit note; delete last,
- * drafts only). It replaces the sheet over the list, and every action of the
- * sheet is here (the nightly staff path clicks Save changes, Send and Record
- * Payment by name).
+ * the buyer's reference, with Save changes under them.
+ *
+ * Two panels, as a contact (2026-12-14): Activity — what happened (the
+ * timeline: created, sent, opened, reminders, payments, credit notes, paid),
+ * the credit notes and what agents changed — open by default; the details —
+ * the e-invoice and Ask — closed. Top right the next step (Send on a draft,
+ * Record payment once it is out), Share and the two panel toggles. The
+ * invoice's number in the breadcrumb is its menu: the status steps, a credit
+ * note, copy link; delete last, drafts only. The nightly staff path clicks
+ * Save changes, Send and Record Payment by name.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, MoreHorizontal, PanelRight, Plus, Share, Trash2 } from 'lucide-react';
+import { Activity, Loader2, PanelRight, Plus, Share, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { AdminLayout } from '@/components/admin/AdminLayout';
@@ -27,7 +30,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
+import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
+import { InvoiceTimeline } from '@/components/admin/invoices/InvoiceTimeline';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -76,6 +82,9 @@ const STATUS_WORDS: Record<InvoiceStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** Below this window width one panel is open at a time. */
+const BOTH_FIT = 1600;
+
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback;
 
 export default function InvoiceDetailPage() {
@@ -86,7 +95,22 @@ export default function InvoiceDetailPage() {
   const deleteInvoice = useDeleteInvoice();
   const { formatCurrency, formatDate } = usePlatformFormat();
   const { isWriter } = useAuth();
-  const panel = useSidePanelState('invoice', 'credit');
+  // Activity (what happened) open by default, details (what we keep beside
+  // it) closed — the details keep the old 'invoice' key, so a choice holds.
+  const panel = useSidePanelState('invoice-activity', 'timeline', true);
+  const detailsPanel = useSidePanelState('invoice', 'einvoice');
+  // Both remembered open, then the window shrank: keep the Activity panel.
+  useEffect(() => {
+    if (panel.open && detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Opening one panel closes the other unless the window holds both beside
+  // the invoice (BOTH_FIT); a sheet on a phone is one at a time anyway.
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [panel, detailsPanel] : [detailsPanel, panel];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
   const queryClient = useQueryClient();
 
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
@@ -254,59 +278,80 @@ export default function InvoiceDetailPage() {
   const canIssueCreditNote = !isCreditNote && invoice.status !== 'cancelled' && invoice.status !== 'draft';
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
 
-  const tabs: SidePanelTab[] = [
+  const sections: SidePanelSection[] = [
+    {
+      id: 'timeline',
+      label: 'Timeline',
+      content: (
+        <InvoiceTimeline
+          invoice={invoice}
+          currency={invoice.currency}
+          creditNotes={creditNotes.map((c) => ({ invoice_number: c.invoice_number, created_at: c.created_at, total_cents: c.total_cents }))}
+        />
+      ),
+    },
     {
       id: 'credit',
       label: 'Credit notes',
+      count: creditNotes.length || undefined,
       hidden: isCreditNote,
+      collapsed: creditNotes.length === 0,
       content: (
-        <div className="space-y-3 px-1 text-[13px]">
+        <div className="space-y-3 text-[13px]">
           {creditNotes.length === 0 ? (
             <p className="text-muted-foreground">No credit notes against this invoice.</p>
           ) : (
-            <div className="divide-y rounded-md border">
+            <ul className="divide-y">
               {creditNotes.map((cn) => (
-                <div key={cn.id} className="flex items-center justify-between gap-2 p-2">
+                <li key={cn.id} className="flex items-center justify-between gap-2 py-2">
                   <div className="min-w-0">
-                    <span className="font-mono">{cn.invoice_number}</span>
+                    <Link to={`/admin/invoices/${cn.id}`} className="font-mono hover:underline">{cn.invoice_number}</Link>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(cn.issue_date)}
                       {cn.notes ? ` — ${cn.notes}` : ''}
                     </p>
                   </div>
                   <span className="shrink-0 font-mono text-destructive">{formatCurrency(cn.total_cents, cn.currency)}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
           {canIssueCreditNote && (
-            <Button variant="outline" size="sm" onClick={() => setCreditNoteOpen(true)}>Issue Credit Note</Button>
+            <Button variant="outline" size="sm" className="h-7" onClick={() => setCreditNoteOpen(true)}>Issue Credit Note</Button>
           )}
         </div>
       ),
     },
     {
+      id: 'agents',
+      label: 'Agents',
+      content: <AgentWorkList scope={{ invoiceId: invoice.id }} empty="No agent has changed this invoice." />,
+    },
+  ];
+
+  const detailSections: SidePanelSection[] = [
+    {
       id: 'einvoice',
       label: 'E-invoice',
       content: <EinvoicePanel invoice={invoice} />,
     },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
-        <AskTab
-          subject={`invoice ${invoice.invoice_number} to ${customerName} (invoice id ${invoice.id})`}
-          intro="Ask FlowPilot about this invoice. Your question opens in FlowChat, where it reads the invoice, its payments and the customer."
-          suggestions={[
-            'Has this customer paid on time before?',
-            'Draft a friendly payment reminder',
-            'Is this invoice booked correctly?',
-          ]}
-        />
-      ),
-    },
   ];
+
+  const ask = isWriter ? (
+    <AskTab
+      subject={`invoice ${invoice.invoice_number} to ${customerName} (invoice id ${invoice.id})`}
+      intro="Ask FlowPilot about this invoice. Your question opens in FlowChat, where it reads the invoice, its payments and the customer."
+      suggestions={[
+        'Has this customer paid on time before?',
+        'Draft a friendly payment reminder',
+        'Is this invoice booked correctly?',
+      ]}
+    />
+  ) : undefined;
+
+  const copyLink = () => {
+    void navigator.clipboard.writeText(window.location.href).then(() => toast.success('Link copied'));
+  };
 
   return (
     <AdminLayout>
@@ -315,7 +360,35 @@ export default function InvoiceDetailPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <Link to="/admin/invoices" className="shrink-0 hover:text-foreground">Invoices</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate font-mono text-foreground">{invoice.invoice_number}</span>
+          {/* The invoice's number is its menu (RecordTitleMenu), as a contact's name is. */}
+          <RecordTitleMenu name={invoice.invoice_number} label={`${invoice.invoice_number} — actions`}>
+            <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+            {(canIssueCreditNote || actions.length > 0 || (canRecordPayment && invoice.status === 'draft')) && <DropdownMenuSeparator />}
+            {canRecordPayment && invoice.status === 'draft' && (
+              <DropdownMenuItem onSelect={() => setRecordPaymentOpen(true)}>Record payment</DropdownMenuItem>
+            )}
+            {canIssueCreditNote && (
+              <DropdownMenuItem onSelect={() => setCreditNoteOpen(true)}>Issue credit note</DropdownMenuItem>
+            )}
+            {actions.map((action) => (
+              <DropdownMenuItem
+                key={action.next}
+                className={action.next === 'cancelled' ? 'text-destructive focus:text-destructive' : undefined}
+                onSelect={() => handleStatusChange(action.next)}
+                disabled={updateInvoice.isPending}
+              >
+                {action.label}
+              </DropdownMenuItem>
+            ))}
+            {invoice.status === 'draft' && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={handleDelete}>
+                  Delete draft
+                </DropdownMenuItem>
+              </>
+            )}
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {invoice.status === 'draft' && !isCreditNote ? (
@@ -333,9 +406,7 @@ export default function InvoiceDetailPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => { void navigator.clipboard.writeText(window.location.href).then(() => toast.success('Link copied')); }}>
-                Copy link
-              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { void handleCopyLink(); }}>Copy the customer's link</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { void handleDownloadPdf(); }} disabled={pdfLoading}>Download PDF</DropdownMenuItem>
               {invoice.status !== 'draft' && !isCreditNote && (
@@ -348,46 +419,24 @@ export default function InvoiceDetailPage() {
             variant="ghost"
             size="sm"
             className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-            onClick={panel.toggle}
-            aria-label={panel.open ? 'Hide invoice details' : 'Show invoice details'}
+            onClick={() => togglePanel('activity')}
+            aria-label={panel.open ? 'Hide activity' : 'Show activity'}
             aria-pressed={panel.open}
-            title="Credit notes, e-invoice"
+            title="Activity — timeline, credit notes, agents"
+          >
+            <Activity className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, detailsPanel.open && 'bg-muted text-foreground')}
+            onClick={() => togglePanel('details')}
+            aria-label={detailsPanel.open ? 'Hide invoice details' : 'Show invoice details'}
+            aria-pressed={detailsPanel.open}
+            title="Details — e-invoice, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {canRecordPayment && invoice.status === 'draft' && (
-                <DropdownMenuItem onSelect={() => setRecordPaymentOpen(true)}>Record payment</DropdownMenuItem>
-              )}
-              {canIssueCreditNote && (
-                <DropdownMenuItem onSelect={() => setCreditNoteOpen(true)}>Issue credit note</DropdownMenuItem>
-              )}
-              {actions.map((action) => (
-                <DropdownMenuItem
-                  key={action.next}
-                  className={action.next === 'cancelled' ? 'text-destructive focus:text-destructive' : undefined}
-                  onSelect={() => handleStatusChange(action.next)}
-                  disabled={updateInvoice.isPending}
-                >
-                  {action.label}
-                </DropdownMenuItem>
-              ))}
-              {invoice.status === 'draft' && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={handleDelete}>
-                    Delete draft
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -561,12 +610,23 @@ export default function InvoiceDetailPage() {
         </main>
 
         <SidePanel
-          label="Invoice details"
-          tabs={tabs}
+          label="Invoice activity"
+          title="Activity"
+          sections={sections}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}
           onOpenChange={panel.setOpen}
+        />
+        <SidePanel
+          label="Invoice details"
+          title="Details"
+          sections={detailSections}
+          ask={ask}
+          active={detailsPanel.tab}
+          onActiveChange={detailsPanel.setTab}
+          open={detailsPanel.open}
+          onOpenChange={detailsPanel.setOpen}
         />
       </div>
 
