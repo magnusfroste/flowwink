@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronRight, Sparkles, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMinWidth } from '@/hooks/use-min-width';
@@ -11,6 +11,25 @@ export interface SidePanelTab {
   content: ReactNode;
   /** Left out when there is nothing to show. */
   hidden?: boolean;
+}
+
+/**
+ * One part of a panel drawn as SECTIONS — stacked under each other, each with
+ * its name and a count, folded away by a click (Claude's activity panel:
+ * "it says what it is, and it has several parts", Magnus 2026-12-13). Tabs
+ * hide everything but one part; sections show them all and let the person put
+ * away what they do not need.
+ */
+export interface SidePanelSection {
+  id: string;
+  label: string;
+  /** Shown beside the name: how many there are ("3"), or a short figure. */
+  count?: ReactNode;
+  content: ReactNode;
+  /** Left out when there is nothing to show (a module that is off). */
+  hidden?: boolean;
+  /** Folded until the person opens it — drill-downs, not the first read. */
+  collapsed?: boolean;
 }
 
 /**
@@ -31,6 +50,9 @@ const DOCKS_AT = 1024;
 export function SidePanel({
   label,
   tabs,
+  sections,
+  ask,
+  title,
   active,
   onActiveChange,
   open,
@@ -38,7 +60,17 @@ export function SidePanel({
 }: {
   /** What the panel is about, for screen readers ("Page details"). */
   label: string;
-  tabs: SidePanelTab[];
+  /** The panel as tabs: one part at a time (the wiki, documents). */
+  tabs?: SidePanelTab[];
+  /**
+   * The panel as sections, all parts at once (a record: contact, deal). The
+   * page's `active` names the section to bring into view; `'ask'` shows Ask.
+   */
+  sections?: SidePanelSection[];
+  /** Sections only: the Ask view, opened by the button in the panel's head. */
+  ask?: ReactNode;
+  /** Sections only: the panel's heading ("Contact"). */
+  title?: string;
   active: string;
   onActiveChange: (id: string) => void;
   open: boolean;
@@ -47,10 +79,32 @@ export function SidePanel({
   const isMobile = useIsMobile();
   const wide = useMinWidth(DOCKS_AT);
   const asSheet = isMobile || !wide;
-  const shown = tabs.filter((t) => !t.hidden);
+  const shown = (tabs ?? []).filter((t) => !t.hidden);
   const current = shown.find((t) => t.id === active) ?? shown[0];
 
-  const body = (
+  const closeButton = !asSheet && (
+    <button
+      type="button"
+      onClick={() => onOpenChange(false)}
+      aria-label={`Close ${label.toLowerCase()}`}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <X className="h-3.5 w-3.5" />
+    </button>
+  );
+
+  const body = sections ? (
+    <SectionsBody
+      label={label}
+      title={title ?? label}
+      sections={sections.filter((sec) => !sec.hidden)}
+      ask={ask}
+      active={active}
+      onActiveChange={onActiveChange}
+      open={open}
+      closeButton={closeButton}
+    />
+  ) : (
     <>
       <div className="flex items-center gap-1.5">
         <div role="tablist" aria-label={label} className="flex flex-1 gap-0.5 rounded-lg bg-muted p-0.5">
@@ -73,16 +127,7 @@ export function SidePanel({
             );
           })}
         </div>
-        {!asSheet && (
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label={`Close ${label.toLowerCase()}`}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+        {closeButton}
       </div>
       <div role="tabpanel" className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {current?.content}
@@ -96,7 +141,7 @@ export function SidePanel({
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-sm">
           <SheetHeader className="sr-only">
             <SheetTitle>{label}</SheetTitle>
-            <SheetDescription>{current?.label}</SheetDescription>
+            <SheetDescription>{sections ? (title ?? label) : current?.label}</SheetDescription>
           </SheetHeader>
           <div className="mt-6 flex min-h-0 flex-1 flex-col">{body}</div>
         </SheetContent>
@@ -112,5 +157,124 @@ export function SidePanel({
     >
       {body}
     </aside>
+  );
+}
+
+/** Which sections a person folded away, per panel and device. */
+function useFolded(label: string, sections: SidePanelSection[]) {
+  const key = `side-panel-folded:${label}`;
+  const [folded, setFolded] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
+      if (raw && typeof raw === 'object') return raw;
+    } catch {
+      // Blocked storage: every section starts as the page drew it.
+    }
+    return {};
+  });
+  const isFolded = (sec: SidePanelSection) => folded[sec.id] ?? !!sec.collapsed;
+  const set = (id: string, value: boolean) => {
+    const next = { ...folded, [id]: value };
+    setFolded(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  return { isFolded, set };
+}
+
+function SectionsBody({
+  label,
+  title,
+  sections,
+  ask,
+  active,
+  onActiveChange,
+  open,
+  closeButton,
+}: {
+  label: string;
+  title: string;
+  sections: SidePanelSection[];
+  ask?: ReactNode;
+  active: string;
+  onActiveChange: (id: string) => void;
+  open: boolean;
+  closeButton: ReactNode;
+}) {
+  const folded = useFolded(label, sections);
+  const asking = !!ask && active === 'ask';
+  const refs = useRef<Record<string, HTMLElement | null>>({});
+
+  // "Where in the process" opens the panel on a section: unfold it and bring
+  // it into view. Only when asked — a remembered choice does not scroll.
+  const asked = useRef(active);
+  useEffect(() => {
+    if (!open || asking || active === asked.current) { asked.current = active; return; }
+    asked.current = active;
+    const sec = sections.find((x) => x.id === active);
+    if (!sec) return;
+    if (folded.isFolded(sec)) folded.set(sec.id, false);
+    requestAnimationFrame(() => refs.current[sec.id]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, open]);
+
+  return (
+    <>
+      <div className="flex items-center gap-1.5">
+        <p className="min-w-0 flex-1 truncate font-sans text-sm font-medium">{asking ? 'Ask FlowPilot' : title}</p>
+        {ask && (
+          <button
+            type="button"
+            onClick={() => onActiveChange(asking ? 'details' : 'ask')}
+            aria-pressed={asking}
+            className={cn(
+              'flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors',
+              asking ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Ask
+          </button>
+        )}
+        {closeButton}
+      </div>
+      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+        {asking ? (
+          ask
+        ) : (
+          sections.map((sec) => {
+            const isFolded = folded.isFolded(sec);
+            const bodyId = `side-panel-section-${sec.id}`;
+            return (
+              <section
+                key={sec.id}
+                ref={(el) => { refs.current[sec.id] = el; }}
+                aria-label={sec.label}
+                className="border-t border-border/60 first:border-t-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => folded.set(sec.id, !isFolded)}
+                  aria-expanded={!isFolded}
+                  aria-controls={bodyId}
+                  className="group flex w-full items-center gap-1.5 py-2.5 text-left"
+                >
+                  <ChevronRight
+                    className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !isFolded && 'rotate-90')}
+                  />
+                  <span className="flex-1 text-[13px] font-medium group-hover:text-foreground">{sec.label}</span>
+                  {sec.count != null && sec.count !== '' && (
+                    <span className="text-xs tabular-nums text-muted-foreground">{sec.count}</span>
+                  )}
+                </button>
+                {/* Folded, not unmounted: a section's dialogs and listeners
+                    (the process's "Create deal") still work. */}
+                <div id={bodyId} hidden={isFolded} className="pb-4 pl-5">
+                  {sec.content}
+                </div>
+              </section>
+            );
+          })
+        )}
+      </div>
+    </>
   );
 }

@@ -46,7 +46,10 @@ describe('innehållet först', () => {
 
 describe('panelen till höger är valfri', () => {
   it('stängd tills den öppnas, och minns per enhet', () => {
-    expect(panelState).toMatch(/return \{ open: false, tab: defaultTab \}/);
+    // Closed unless a surface asks otherwise — and the wiki does not.
+    expect(panelState).toMatch(/defaultOpen = false/);
+    expect(panelState).toMatch(/return \{ open: defaultOpen && docks, tab: defaultTab \}/);
+    expect(page).toMatch(/useSidePanelState\('wiki', '[a-z]+'\)/);
     expect(panelState).toMatch(/localStorage\.setItem\(key/);
     expect(panelState).toMatch(/\} catch \{/);
   });

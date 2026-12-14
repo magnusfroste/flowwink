@@ -56,14 +56,36 @@ category: general
 
 - Everything a page knows *about* the thing (tags, authors, dates, address,
   outline, history, links, related records) goes in
-  `SidePanel` (`src/components/admin/side-panel/SidePanel.tsx`) as tabs.
+  `SidePanel` (`src/components/admin/side-panel/SidePanel.tsx`).
 - The panel is **closed until the person opens it**. Open or closed and the
   chosen tab are remembered per surface and per device
   (`useSidePanelState(surface, defaultTab)`).
-- Each surface chooses its tabs. A tab with nothing to show is `hidden`.
-  Typical sets:
+- **Tabs or sections.** A *document* (wiki, KB, blog, a file) reads one
+  part at a time: tabs. A *record* (contact, company, deal, invoice) has
+  several parts a person wants to see together: **sections**
+  (`sections={…}`), stacked under each other, each with its name and a
+  count, folded by a click and remembered per device. This is Claude's
+  activity panel: it says what each part is and shows them all at once
+  (Magnus 2026-12-13, first on the contact). Order: the parts you WORK
+  in (tasks, deals, process), then what the page knows (details), then the
+  drill-downs, folded from the start (`collapsed: true`: emails, visits).
+- **What goes where on a record.** The middle is the story: the title, one
+  line, the summary ("where we stand") and the conversation with its
+  timeline. Everything a person glances at or acts on beside it (tasks,
+  deals, the process, details) is a section of the panel. A component built
+  for the middle gets a panel form (`CrmTasksCard bare`,
+  `DealSection variant="panel"`): no card of its own (the panel is the
+  frame), one thing per line, fields stacked to fit 320 px.
+- A record's panel may start **open** where it docks
+  (`useSidePanelState(surface, tab, true)`): its sections are part of the
+  first read. On a phone it never opens by itself: a sheet would cover the
+  record.
+- In sections, **Ask** is not a section but a mode: the button in the
+  panel's head (`ask={…}`) turns the panel into it and back.
+- Each surface chooses its tabs or sections. One with nothing to show is
+  `hidden`. Typical sets:
   - document (wiki, KB, contract template): Outline · Info · History · Links · Ask
-  - person or company (contact, lead): Activity · Deals · Files · Ask
+  - person or company (contact, lead), as sections: Tasks · Deals · Process · Details · Emails · Visits, and Ask
   - money (invoice, quote, order): Payments · History · Ask
 - **Ask** is always FlowPilot. It hands the question to FlowChat
   (`/admin/flowchat?prompt=…`), pre-filled with what the page is about and

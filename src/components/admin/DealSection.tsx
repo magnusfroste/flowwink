@@ -13,6 +13,12 @@ import { formatTotals, sumByCurrency } from '@/lib/currency-totals';
 
 interface DealSectionProps {
   leadId: string;
+  /**
+   * `panel`: a section of the contact's side panel — every deal on its own
+   * line (value, stage, what it is), linked to the deal, and a quiet
+   * "New deal". No card: the panel is the frame.
+   */
+  variant?: 'card' | 'panel';
 }
 
 /**
@@ -20,7 +26,7 @@ interface DealSectionProps {
  * Pipedrive/HubSpot pattern: contact view shows summary + deep link;
  * full pipeline management lives in /admin/deals.
  */
-export function DealSection({ leadId }: DealSectionProps) {
+export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
   // Admin view: the business's format and its decimals setting.
   const { formatCurrency: formatPrice } = usePlatformFormat();
   const isDealsEnabled = useIsModuleEnabled('deals');
@@ -57,6 +63,54 @@ export function DealSection({ leadId }: DealSectionProps) {
   const pipelineValue = sumByCurrency(activeDeals, (d) => d.value_cents, (d) => d.currency);
   const weightedValue = sumByCurrency(activeDeals, (d) => Math.round(d.value_cents * probabilityOf(d.stage)), (d) => d.currency);
   const wonValue = sumByCurrency(wonDeals, (d) => d.value_cents, (d) => d.currency);
+
+  const stageName = (stage: string) =>
+    stageConfig.find((st) => st.key === stage)?.name ?? stage.replace(/_/g, ' ');
+
+  if (variant === 'panel') {
+    if (isLoading) return <p className="text-xs text-muted-foreground">Loading…</p>;
+    return (
+      <div className="space-y-3 text-[13px]">
+        {deals.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No deals yet.</p>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">
+              {activeDeals.length > 0 && <>{activeDeals.length} open · {formatTotals(pipelineValue, formatPrice)} · ~{formatTotals(weightedValue, formatPrice)} weighted</>}
+              {activeDeals.length > 0 && wonDeals.length > 0 && <br />}
+              {wonDeals.length > 0 && <>{wonDeals.length} won · {formatTotals(wonValue, formatPrice)}</>}
+            </p>
+            <ul className="-mx-2 space-y-0.5">
+              {deals.map((d) => (
+                <li key={d.id}>
+                  <Link to={`/admin/deals/${d.id}`} className="block rounded-md px-2 py-1.5 hover:bg-muted">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="font-medium tabular-nums">{formatPrice(d.value_cents, d.currency, { minimumFractionDigits: 0 })}</span>
+                      <span className="shrink-0 text-xs capitalize text-muted-foreground">{stageName(d.stage)}</span>
+                    </span>
+                    {(d.product?.name || d.notes) && (
+                      <span className="block truncate text-xs text-muted-foreground">{d.product?.name || d.notes}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" className="-ml-2 h-7 px-2 text-xs" onClick={() => setDialogOpen(true)}>
+            <Plus className="mr-1 h-3.5 w-3.5" /> New deal
+          </Button>
+          {deals.length > 0 && (
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" asChild>
+              <Link to="/admin/deals">Pipeline <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+            </Button>
+          )}
+        </div>
+        <CreateDealDialog open={dialogOpen} onOpenChange={setDialogOpen} leadId={leadId} />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
