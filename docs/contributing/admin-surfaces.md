@@ -151,6 +151,17 @@ two toggles, the activity panel and the side panel; a record can have both:
 - One at a time below 1600 px (opening one closes the other); both beside
   the record above it. Each remembers its width and folds.
 
+**The same rule off a record (2026-12-14).** A chat's session is a record:
+its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
+`ChatShell`'s `session` slot) — new, rename, copy link where the surface has
+an address for a session, all sessions, delete last. FlowPilot's status bar
+reads `FlowPilot ▾` (behaviour, what needs you, FlowChat, copy link,
+Modules) and ends with an Activity toggle: what it changed lately
+(`AgentWorkList scope={{ agent }}`, the reader behind a contact's Agents
+section). Tabs stay in the middle — they are where you read, not what you
+do. A page with too little happening for its own Activity panel (a wiki
+page, a document, an editor) takes only the name menu.
+
 ### 4. The list on the left is for coming back; search is for finding
 
 - **Search first**, as the heaviest element in the column, opened with ⌘K.

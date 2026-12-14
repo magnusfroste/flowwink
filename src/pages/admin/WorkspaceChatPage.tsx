@@ -28,6 +28,7 @@ import { CoworkSettingsPanel } from '@/components/admin/workspace/CoworkSettings
 import { SessionPicker } from '@/components/admin/workspace/SessionPicker';
 import { SessionsAside } from '@/components/admin/workspace/SessionsAside';
 import { ChatShell } from '@/components/admin/chat/ChatShell';
+import { ChatSessionTitle } from '@/components/admin/chat/ChatSessionTitle';
 import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { citedRefs } from '@/lib/cited-refs';
@@ -436,6 +437,16 @@ export default function WorkspaceChatPage() {
         icon={<Sparkles className="h-4 w-4 text-primary" />}
         title="Flowwork"
         panel={{ open: panel.open, onToggle: panel.toggle }}
+        session={
+          <ChatSessionTitle
+            session={sessions.find((s) => s.id === activeSessionId) ?? null}
+            onNew={handleNewChat}
+            onRename={renameSession}
+            onDelete={handleDeleteSession}
+            allHref="/admin/flowwork/sessions"
+            linkFor={(id) => `/admin/flowwork?session=${id}`}
+          />
+        }
         onDrop={handleDrop}
         mobileSessions={
           <SessionPicker

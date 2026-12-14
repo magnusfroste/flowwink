@@ -26,6 +26,7 @@ import { BlogPostPanel } from '@/components/admin/chat/BlogPostPanel';
 import { NewsletterPanel } from '@/components/admin/chat/NewsletterPanel';
 import { stepSummary } from '@/lib/step-summary';
 import { ChatShell } from '@/components/admin/chat/ChatShell';
+import { ChatSessionTitle } from '@/components/admin/chat/ChatSessionTitle';
 import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { supabase } from '@/integrations/supabase/client';
@@ -129,6 +130,15 @@ export default function FlowChatPage() {
         icon={<Terminal className="h-4 w-4 text-primary" />}
         title="FlowChat"
         panel={{ open: panel.open, onToggle: panel.toggle }}
+        session={
+          <ChatSessionTitle
+            session={sessions.find((s) => s.id === conversationId) ?? null}
+            onNew={handleNew}
+            onRename={handleRename}
+            onDelete={handleDelete}
+            allHref="/admin/flowchat/sessions"
+          />
+        }
         mobileSessions={
           <SessionPicker
             sessions={sessions}

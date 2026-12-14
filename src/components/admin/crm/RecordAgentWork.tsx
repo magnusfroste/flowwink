@@ -2,12 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { Bot } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { logger } from '@/lib/logger';
 import { latestChanges, type ChangeRow } from '@/lib/agent-work';
 import { useActiveModules, skillShown } from '@/lib/module-visibility';
 import { classifyCall } from '../../../../supabase/functions/_shared/skills/read-surface';
 
 const LIMIT = 8;
+
+type AgentName = NonNullable<Database['public']['Tables']['agent_activity']['Row']['agent']>;
 
 /** A skill name as a person reads it: `manage_crm_task` → "Manage crm task". */
 function plainSkill(skill: string, action: string | null): string {
@@ -24,17 +27,40 @@ function plainSkill(skill: string, action: string | null): string {
  * of the modules their role is granted); what they may not see is not here.
  */
 export function RecordAgentWork({ leadId }: { leadId: string }) {
+  return (
+    <AgentWorkList
+      scope={{ leadId }}
+      empty="No agent has changed anything on this contact yet."
+    />
+  );
+}
+
+/**
+ * The same list for one agent — FlowPilot's Activity panel: what it changed
+ * lately, wherever. One reader of "an agent's work" for every surface.
+ */
+export function AgentWorkList({
+  scope,
+  empty,
+  limit = LIMIT,
+}: {
+  scope: { leadId: string } | { agent: AgentName };
+  empty: string;
+  limit?: number;
+}) {
   const active = useActiveModules();
+  const key = 'leadId' in scope ? ['lead', scope.leadId] : ['agent', scope.agent];
   const { data, isLoading } = useQuery({
-    queryKey: ['record-agent-work', 'lead', leadId],
+    queryKey: ['record-agent-work', ...key],
     staleTime: 60_000,
     queryFn: async (): Promise<ChangeRow[]> => {
-      const { data: rows, error } = await supabase
+      let q = supabase
         .from('agent_activity')
-        .select('id, agent, api_key_id, skill_name, status, created_at, input')
-        .eq('input->>lead_id', leadId)
+        .select('id, agent, api_key_id, skill_name, status, created_at, input');
+      q = 'leadId' in scope ? q.eq('input->>lead_id', scope.leadId) : q.eq('agent', scope.agent);
+      const { data: rows, error } = await q
         .order('created_at', { ascending: false })
-        .limit(40);
+        .limit(limit * 5);
       if (error) {
         logger.warn('[record-agent-work] not read', error.message);
         return [];
@@ -47,12 +73,12 @@ export function RecordAgentWork({ leadId }: { leadId: string }) {
     data ?? [],
     { isRead: (skill, args) => classifyCall(skill, args) === 'read' },
     (skill) => skillShown(skill, active),
-    LIMIT,
+    limit,
   );
 
   if (isLoading) return <p className="text-xs text-muted-foreground">Loading…</p>;
   if (changes.length === 0) {
-    return <p className="text-xs text-muted-foreground">No agent has changed anything on this contact yet.</p>;
+    return <p className="text-xs text-muted-foreground">{empty}</p>;
   }
   return (
     <ul className="space-y-2.5">
