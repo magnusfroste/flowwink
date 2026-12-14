@@ -1,15 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { ChevronDown, ChevronRight, LayoutList } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { useEffect, type ReactNode } from 'react';
+import { SidePanel } from '@/components/admin/side-panel/SidePanel';
 
 export interface PanelSection {
   id: string;
   title: string;
-  icon: LucideIcon;
   /** Shown beside the title (e.g. "72%", "3 cited"). */
   meta?: ReactNode;
+  /** false = folded until the person opens it. */
   defaultOpen?: boolean;
   /** Hidden when there is nothing to show (no outputs yet, nothing staged). */
   hidden?: boolean;
@@ -18,65 +15,64 @@ export interface PanelSection {
 
 /**
  * The right side of a chat — an overview of THIS session, in stacked
- * sections that fold: Context, Sources, Outputs, Changes, Running. All of it
- * visible at once, the way Claude Code's session panel is, instead of tabs
- * to click through. When an output is opened (a document, a post) it takes
- * the whole panel — the artifact — with a way back to the overview.
+ * sections that fold: Context, Sources, Outputs, Changes, Running. When an
+ * output is opened (a document, a post) it takes the whole panel — the
+ * artifact — with a way back to the overview.
  *
- * Sessions are not here: they are the chat's history and live on the LEFT,
- * beside the admin menu that folds to icons while you chat (2026-10-30).
+ * It is the platform's side panel (`SidePanel`, sections + focus), the one a
+ * contact has (2026-12-14): shown or hidden with the button in the chat's
+ * head, folded sections remembered, open by default where it docks, a sheet
+ * on a phone or a narrow window. Before, the chats had a panel of their own
+ * that could not be closed and vanished below 768 px, so a document written
+ * on a phone could not be seen at all.
+ *
+ * Sessions are not here: they are the chat's history and live on the LEFT.
  */
 export function ChatSidePanel({
+  label,
   sections,
   focus,
   onCloseFocus,
+  open,
+  onOpenChange,
 }: {
+  /** Which chat's panel ("FlowChat"): names it for screen readers and keeps its folds apart. */
+  label: string;
   sections: PanelSection[];
   /** An opened output — fills the panel. */
   focus?: { title: string; content: ReactNode } | null;
   onCloseFocus?: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  return (
-    <aside className={cn(
-      'hidden md:flex flex-col border-l border-border/40 bg-muted/20 shrink-0 transition-[width]',
-      focus ? 'w-[28rem] xl:w-[34rem]' : 'w-80',
-    )}>
-      {focus ? (
-        <>
-          <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border/40 shrink-0">
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onCloseFocus}>
-              <LayoutList className="h-3.5 w-3.5" /> Overview
-            </Button>
-            <span className="text-xs font-medium truncate">{focus.title}</span>
-          </div>
-          <div className="flex-1 min-h-0">{focus.content}</div>
-        </>
-      ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2">
-          {sections.filter((s) => !s.hidden).map((s) => <Section key={s.id} section={s} />)}
-        </div>
-      )}
-    </aside>
-  );
-}
+  // What the chat just made opens beside it, as Claude's artifacts do — where
+  // the panel docks. On a phone it waits for the card in the conversation or
+  // the panel button: a sheet that opens by itself covers the answer.
+  const focusKey = focus?.title ?? null;
+  useEffect(() => {
+    if (focusKey && !open && typeof window !== 'undefined' && window.innerWidth >= 1024) onOpenChange(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
-function Section({ section }: { section: PanelSection }) {
-  const [open, setOpen] = useState(section.defaultOpen ?? true);
-  const Icon = section.icon;
   return (
-    <section className="rounded-lg border border-border/50 bg-background/60">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-        aria-expanded={open}
-      >
-        <Icon className="h-3.5 w-3.5" />
-        <span>{section.title}</span>
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        {section.meta != null && <span className="ml-auto text-[11px] font-normal">{section.meta}</span>}
-      </button>
-      {open && <div className="px-3 pb-3 text-xs">{section.content}</div>}
-    </section>
+    <SidePanel
+      label={`${label} panel`}
+      title="Overview"
+      edge
+      focus={focus}
+      onCloseFocus={onCloseFocus}
+      sections={sections.map((s) => ({
+        id: s.id,
+        label: s.title,
+        count: s.meta,
+        hidden: s.hidden,
+        collapsed: s.defaultOpen === false,
+        content: <div className="text-xs">{s.content}</div>,
+      }))}
+      active="overview"
+      onActiveChange={() => {}}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
   );
 }

@@ -21,12 +21,13 @@ import { SessionPicker } from '@/components/admin/workspace/SessionPicker';
 import { SessionsAside } from '@/components/admin/workspace/SessionsAside';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FileText, Gauge, ListChecks, Loader2, MessageSquarePlus, Terminal } from 'lucide-react';
+import { FileText, MessageSquarePlus, Terminal } from 'lucide-react';
 import { BlogPostPanel } from '@/components/admin/chat/BlogPostPanel';
 import { NewsletterPanel } from '@/components/admin/chat/NewsletterPanel';
 import { stepSummary } from '@/lib/step-summary';
 import { ChatShell } from '@/components/admin/chat/ChatShell';
 import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { supabase } from '@/integrations/supabase/client';
 import type { WorkspaceSession } from '@/hooks/useWorkspaceSessions';
 import { ProvenanceLine } from '@/components/ui/provenance-line';
@@ -102,6 +103,7 @@ export default function FlowChatPage() {
     return [...seen.values()];
   }, [messages]);
   const [openOutput, setOpenOutput] = useState<string | null>(null);
+  const panel = useSidePanelState('flowchat', 'overview', true);
   // A post written in the last turn opens by itself, like Claude's artifacts.
   const lastOutput = outputs[outputs.length - 1]?.key ?? null;
   useEffect(() => { if (lastOutput) setOpenOutput(lastOutput); }, [lastOutput]);
@@ -126,6 +128,7 @@ export default function FlowChatPage() {
       <ChatShell
         icon={<Terminal className="h-4 w-4 text-primary" />}
         title="FlowChat"
+        panel={{ open: panel.open, onToggle: panel.toggle }}
         mobileSessions={
           <SessionPicker
             sessions={sessions}
@@ -150,6 +153,9 @@ export default function FlowChatPage() {
         }
         aside={
           <ChatSidePanel
+            label="FlowChat"
+            open={panel.open}
+            onOpenChange={panel.setOpen}
             focus={openOutput ? (() => {
               const o = outputs.find((x) => x.key === openOutput);
               const [kind, ...rest] = openOutput.split(':');
@@ -164,7 +170,6 @@ export default function FlowChatPage() {
               {
                 id: 'outputs',
                 title: 'Outputs',
-                icon: FileText,
                 hidden: outputs.length === 0,
                 content: (
                   <ul className="space-y-1.5">
@@ -185,14 +190,12 @@ export default function FlowChatPage() {
               {
                 id: 'running',
                 title: 'Running',
-                icon: Loader2,
                 hidden: !isLoading,
                 content: <p className="text-muted-foreground">Working on your message…</p>,
               },
               {
                 id: 'steps',
                 title: 'Steps',
-                icon: ListChecks,
                 hidden: lastSteps.length === 0,
                 meta: stepSummary(lastSteps),
                 content: (
@@ -210,7 +213,6 @@ export default function FlowChatPage() {
               {
                 id: 'context',
                 title: 'Context',
-                icon: Gauge,
                 meta: skillStats ? `${skillStats.exposed} skills` : `${skills.length} skills`,
                 content: (
                   <div className="space-y-1 text-muted-foreground">

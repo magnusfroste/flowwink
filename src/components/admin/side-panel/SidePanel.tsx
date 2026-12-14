@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronRight, Sparkles, X } from 'lucide-react';
+import { ChevronRight, LayoutList, Sparkles, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMinWidth } from '@/hooks/use-min-width';
@@ -53,6 +53,9 @@ export function SidePanel({
   sections,
   ask,
   title,
+  focus,
+  onCloseFocus,
+  edge = false,
   active,
   onActiveChange,
   open,
@@ -71,6 +74,18 @@ export function SidePanel({
   ask?: ReactNode;
   /** Sections only: the panel's heading ("Contact"). */
   title?: string;
+  /**
+   * Something opened in the panel fills it — what a chat made (a document, a
+   * post), Claude's artifact — with "Overview" back to the sections. The
+   * panel widens for it.
+   */
+  focus?: { title: string; content: ReactNode } | null;
+  onCloseFocus?: () => void;
+  /**
+   * Docked from top to bottom at the page's edge (a chat, which runs edge to
+   * edge) instead of beside a reading column.
+   */
+  edge?: boolean;
   active: string;
   onActiveChange: (id: string) => void;
   open: boolean;
@@ -93,7 +108,22 @@ export function SidePanel({
     </button>
   );
 
-  const body = sections ? (
+  const body = focus ? (
+    <>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onCloseFocus}
+          className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <LayoutList className="h-3.5 w-3.5" /> Overview
+        </button>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{focus.title}</span>
+        {closeButton}
+      </div>
+      <div className="mt-2 flex min-h-0 flex-1 flex-col">{focus.content}</div>
+    </>
+  ) : sections ? (
     <SectionsBody
       label={label}
       title={title ?? label}
@@ -138,10 +168,10 @@ export function SidePanel({
   if (asSheet) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="flex w-full flex-col sm:max-w-sm">
+        <SheetContent side="right" className={cn('flex w-full flex-col', focus ? 'sm:max-w-xl' : 'sm:max-w-sm')}>
           <SheetHeader className="sr-only">
             <SheetTitle>{label}</SheetTitle>
-            <SheetDescription>{sections ? (title ?? label) : current?.label}</SheetDescription>
+            <SheetDescription>{focus ? focus.title : sections ? (title ?? label) : current?.label}</SheetDescription>
           </SheetHeader>
           <div className="mt-6 flex min-h-0 flex-1 flex-col">{body}</div>
         </SheetContent>
@@ -153,7 +183,12 @@ export function SidePanel({
   return (
     <aside
       aria-label={label}
-      className="sticky top-4 flex max-h-[calc(100vh-6rem)] w-80 shrink-0 flex-col self-start border-l border-border/60 pl-4"
+      className={cn(
+        'flex shrink-0 flex-col',
+        edge
+          ? cn('h-full border-l border-border/40 px-3 py-3 transition-[width]', focus ? 'w-[28rem] xl:w-[34rem]' : 'w-80')
+          : 'sticky top-4 max-h-[calc(100vh-6rem)] w-80 self-start border-l border-border/60 pl-4',
+      )}
     >
       {body}
     </aside>

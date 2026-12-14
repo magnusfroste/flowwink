@@ -51,6 +51,32 @@ describe('one chat layout', () => {
   });
 });
 
+describe('the chat panel is the platform side panel (2026-12-14)', () => {
+  const chatPanel = read('src/components/admin/chat/ChatSidePanel.tsx');
+  it('ChatSidePanel is SidePanel docked at the edge — sections, focus, a sheet on a phone', () => {
+    expect(chatPanel).toMatch(/from '@\/components\/admin\/side-panel\/SidePanel'/);
+    expect(chatPanel).toMatch(/<SidePanel[\s\S]*\bedge\b[\s\S]*focus=\{focus\}/);
+    expect(chatPanel).not.toMatch(/hidden md:flex/);
+  });
+
+  it('both chats show and hide it with the button in the head, remembered per chat, open where it docks', () => {
+    expect(shell).toMatch(/onClick=\{panel\.onToggle\}/);
+    expect(shell).toMatch(/aria-pressed=\{panel\.open\}/);
+    expect(flowchat).toMatch(/useSidePanelState\('flowchat', 'overview', true\)/);
+    expect(flowwork).toMatch(/useSidePanelState\('flowwork', 'overview', true\)/);
+    for (const page of [flowchat, flowwork]) {
+      expect(page).toMatch(/panel=\{\{ open: panel\.open, onToggle: panel\.toggle \}\}/);
+      expect(page).toMatch(/open=\{panel\.open\}\s*onOpenChange=\{panel\.setOpen\}/);
+    }
+  });
+
+  it('Flowwork opens a document and its sources in the panel — no second sheet of its own', () => {
+    expect(flowwork).toMatch(/const openDocument = \(\) => \{ setDocFocus\(true\); panel\.setOpen\(true\); \}/);
+    expect(flowwork).toMatch(/onClick=\{openDocument\}/);
+    expect(flowwork).not.toMatch(/<SheetContent/);
+  });
+});
+
 describe('the right side is an overview of the session', () => {
   it('Flowwork: Running, Outputs, Changes, Context, Sources — an opened document fills the panel', () => {
     for (const id of ["id: 'running'", "id: 'outputs'", "id: 'changes'", "id: 'context'", "id: 'sources'"]) expect(flowwork).toContain(id);

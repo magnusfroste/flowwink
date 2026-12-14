@@ -5,13 +5,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -36,6 +29,7 @@ import { SessionPicker } from '@/components/admin/workspace/SessionPicker';
 import { SessionsAside } from '@/components/admin/workspace/SessionsAside';
 import { ChatShell } from '@/components/admin/chat/ChatShell';
 import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { citedRefs } from '@/lib/cited-refs';
 import { DocumentPanel } from '@/components/admin/chat/DocumentPanel';
 import { ChatComposer } from '@/components/admin/chat/ChatComposer';
@@ -52,12 +46,7 @@ import {
   Globe,
   Database,
   Brain,
-  PanelRight,
   FileText,
-  BookOpen,
-  Loader2,
-  Gauge,
-  GitPullRequestArrow,
   Layers,
   RotateCcw,
 } from 'lucide-react';
@@ -100,11 +89,9 @@ export default function WorkspaceChatPage() {
   const [input, setInput] = useState('');
   // Per-session mode override — the saved admin default is the starting point.
   const [modeOverride, setModeOverride] = useState<'strict' | 'cowork' | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  // The right panel's tab: sessions by default, sources when a citation is
-  // opened. On phones (no panel) sources open in the sheet instead.
   // An opened output fills the right panel; otherwise it shows the overview.
   const [docFocus, setDocFocus] = useState(false);
+  const panel = useSidePanelState('flowwork', 'overview', true);
   // The document beside the chat (write_document). `docSaved` is the text as
   // last saved — dirty is a comparison, not a flag to forget to reset.
   const [doc, setDoc] = useState<ChatDocument | null>(null);
@@ -120,10 +107,10 @@ export default function WorkspaceChatPage() {
     setDocFocus(true);
   }, []);
   const clearDocument = () => { setDoc(null); setDocSaved(null); setDocUndo([]); setDocFocus(false); };
-  const openSources = () => {
-    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches) setDocFocus(false);
-    else setSheetOpen(true);
-  };
+  // Sources are a section of the panel — beside the chat where it docks, a
+  // sheet on a phone. One place, not a second sheet of their own.
+  const openSources = () => { setDocFocus(false); panel.setOpen(true); };
+  const openDocument = () => { setDocFocus(true); panel.setOpen(true); };
   const [activeCitation, setActiveCitation] = useState<number | null>(null);
   const [attachments, setAttachments] = useState<CoworkAttachment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -448,6 +435,7 @@ export default function WorkspaceChatPage() {
       <ChatShell
         icon={<Sparkles className="h-4 w-4 text-primary" />}
         title="Flowwork"
+        panel={{ open: panel.open, onToggle: panel.toggle }}
         onDrop={handleDrop}
         mobileSessions={
           <SessionPicker
@@ -473,6 +461,9 @@ export default function WorkspaceChatPage() {
         }
         aside={
           <ChatSidePanel
+            label="Flowwork"
+            open={panel.open}
+            onOpenChange={panel.setOpen}
             focus={doc && docFocus ? {
               title: doc.title || 'Document',
               content: (
@@ -496,14 +487,12 @@ export default function WorkspaceChatPage() {
               {
                 id: 'running',
                 title: 'Running',
-                icon: Loader2,
                 hidden: !isStreaming,
                 content: <p className="text-muted-foreground">Working on your message…</p>,
               },
               {
                 id: 'outputs',
                 title: 'Outputs',
-                icon: FileText,
                 hidden: !doc,
                 content: doc ? (
                   <button type="button" onClick={() => setDocFocus(true)} className="flex w-full items-center gap-2 rounded-md border border-border/60 bg-card px-2.5 py-2 text-left hover:border-primary/40">
@@ -520,7 +509,6 @@ export default function WorkspaceChatPage() {
               {
                 id: 'changes',
                 title: 'Changes',
-                icon: GitPullRequestArrow,
                 hidden: !messages.some((m) => m.staged?.length),
                 meta: (() => {
                   const open = messages.flatMap((m) => m.staged ?? []).filter((a) => !a.resolution).length;
@@ -541,7 +529,6 @@ export default function WorkspaceChatPage() {
               {
                 id: 'context',
                 title: 'Context',
-                icon: Gauge,
                 meta: lastContextMeta?.window_tokens && lastContextMeta.prompt_tokens_est != null
                   ? `${Math.round((lastContextMeta.prompt_tokens_est / lastContextMeta.window_tokens) * 100)}%`
                   : undefined,
@@ -561,7 +548,6 @@ export default function WorkspaceChatPage() {
               {
                 id: 'sources',
                 title: 'Sources',
-                icon: BookOpen,
                 meta: cited.length > 0
                   ? `${cited.length} cited · ${retrieved.length} retrieved`
                   : retrieved.length > 0 ? `${retrieved.length} retrieved` : undefined,
@@ -652,37 +638,6 @@ export default function WorkspaceChatPage() {
               );
             })()}
             <CoworkSettingsPanel />
-            <Button variant="ghost" size="sm" className="gap-1.5 hidden md:inline-flex" onClick={() => setDocFocus(false)}>
-              <PanelRight className="h-4 w-4" />
-              <span className="text-xs">
-                Sources{cited.length > 0 ? ` · ${cited.length} cited` : ''}
-              </span>
-            </Button>
-            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1.5 md:hidden">
-                  <PanelRight className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs">
-                    Sources{cited.length > 0 ? ` · ${cited.length} cited` : ''}
-                  </span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent className="w-[340px] sm:w-[400px] overflow-y-auto">
-                <SheetHeader className="mb-4">
-                  <SheetTitle>Sources & citations</SheetTitle>
-                </SheetHeader>
-                <CitationsDrawer
-                  citations={citations}
-                  sources={sources}
-                  onSourcesChange={setSources}
-                  onResetSources={() =>
-                    setSources(settings?.defaultSources || ALL_WORKSPACE_SOURCES)
-                  }
-                  activeCitation={activeCitation}
-                  onActiveCitationChange={setActiveCitation}
-                />
-              </SheetContent>
-            </Sheet>
             <Button
               variant="ghost"
               size="sm"
@@ -795,7 +750,7 @@ export default function WorkspaceChatPage() {
                       {m.document && (
                         <button
                           type="button"
-                          onClick={() => setDocFocus(true)}
+                          onClick={openDocument}
                           className="flex items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-left text-sm hover:border-primary/40 transition-colors"
                         >
                           <FileText className="h-4 w-4 text-primary shrink-0" />
