@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261214010000",
-      "migrations_count": 798,
+      "migration_head": "20261214140000",
+      "migrations_count": 799,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3197,6 +3197,10 @@
         {
           "version": "20261214010000",
           "name": "en-lank-i-floden-visar-sitt-kort"
+        },
+        {
+          "version": "20261214140000",
+          "name": "agentens-arbete-pa-en-kontakt"
         }
       ]
     },
