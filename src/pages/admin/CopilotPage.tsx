@@ -16,8 +16,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { callSkill } from '@/lib/call-skill';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
-  Info, Save, Loader2,
+  Info, Save, Loader2, Activity,
 } from 'lucide-react';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
+import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { cn } from '@/lib/utils';
 import { COCKPIT_TABS as TABS, resolveCockpitTab, type FlowPilotTab } from '@/lib/cockpit-tabs';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminContentHeader } from '@/components/admin/AdminContentHeader';
@@ -96,6 +102,57 @@ export default function CopilotPage() {
     return () => { cancelled = true; };
   }, [queryClient]);
 
+  // The cockpit's Activity panel: what FlowPilot changed lately, beside
+  // whichever tab is open — the contact's Activity panel, for the agent
+  // itself (Magnus 2026-12-14: "applicera en variant för flowchat och
+  // flowpilot"). Closed until asked for: Today already tells the day.
+  const panel = useSidePanelState('flowpilot-activity', 'work');
+  const activitySections: SidePanelSection[] = [
+    {
+      id: 'work',
+      label: 'What it changed lately',
+      content: <AgentWorkList scope={{ agent: 'flowpilot' }} limit={12} empty="FlowPilot has not changed anything yet." />,
+    },
+  ];
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/admin/flowpilot`);
+      toast.success('Link copied');
+    } catch {
+      toast.error('Could not copy the link');
+    }
+  };
+
+  // The name is the menu, as on a record: what you do WITH FlowPilot. The
+  // tabs stay where they are — they are where you read, not what you do.
+  const nameMenu = (
+    <RecordTitleMenu name="FlowPilot" label="FlowPilot — actions">
+      <DropdownMenuItem onSelect={() => setActiveTab('behaviour')}>When it works and what it may do</DropdownMenuItem>
+      <DropdownMenuItem asChild><Link to="/admin/approvals">What needs you</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link to="/admin/flowchat">Ask it in FlowChat</Link></DropdownMenuItem>
+      <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem asChild><Link to="/admin/modules">Turn on or off under Modules</Link></DropdownMenuItem>
+    </RecordTitleMenu>
+  );
+
+  const activityToggle = (
+    <button
+      type="button"
+      onClick={panel.toggle}
+      aria-pressed={panel.open}
+      aria-label={panel.open ? 'Hide activity' : 'Show activity'}
+      title="Activity"
+      className={cn(
+        'flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+        panel.open && 'bg-muted text-foreground',
+      )}
+    >
+      <Activity className="h-4 w-4" />
+    </button>
+  );
+
   const handleSaveAutonomy = async () => {
     setAutonomySaving(true);
     try {
@@ -113,11 +170,12 @@ export default function CopilotPage() {
     <AdminLayout>
       <AdminSearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
 
+      <div className="flex min-h-0 flex-1 gap-4">
       <div className="flex-1 flex flex-col min-w-0">
         <AdminContentHeader />
 
-        {/* Status bar — the "agent server" pulse */}
-        <FlowPilotStatusBar />
+        {/* Status bar — the "agent server" pulse, its name the menu */}
+        <FlowPilotStatusBar name={nameMenu} actions={activityToggle} />
 
         {/* Tabs */}
         <div className="border-b bg-background sticky top-0 z-10">
@@ -250,6 +308,16 @@ export default function CopilotPage() {
             </div>
           )}
         </div>
+      </div>
+      <SidePanel
+        label="FlowPilot activity"
+        title="Activity"
+        sections={activitySections}
+        active={panel.tab}
+        onActiveChange={panel.setTab}
+        open={panel.open}
+        onOpenChange={panel.setOpen}
+      />
       </div>
     </AdminLayout>
   );

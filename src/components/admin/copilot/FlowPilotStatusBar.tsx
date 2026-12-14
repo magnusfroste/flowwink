@@ -11,6 +11,7 @@ import { useStagedOperationCount, useNotifiedActions } from '@/hooks/useAgentAtt
  * /admin/developer.
  */
 
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,7 +75,12 @@ function useFlowPilotStatus() {
   });
 }
 
-export function FlowPilotStatusBar() {
+/**
+ * `name` replaces the plain "FlowPilot" label — the cockpit passes its menu
+ * (the name is the menu, as on a record); `actions` end the bar (the
+ * Activity panel's toggle).
+ */
+export function FlowPilotStatusBar({ name, actions }: { name?: ReactNode; actions?: ReactNode } = {}) {
   const { data } = useFlowPilotStatus();
   const { data: pendingApprovals } = usePendingApprovalCount();
   const { data: stagedCount } = useStagedOperationCount();
@@ -109,7 +115,7 @@ export function FlowPilotStatusBar() {
         {/* Engine */}
         <div className="flex items-center gap-1.5">
           <CircleDot className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-muted-foreground">FlowPilot</span>
+          {name ?? <span className="text-muted-foreground">FlowPilot</span>}
           <span className={cn('h-2 w-2 rounded-full', ec.dot, ec.pulse && 'animate-pulse')} />
           <span className={cn('font-medium', ec.text)}>{ec.label}</span>
         </div>
@@ -177,15 +183,18 @@ export function FlowPilotStatusBar() {
           )}
         </div>
 
-        {/* Right side */}
+        {/* Right side — Behaviour lives in the name's menu when there is one. */}
         <div className="ml-auto flex items-center gap-2">
-          <Link
-            to="/admin/flowpilot?tab=behaviour"
-            className="hidden md:flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Cpu className="h-3.5 w-3.5" />
-            <span>Behaviour</span>
-          </Link>
+          {!name && (
+            <Link
+              to="/admin/flowpilot?tab=behaviour"
+              className="hidden md:flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Cpu className="h-3.5 w-3.5" />
+              <span>Behaviour</span>
+            </Link>
+          )}
+          {actions}
         </div>
       </div>
     </div>

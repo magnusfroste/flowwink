@@ -24,6 +24,7 @@ export function ChatShell({
   sessions,
   aside,
   panel,
+  session,
   children,
   onDrop,
 }: {
@@ -38,6 +39,8 @@ export function ChatShell({
   aside?: ReactNode;
   /** The panel's show/hide button, last in the head as on every surface. */
   panel?: { open: boolean; onToggle: () => void };
+  /** The session's name as its menu (ChatSessionTitle), after the assistant's name. */
+  session?: ReactNode;
   children: ReactNode;
   onDrop?: (e: DragEvent) => void;
 }) {
@@ -57,6 +60,12 @@ export function ChatShell({
               {icon}
               <span className="text-sm font-medium">{title}</span>
             </div>
+            {session && (
+              <div className="hidden min-w-0 items-center gap-1 text-[13px] md:flex">
+                <span aria-hidden="true" className="text-muted-foreground/60">/</span>
+                {session}
+              </div>
+            )}
             {mobileSessions && <div className="md:hidden">{mobileSessions}</div>}
           </div>
           {/* The actions may wrap on a narrow column; the panel button keeps
