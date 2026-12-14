@@ -486,6 +486,7 @@
     "post_units_depreciation",
     "predict_lead_score",
     "prepare_vat_return",
+    "preview_river_link",
     "process_due_social_posts",
     "process_signal",
     "procurement_run",
