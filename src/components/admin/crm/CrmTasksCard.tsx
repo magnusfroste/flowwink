@@ -25,6 +25,12 @@ import { useBusinessClock } from '@/hooks/useBusinessClock';
 interface CrmTasksCardProps {
   leadId?: string;
   dealId?: string;
+  /**
+   * A section of a side panel: no card and no heading of its own (the
+   * section says "Tasks" and the count), the form's fields stacked to fit
+   * 320 px, a quiet "Add task" under the list.
+   */
+  bare?: boolean;
 }
 
 const PRIORITY_CONFIG = {
@@ -34,7 +40,7 @@ const PRIORITY_CONFIG = {
   urgent: { label: 'Urgent', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
 };
 
-export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
+export function CrmTasksCard({ leadId, dealId, bare = false }: CrmTasksCardProps) {
   // datetime-local is the business's wall clock; the column is an instant.
   const clock = useBusinessClock();
   const { data: tasks = [], isLoading } = useCrmTasks({ leadId, dealId });
@@ -82,30 +88,14 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
   const todayTasks = tasks.filter(t => t.due_date && isToday(new Date(t.due_date)));
   const upcomingTasks = tasks.filter(t => !overdueTasks.includes(t) && !todayTasks.includes(t));
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <CardTitle className="text-base flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4" />
-          Tasks
-          {tasks.length > 0 && (
-            <Badge variant="secondary" className="text-xs">{tasks.length}</Badge>
-          )}
-        </CardTitle>
-        {!isAdding && (
-          <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-3">
+  const body = (
+    <>
         {/* Add form */}
         {isAdding && (
-          <div className="border rounded-lg p-4 space-y-3 bg-muted/30">
-            <div className="flex gap-2">
+          <div className={cn('space-y-3 rounded-lg border bg-muted/30', bare ? 'p-3' : 'p-4')}>
+            <div className={cn('flex gap-2', bare && 'flex-col')}>
               <Select value={kind} onValueChange={(v) => setKind(v as ActivityKind)}>
-                <SelectTrigger className="w-32" aria-label="Activity type">
+                <SelectTrigger className={bare ? 'w-full' : 'w-32'} aria-label="Activity type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -133,7 +123,7 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
             />
-            <div className="flex gap-2">
+            <div className={cn('flex gap-2', bare && 'flex-col')}>
               <Input
                 type="datetime-local"
                 value={dueDate}
@@ -141,7 +131,7 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
                 className="flex-1"
               />
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="w-28">
+                <SelectTrigger className={bare ? 'w-full' : 'w-28'}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -194,6 +184,7 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
                     onComplete={(note) => completeTask.mutate({ id: task.id, note })}
                     onDelete={() => deleteTask.mutate(task.id)}
                     isOverdue
+                    compact={bare}
                   />
                 ))}
               </div>
@@ -207,6 +198,7 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
                     task={task}
                     onComplete={(note) => completeTask.mutate({ id: task.id, note })}
                     onDelete={() => deleteTask.mutate(task.id)}
+                    compact={bare}
                   />
                 ))}
               </div>
@@ -222,12 +214,48 @@ export function CrmTasksCard({ leadId, dealId }: CrmTasksCardProps) {
                     task={task}
                     onComplete={(note) => completeTask.mutate({ id: task.id, note })}
                     onDelete={() => deleteTask.mutate(task.id)}
+                    compact={bare}
                   />
                 ))}
               </div>
             )}
           </>
         )}
+    </>
+  );
+
+  if (bare) {
+    return (
+      <div className="space-y-3">
+        {body}
+        {!isAdding && (
+          <Button variant="ghost" size="sm" className="-ml-2 h-7 px-2 text-xs" onClick={() => setIsAdding(true)}>
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add task
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+        <CardTitle className="text-base flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4" />
+          Tasks
+          {tasks.length > 0 && (
+            <Badge variant="secondary" className="text-xs">{tasks.length}</Badge>
+          )}
+        </CardTitle>
+        {!isAdding && (
+          <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
+            <Plus className="h-4 w-4 mr-1" />
+            Add
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {body}
       </CardContent>
     </Card>
   );
@@ -238,11 +266,14 @@ function TaskItem({
   onComplete,
   onDelete,
   isOverdue = false,
+  compact = false,
 }: {
   task: CrmTask;
   onComplete: (note?: string) => void;
   onDelete: () => void;
   isOverdue?: boolean;
+  /** In a side panel: no box, the title may take two lines, delete on hover. */
+  compact?: boolean;
 }) {
   const { formatDateTime } = usePlatformFormat();
   const priorityConfig = PRIORITY_CONFIG[task.priority as keyof typeof PRIORITY_CONFIG] || PRIORITY_CONFIG.medium;
@@ -262,8 +293,9 @@ function TaskItem({
 
   return (
     <div className={cn(
-      "flex items-start gap-3 p-3 rounded-lg border transition-colors hover:bg-muted/50",
-      isOverdue && "border-red-500/30 bg-red-500/5"
+      "group flex items-start transition-colors hover:bg-muted/50",
+      compact ? "-mx-2 gap-2.5 rounded-md px-2 py-1.5" : "gap-3 p-3 rounded-lg border",
+      !compact && isOverdue && "border-red-500/30 bg-red-500/5"
     )}>
       <Popover open={completing} onOpenChange={setCompleting}>
         <PopoverTrigger asChild>
@@ -295,8 +327,8 @@ function TaskItem({
       </Popover>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium flex items-center gap-1.5">
-          <KindIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-label={ACTIVITY_KIND_LABEL[task.activity_type] ?? 'To-do'} />
-          <span className="truncate">{task.title}</span>
+          <KindIcon className={cn('h-3.5 w-3.5 text-muted-foreground shrink-0', compact && 'mt-0.5')} aria-label={ACTIVITY_KIND_LABEL[task.activity_type] ?? 'To-do'} />
+          <span className={compact ? 'line-clamp-2' : 'truncate'}>{task.title}</span>
         </p>
         {task.description && (
           <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{task.description}</p>
@@ -324,8 +356,9 @@ function TaskItem({
       <Button
         variant="ghost"
         size="icon"
-        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+        className={cn('h-7 w-7 text-muted-foreground hover:text-destructive', compact && 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100')}
         onClick={onDelete}
+        aria-label="Delete task"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>

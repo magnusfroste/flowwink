@@ -4,8 +4,10 @@ import { useCallback, useState } from 'react';
  * Open/closed and the chosen tab, remembered per surface and per device — a
  * panel is part of how one screen is arranged, like a column width, not a
  * preference that follows the person (that is profiles.preferences).
+ * Closed until opened, unless the surface says its panel is part of the
+ * first read (`defaultOpen`).
  */
-export function useSidePanelState(surface: string, defaultTab: string) {
+export function useSidePanelState(surface: string, defaultTab: string, defaultOpen = false) {
   const key = `side-panel:${surface}`;
   const [state, setState] = useState<{ open: boolean; tab: string }>(() => {
     try {
@@ -14,7 +16,12 @@ export function useSidePanelState(surface: string, defaultTab: string) {
     } catch {
       // Blocked storage: closed is a perfectly good answer.
     }
-    return { open: false, tab: defaultTab };
+    // A record whose panel carries its working parts (a contact's tasks and
+    // deals) starts open; a document's starts closed.
+    // Only where it docks beside the page: on a phone or a narrow window the
+    // panel is a sheet, and a sheet that opens by itself covers the record.
+    const docks = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    return { open: defaultOpen && docks, tab: defaultTab };
   });
   const save = useCallback((next: { open: boolean; tab: string }) => {
     setState(next);

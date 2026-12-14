@@ -21,6 +21,9 @@ import { LeadProcessFlow } from '@/components/admin/crm/LeadProcessFlow';
 import { telHref } from '@/lib/tel-href';
 
 import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
+import { useCrmTasks } from '@/hooks/useCrmTasks';
+import { useDeals } from '@/hooks/useDeals';
+import { useIsModuleEnabled } from '@/hooks/useModules';
 import { SendEmailDialog } from '@/components/admin/crm/SendEmailDialog';
 import { LeadCommunicationsCard } from '@/components/admin/crm/LeadCommunicationsCard';
 import { VisitorTimelineWidget } from '@/components/admin/crm/VisitorTimelineWidget';
@@ -42,7 +45,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -92,7 +95,10 @@ export default function LeadDetailPage() {
   // Above the loading/not-found returns: hooks must run in the same order every
   // render, and the early returns below are exactly the trap.
   const statusOptions = useLeadStatusOptions();
-  const panel = useSidePanelState('contact', 'info');
+  const panel = useSidePanelState('contact', 'details', true);
+  const { data: openTasks = [] } = useCrmTasks({ leadId: id });
+  const { data: contactDeals = [] } = useDeals(id);
+  const dealsOn = useIsModuleEnabled('deals');
   const { isWriter } = useAuth();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -391,18 +397,43 @@ export default function LeadDetailPage() {
   );
 
   /*
-   * The side panel: what this page knows ABOUT the contact, closed until asked
-   * for (docs/contributing/admin-surfaces.md). The middle keeps the work —
-   * where we stand, deals, tasks, the conversation.
+   * The side panel: SECTIONS, all at once, each folded by a click — the
+   * contact's working parts (tasks, deals, where in the process) above what
+   * the page knows about them (details, emails, visits). Claude's activity
+   * panel is the model (Magnus 2026-12-13): it says what each part is and
+   * shows them together. The middle keeps the story — where we stand and the
+   * conversation. Open by default on a wide screen: tasks and deals are part
+   * of the first read.
    */
-  const tabs: SidePanelTab[] = [
+  const sections: SidePanelSection[] = [
     {
-      id: 'info',
-      label: 'Info',
+      id: 'tasks',
+      label: 'Tasks',
+      count: openTasks.length || null,
+      content: <CrmTasksCard leadId={lead.id} bare />,
+    },
+    {
+      // The process flow's "Create deal" opens this section's dialog.
+      id: 'deals',
+      label: 'Deals',
+      count: contactDeals.length || null,
+      hidden: !dealsOn,
+      content: <div id="lead-deals"><DealSection leadId={lead.id} variant="panel" /></div>,
+    },
+    {
+      // Where this record stands in quote-to-cash — an onboarding read: new
+      // colleagues read the chain, not the modules.
+      id: 'process',
+      label: 'Process',
+      content: <LeadProcessFlow leadId={lead.id} email={lead.email} />,
+    },
+    {
+      id: 'details',
+      label: 'Details',
       content: (
         <div className="space-y-6 text-[13px]">
           <section className="space-y-2.5">
-            <h4 className="text-xs font-medium text-muted-foreground">Contact</h4>
+            <h4 className="font-sans text-xs font-medium text-muted-foreground">Contact</h4>
             <div className="flex items-center gap-2.5">
               <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <a href={`mailto:${lead.email}`} className="truncate hover:underline">{lead.email}</a>
@@ -424,12 +455,12 @@ export default function LeadDetailPage() {
           </section>
 
           <section className="space-y-1.5">
-            <h4 className="text-xs font-medium text-muted-foreground">Source</h4>
+            <h4 className="font-sans text-xs font-medium text-muted-foreground">Source</h4>
             <p>{lead.source}{lead.source_id ? <span className="text-muted-foreground"> · ID: {lead.source_id}</span> : null}</p>
           </section>
 
           <section className="space-y-1.5">
-            <h4 className="text-xs font-medium text-muted-foreground">Activity score</h4>
+            <h4 className="font-sans text-xs font-medium text-muted-foreground">Activity score</h4>
             <p className="text-base font-medium tabular-nums">{lead.score} points</p>
             {/* #97 A7: the score is deterministic activity counting —
                 never let a bare number read as an AI judgement. */}
@@ -451,30 +482,25 @@ export default function LeadDetailPage() {
       ),
     },
     {
-      // Where this record stands in quote-to-cash — an onboarding read: new
-      // colleagues read the chain, not the modules.
-      id: 'process',
-      label: 'Process',
-      content: <LeadProcessFlow leadId={lead.id} email={lead.email} />,
-    },
-    {
       // Drill-downs into what the conversation in the middle already
       // summarises: the email-only view (full bodies, open quotes) …
       id: 'emails',
       label: 'Emails',
+      collapsed: true,
       content: <LeadCommunicationsCard leadId={lead.id} />,
     },
     {
       // … and the behavioural one (module: visitorIntelligence).
       id: 'visits',
       label: 'Visits',
+      collapsed: true,
       content: <VisitorTimelineWidget leadId={lead.id} />,
     },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
+  ];
+
+  // Ask is a conversation, not a part of the record: the button in the
+  // panel's head turns the panel into it, and back.
+  const ask = isWriter ? (
         <AskTab
           subject={`the contact "${displayName}" (lead id ${lead.id})`}
           intro="Ask FlowPilot about this contact. Your question opens in FlowChat, where it reads the activity log, deals and emails."
@@ -484,9 +510,7 @@ export default function LeadDetailPage() {
             'Draft a follow-up email',
           ]}
         />
-      ),
-    },
-  ];
+      ) : undefined;
 
   return (
     <AdminLayout>
@@ -517,7 +541,7 @@ export default function LeadDetailPage() {
             onClick={panel.toggle}
             aria-label={panel.open ? 'Hide contact details' : 'Show contact details'}
             aria-pressed={panel.open}
-            title="Info, process, emails, visits"
+            title="Tasks, deals, process, details"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
@@ -641,14 +665,6 @@ export default function LeadDetailPage() {
               )}
             </section>
 
-            {/* Deals Section — the process flow's "Open the deal" scrolls here. */}
-            <div id="lead-deals">
-              <DealSection leadId={lead.id} />
-            </div>
-
-            {/* Tasks */}
-            <CrmTasksCard leadId={lead.id} />
-
             {/* Discuss: composer + unified cross-module timeline. The ACTION
                 surface — you come here to write, not to read. Notes are the Note
                 tab; a separate "Add Note" card used to write to the same
@@ -659,7 +675,9 @@ export default function LeadDetailPage() {
 
         <SidePanel
           label="Contact details"
-          tabs={tabs}
+          title="Contact"
+          sections={sections}
+          ask={ask}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}

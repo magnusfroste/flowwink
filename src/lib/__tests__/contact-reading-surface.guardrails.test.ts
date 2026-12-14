@@ -8,6 +8,11 @@
  * with score, three buttons and a red trash can next to Email, contact info,
  * source, predictive score and consent beside the work, the email and visitor
  * drill-downs under it.
+ *
+ * 2026-12-13: the panel is SECTIONS, not tabs (Claude's activity panel:
+ * every part named and shown at once, each folded by a click). Tasks and deals
+ * moved from the middle into it; the middle is the story — where we stand and
+ * the conversation.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -28,31 +33,39 @@ describe('the middle is the work', () => {
     expect(main).toMatch(/Added \{day\(lead\.created_at\)\}/);
   });
 
-  it('where we stand, deals, tasks and the conversation stay in the middle', () => {
-    for (const marker of ['Where we stand', 'id="lead-deals"', '<CrmTasksCard', '<RecordDiscussPanel']) {
+  it('where we stand and the conversation are the middle', () => {
+    for (const marker of ['Where we stand', '<RecordDiscussPanel']) {
       expect(main, marker).toContain(marker);
     }
   });
 
-  it('details are not in the middle — they are tabs of the side panel', () => {
-    for (const c of ['<LeadPredictiveScoreCard', '<LeadConsentCard', '<LeadCommunicationsCard', '<VisitorTimelineWidget', '<LeadProcessFlow', 'points']) {
+  it('the working parts and the details are sections of the side panel, not cards in the middle', () => {
+    for (const c of ['<CrmTasksCard', '<DealSection', '<LeadPredictiveScoreCard', '<LeadConsentCard', '<LeadCommunicationsCard', '<VisitorTimelineWidget', '<LeadProcessFlow', 'points']) {
       expect(main, c).not.toContain(c);
     }
-    expect(tab('info')).toMatch(/<LeadPredictiveScoreCard[\s\S]*<LeadConsentCard/);
+    expect(tab('tasks')).toMatch(/<CrmTasksCard leadId=\{lead\.id\} bare \/>/);
+    expect(tab('deals')).toMatch(/id="lead-deals"[\s\S]*<DealSection leadId=\{lead\.id\} variant="panel" \/>/);
+    expect(tab('details')).toMatch(/<LeadPredictiveScoreCard[\s\S]*<LeadConsentCard/);
     expect(tab('process')).toContain('<LeadProcessFlow');
     expect(tab('emails')).toContain('<LeadCommunicationsCard');
     expect(tab('visits')).toContain('<VisitorTimelineWidget');
+    // Order: the work first, then what the page knows; drill-downs folded.
+    const order = ['tasks', 'deals', 'process', 'details', 'emails', 'visits'].map((id) => page.indexOf(`id: '${id}'`));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(tab('emails')).toMatch(/collapsed: true/);
+    expect(tab('visits')).toMatch(/collapsed: true/);
   });
 
   it('the score keeps saying it is counting, not judging', () => {
-    expect(tab('info')).toMatch(/not an AI judgement/);
+    expect(tab('details')).toMatch(/not an AI judgement/);
   });
 });
 
 describe('the panel and the actions', () => {
-  it('uses the platform panel, closed by default, remembered as the contact surface', () => {
+  it('uses the platform panel as sections, open on a wide screen, remembered as the contact surface', () => {
     expect(page).toMatch(/from '@\/components\/admin\/side-panel\/SidePanel'/);
-    expect(page).toMatch(/useSidePanelState\('contact', 'info'\)/);
+    expect(page).toMatch(/useSidePanelState\('contact', 'details', true\)/);
+    expect(page).toMatch(/sections=\{sections\}/);
     expect(page).toMatch(/onClick=\{panel\.toggle\}/);
   });
 
@@ -67,7 +80,8 @@ describe('the panel and the actions', () => {
   });
 
   it('Ask hands off to FlowChat through the shared tab — no AI call of its own', () => {
-    expect(tab('ask')).toMatch(/<AskTab/);
+    expect(page).toMatch(/const ask = isWriter \? \(\s*<AskTab/);
+    expect(page).toMatch(/ask=\{ask\}/);
     expect(page).not.toMatch(/functions\.invoke\('chat-completion'|functions\/v1\/chat-completion/);
   });
 });
