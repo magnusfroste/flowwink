@@ -25,7 +25,9 @@ const walk = (dir: string): string[] =>
   });
 
 const surfaces = walk(join(ROOT, 'src'))
-  .filter((p) => !p.includes('side-panel/'))
+  // A chat is not a reading surface: it runs edge to edge, and its panel
+  // (ChatSidePanel) is the same SidePanel docked at the page's edge.
+  .filter((p) => !p.includes('side-panel/') && !p.endsWith('chat/ChatSidePanel.tsx'))
   .map((p) => ({ file: relative(ROOT, p), text: readFileSync(p, 'utf-8') }))
   .filter(({ text }) => /from '@\/components\/admin\/side-panel\/SidePanel'/.test(text));
 

@@ -1,4 +1,6 @@
 import type { ReactNode, DragEvent } from 'react';
+import { PanelRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * The frame FlowChat and Flowwork share — one layout, two assistants.
@@ -21,6 +23,7 @@ export function ChatShell({
   actions,
   sessions,
   aside,
+  panel,
   children,
   onDrop,
 }: {
@@ -33,6 +36,8 @@ export function ChatShell({
   sessions?: ReactNode;
   /** Usually <ChatSidePanel …/>: the session's overview and its outputs. */
   aside?: ReactNode;
+  /** The panel's show/hide button, last in the head as on every surface. */
+  panel?: { open: boolean; onToggle: () => void };
   children: ReactNode;
   onDrop?: (e: DragEvent) => void;
 }) {
@@ -54,7 +59,29 @@ export function ChatShell({
             </div>
             {mobileSessions && <div className="md:hidden">{mobileSessions}</div>}
           </div>
-          {actions && <div className="flex items-center gap-1.5 flex-wrap justify-end">{actions}</div>}
+          {/* The actions may wrap on a narrow column; the panel button keeps
+              its place, last on the first line, as on every surface. */}
+          <div className="flex min-w-0 items-center gap-1.5">
+            {actions && <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{actions}</div>}
+            {panel && (
+              <>
+                <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+                <button
+                  type="button"
+                  onClick={panel.onToggle}
+                  aria-pressed={panel.open}
+                  aria-label={panel.open ? 'Hide the overview' : 'Show the overview'}
+                  title="Overview and outputs"
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                    panel.open && 'bg-muted text-foreground',
+                  )}
+                >
+                  <PanelRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
         <div className="flex-1 flex flex-col min-h-0">{children}</div>
       </div>

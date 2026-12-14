@@ -80,6 +80,11 @@ category: general
   (`useSidePanelState(surface, tab, true)`): its sections are part of the
   first read. On a phone it never opens by itself: a sheet would cover the
   record.
+- **What a page makes opens in the panel** (`focus={{ title, content }}`):
+  it fills the panel, which widens, with Overview to go back. The chats
+  (FlowChat, Flowwork) are the first users: a document or a post the chat
+  wrote is their artifact. A chat's panel docks at the page's edge (`edge`)
+  and is shown and hidden from the chat's head (`ChatShell panel`).
 - In sections, **Ask** is not a section but a mode: the button in the
   panel's head (`ask={…}`) turns the panel into it and back.
 - Each surface chooses its tabs or sections. One with nothing to show is
