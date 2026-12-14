@@ -30,9 +30,11 @@ export interface EntityActivityTimelineProps {
   entityId: string;
   title?: string;
   compact?: boolean;
+  /** Inside a side panel: no card or heading, the form stacked to its width. */
+  bare?: boolean;
 }
 
-export function EntityActivityTimeline({ entityType, entityId, title = 'Activity', compact }: EntityActivityTimelineProps) {
+export function EntityActivityTimeline({ entityType, entityId, title = 'Activity', compact, bare = false }: EntityActivityTimelineProps) {
   // datetime-local is the business's wall clock; the column is an instant.
   const clock = useBusinessClock();
   const { formatDateTime } = usePlatformFormat();
@@ -61,17 +63,20 @@ export function EntityActivityTimeline({ entityType, entityId, title = 'Activity
     setDueAt('');
   };
 
+  const Frame = bare ? 'div' : Card;
   return (
-    <Card className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <Badge variant="secondary">{items.length}</Badge>
-      </div>
+    <Frame className={bare ? 'space-y-4' : 'p-4 space-y-4'}>
+      {!bare && (
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <Badge variant="secondary">{items.length}</Badge>
+        </div>
+      )}
 
       <div className="space-y-2">
-        <div className="flex gap-2">
+        <div className={bare ? 'flex flex-col gap-2' : 'flex gap-2'}>
           <Select value={type} onValueChange={(v) => setType(v as EntityActivityType)}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+            <SelectTrigger className={bare ? 'w-full' : 'w-32'}><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(TYPE_META).map(([k, v]) => (
                 <SelectItem key={k} value={k}>{v.label}</SelectItem>
@@ -80,24 +85,26 @@ export function EntityActivityTimeline({ entityType, entityId, title = 'Activity
           </Select>
           <Input placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
           {(type === 'todo' || type === 'meeting' || type === 'call') && (
-            <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-52" />
+            <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className={bare ? 'w-full' : 'w-52'} />
           )}
         </div>
         {!compact && (
           <Textarea placeholder="Details (optional)" value={body} onChange={(e) => setBody(e.target.value)} rows={2} />
         )}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             Tip: type <code className="px-1 rounded bg-muted">@name</code> to auto-follow teammates.
           </p>
-          <Button size="sm" onClick={handleAdd} disabled={create.isPending}>Add</Button>
+          <Button size="sm" variant={bare ? 'outline' : 'default'} className={bare ? 'h-7 text-xs' : undefined} onClick={handleAdd} disabled={create.isPending}>Add</Button>
         </div>
       </div>
 
       <div className="space-y-2">
         {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {!isLoading && items.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">No activity yet</p>
+          bare
+            ? <p className="text-xs text-muted-foreground">No notes yet</p>
+            : <p className="text-sm text-muted-foreground text-center py-4">No activity yet</p>
         )}
         {items.map((a) => {
           const Icon = TYPE_META[a.activity_type]?.icon ?? FileText;
@@ -135,6 +142,6 @@ export function EntityActivityTimeline({ entityType, entityId, title = 'Activity
           );
         })}
       </div>
-    </Card>
+    </Frame>
   );
 }

@@ -44,7 +44,7 @@ describe('Schedule activity asks what kind, when and who', () => {
 
 describe('one next-step system, on the contact and on the deal', () => {
   it('the deal page carries the Tasks card the kanban chip reads', () => {
-    expect(read('src/pages/admin/DealDetailPage.tsx')).toMatch(/<CrmTasksCard dealId=\{deal\.id\} \/>/);
+    expect(read('src/pages/admin/DealDetailPage.tsx')).toMatch(/<CrmTasksCard dealId=\{deal\.id\}( bare)? \/>/); // the deal: a section of its Activity panel
     expect(read('src/pages/admin/LeadDetailPage.tsx')).toMatch(/<CrmTasksCard leadId=\{lead\.id\}( bare)? \/>/); // the contact: a section of its panel
   });
 

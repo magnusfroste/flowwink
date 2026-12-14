@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +36,11 @@ interface ActivityTimelineProps {
   showAddForm?: boolean;
   title?: string;
   description?: string;
+  /**
+   * Inside a side panel: no card, the form stacked to the panel's width —
+   * the panel's section already names it (a deal's Activity panel, 2026-12-14).
+   */
+  bare?: boolean;
 }
 
 const ICON_MAP: Record<string, typeof Phone> = {
@@ -58,6 +63,7 @@ export function ActivityTimeline({
   showAddForm = true,
   title = 'Activity Timeline',
   description = 'Track calls, emails, meetings and notes',
+  bare = false,
 }: ActivityTimelineProps) {
   // datetime-local is the business's wall clock; the column is an instant.
   const clock = useBusinessClock();
@@ -77,30 +83,38 @@ export function ActivityTimeline({
     setIsAdding(false);
   };
 
+  const addButton = showAddForm && onAddActivity && !isAdding && (
+    <Button variant="outline" size="sm" className={cn(bare && 'h-7 text-xs')} onClick={() => setIsAdding(true)}>
+      <Plus className={cn('mr-1', bare ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
+      Add
+    </Button>
+  );
+  const Frame = bare ? BareFrame : Card;
+  const Body = bare ? BareBody : CardContent;
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <div>
-          <CardTitle className="text-base">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </div>
-        {showAddForm && onAddActivity && !isAdding && (
-          <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Frame>
+      {bare ? (
+        addButton && <div className="mb-3 flex justify-end">{addButton}</div>
+      ) : (
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div>
+            <CardTitle className="text-base">{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </div>
+          {addButton}
+        </CardHeader>
+      )}
+      <Body className="space-y-4">
         {/* Add Activity Form */}
         {isAdding && (
-          <div className="border rounded-lg p-4 space-y-3 bg-muted/30">
-            <div className="flex gap-2">
+          <div className={cn('border rounded-lg space-y-3 bg-muted/30', bare ? 'p-3' : 'p-4')}>
+            <div className={cn('flex gap-2', bare && 'flex-col')}>
               <Select 
                 value={newActivity.type} 
                 onValueChange={(v) => setNewActivity({ ...newActivity, type: v as ActivityType })}
               >
-                <SelectTrigger className="w-32">
+                <SelectTrigger className={bare ? 'w-full' : 'w-32'}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -122,12 +136,12 @@ export function ActivityTimeline({
               onChange={(e) => setNewActivity({ ...newActivity, description: e.target.value })}
               rows={2}
             />
-            <div className="flex items-center gap-2">
+            <div className={cn('flex gap-2', bare ? 'flex-col items-start' : 'items-center')}>
               <Input
                 type="datetime-local"
                 value={newActivity.scheduledAt}
                 onChange={(e) => setNewActivity({ ...newActivity, scheduledAt: e.target.value })}
-                className="w-auto"
+                className={bare ? 'w-full' : 'w-auto'}
               />
               <span className="text-xs text-muted-foreground">Scheduled (optional)</span>
             </div>
@@ -249,7 +263,15 @@ export function ActivityTimeline({
             })}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </Body>
+    </Frame>
   );
+}
+
+function BareFrame({ children }: { children: ReactNode }) {
+  return <div>{children}</div>;
+}
+
+function BareBody({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={className}>{children}</div>;
 }

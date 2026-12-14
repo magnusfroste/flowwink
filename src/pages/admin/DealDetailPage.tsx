@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { SubjectReports } from '@/components/admin/reports/SubjectReports';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -30,22 +30,30 @@ import { DealQuotesCard } from '@/components/admin/deals/DealQuotesCard';
 import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
 import { DealHistoryTimeline } from '@/components/admin/deals/DealHistoryTimeline';
 import { LostReasonDialog, lostReasonLabel } from '@/components/admin/crm/LostReasonDialog';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
+import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
+import { useCrmTasks } from '@/hooks/useCrmTasks';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount } from '@/hooks/useDealsParity';
-import { Building, Calendar, DollarSign, MoreHorizontal, Package, PanelRight, Share, User, Users } from 'lucide-react';
+import { Activity, Building, Calendar, DollarSign, Package, PanelRight, Share, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency } from '@/lib/platform-fallbacks';
 
+/** Two panels beside the deal only on a window this wide; below, one at a time. */
+const BOTH_FIT = 1600;
+
 /**
- * A deal, on the admin-surface rule (docs/contributing/admin-surfaces.md,
- * 2026-12-13): the work in the middle — where it stands, quotes, next steps,
- * what happened — and what the page knows ABOUT the deal (value details, team,
- * tags, followers, the contact, its change history, reports) in the side
- * panel, closed until asked for. Delete is behind ···, never beside the work.
+ * A deal, on the contact's pattern (docs/contributing/admin-surfaces.md, "Two
+ * panels on a record", 2026-12-14 — Magnus: "kör på den som en standard"):
+ * the deal itself in the middle — where it stands, the notes, the quotes; its
+ * Activity panel (tasks, the log, notes, what the agents changed, the change
+ * history) open by default; what we know ABOUT it (value, team, contact,
+ * tags, followers, reports) and Ask in the side panel, closed. The deal's
+ * name in the breadcrumb is its menu; delete is last there, for admins.
  */
 export default function DealDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -64,7 +72,16 @@ export default function DealDetailPage() {
   const { formatCurrency, formatDate, formatDateTime } = usePlatformFormat();
   const [showLostDialog, setShowLostDialog] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const panel = useSidePanelState('deal', 'info');
+  // Activity (what happens) open by default, details (what we know) closed —
+  // the details panel keeps the old 'deal' key, so a remembered choice holds.
+  const panel = useSidePanelState('deal-activity', 'tasks', true);
+  const detailsPanel = useSidePanelState('deal', 'info');
+  const { data: openTasks = [] } = useCrmTasks({ dealId: id });
+  // Both remembered open, then the window shrank: keep the Activity panel.
+  useEffect(() => {
+    if (panel.open && detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (isLoading) {
     return (
@@ -136,19 +153,74 @@ export default function DealDetailPage() {
     await navigator.clipboard.writeText(window.location.href);
     toast.success('Link copied — colleagues with access open this deal');
   };
+  // Opening one panel closes the other unless the window holds both beside
+  // the deal (BOTH_FIT); a sheet on a phone is one at a time anyway.
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [panel, detailsPanel] : [detailsPanel, panel];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showHistory = () => {
+    if (detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
+    panel.show('history');
+  };
 
   /*
-   * The side panel: what this page knows ABOUT the deal, closed until asked
-   * for. The middle keeps the work — stage, quotes, tasks, activity.
+   * The Activity panel: what HAPPENS with the deal over time — the tasks
+   * ahead, the log of calls and meetings, the notes, what the agents changed
+   * and the change history. Open by default on a wide screen.
    */
-  const tabs: SidePanelTab[] = [
+  const sections: SidePanelSection[] = [
+    {
+      id: 'tasks',
+      label: 'Tasks',
+      count: openTasks.length || null,
+      content: <CrmTasksCard dealId={deal.id} bare />,
+    },
+    {
+      // Calls, emails, meetings and notes on the deal (deal_activities).
+      id: 'log',
+      label: 'Log',
+      content: (
+        <ActivityTimeline
+          activities={activities || []}
+          onAddActivity={handleAddActivity}
+          onMarkComplete={handleMarkComplete}
+          isLoading={activitiesLoading}
+          bare
+        />
+      ),
+    },
+    {
+      // Notes, to-dos, calls and meetings (the universal entity activity).
+      id: 'notes',
+      label: 'Notes',
+      content: <EntityActivityTimeline entityType="deal" entityId={deal.id} bare />,
+    },
+    {
+      // What FlowPilot and the connected agents changed on the deal.
+      id: 'agents',
+      label: 'Agents',
+      content: <AgentWorkList scope={{ dealId: deal.id }} empty="No agent has changed anything on this deal yet." />,
+    },
+    {
+      // What moved, when, by whom.
+      id: 'history',
+      label: 'Change history',
+      collapsed: true,
+      content: <DealHistoryTimeline dealId={deal.id} />,
+    },
+  ];
+
+  /*
+   * The side panel: what we KNOW about the deal, closed until asked for.
+   */
+  const detailSections: SidePanelSection[] = [
     {
       id: 'info',
-      label: 'Info',
+      label: 'Deal',
       content: (
-        <div className="space-y-6 text-[13px]">
-          <section className="space-y-2.5">
-            <h4 className="text-xs font-medium text-muted-foreground">Deal</h4>
+        <div className="space-y-2.5 text-[13px]">
             {deal.product && (
               <div className="flex items-center gap-2.5">
                 <Package className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -185,11 +257,15 @@ export default function DealDetailPage() {
                 </SelectContent>
               </Select>
             </div>
-          </section>
-
-          {lead && (
-            <section className="space-y-2.5">
-              <h4 className="text-xs font-medium text-muted-foreground">Contact</h4>
+                  </div>
+      ),
+    },
+    {
+      id: 'contact',
+      label: 'Contact',
+      hidden: !lead,
+      content: lead ? (
+        <div className="space-y-2.5 text-[13px]">
               <div className="flex items-center gap-2.5">
                 <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <Link to={`/admin/leads/${lead.id}`} className="truncate hover:underline">{contactName}</Link>
@@ -200,59 +276,68 @@ export default function DealDetailPage() {
                   <span>{lead.companies.name}</span>
                 </div>
               )}
-            </section>
-          )}
-
-          <section className="space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground">Tags</h4>
-            <EntityTags entityType="deal" entityId={deal.id} scope="deal" />
-          </section>
-
-          <section className="space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground">Followers</h4>
-            <EntityFollowers entityType="deal" entityId={deal.id} compact />
-          </section>
-        </div>
-      ),
+                    </div>
+      ) : null,
     },
     {
-      // Change history — what moved, when, by whom.
-      id: 'history',
-      label: 'History',
-      content: <DealHistoryTimeline dealId={deal.id} />,
+      id: 'tags',
+      label: 'Tags',
+      content: <EntityTags entityType="deal" entityId={deal.id} scope="deal" />,
+    },
+    {
+      id: 'followers',
+      label: 'Followers',
+      content: <EntityFollowers entityType="deal" entityId={deal.id} compact />,
     },
     {
       // What agents worked out about this deal.
       id: 'reports',
       label: 'Reports',
+      collapsed: true,
       content: id ? <SubjectReports subjectType="deal" subjectId={id} /> : null,
-    },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
-        <AskTab
-          subject={`the deal "${title}" (deal id ${deal.id})`}
-          intro="Ask FlowPilot about this deal. Your question opens in FlowChat, where it reads the deal, its quotes, tasks and the contact's history."
-          suggestions={[
-            'Summarise where this deal stands',
-            'What is the next step to close it, and why?',
-            'Draft a follow-up email to the contact',
-          ]}
-        />
-      ),
     },
   ];
 
+  // Ask is a conversation, not a part of the record: the button in the
+  // panel's head turns the panel into it, and back.
+  const ask = isWriter ? (
+    <AskTab
+      subject={`the deal "${title}" (deal id ${deal.id})`}
+      intro="Ask FlowPilot about this deal. Your question opens in FlowChat, where it reads the deal, its quotes, tasks and the contact's history."
+      suggestions={[
+        'Summarise where this deal stands',
+        'What is the next step to close it, and why?',
+        'Draft a follow-up email to the contact',
+      ]}
+    />
+  ) : undefined;
+
   return (
     <AdminLayout>
-      {/* The top bar: where you are on the left, what you can do on the right. */}
+      {/* The top bar: the deal and its menu on the left, what you do next
+          and the two panels on the right. */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px] text-muted-foreground">
           <Link to="/admin/deals" className="shrink-0 hover:text-foreground">Deals</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{title}</span>
+          <RecordTitleMenu name={title} label={`${title} — actions`}>
+            {lead && (
+              <DropdownMenuItem onSelect={() => navigate(`/admin/leads/${lead.id}`)}>Open contact</DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={showHistory}>Change history</DropdownMenuItem>
+            <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+            {/* Admin-only hard delete, for test and training data. A real lost
+                deal is moved to closed_lost — deleting rewrites funnel history,
+                which is why the agent surface refuses this verb entirely. */}
+            {isAdmin && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
+                  Delete deal
+                </DropdownMenuItem>
+              </>
+            )}
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {lead && (
@@ -273,34 +358,24 @@ export default function DealDetailPage() {
             variant="ghost"
             size="sm"
             className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-            onClick={panel.toggle}
-            aria-label={panel.open ? 'Hide deal details' : 'Show deal details'}
+            onClick={() => togglePanel('activity')}
+            aria-label={panel.open ? 'Hide activity' : 'Show activity'}
             aria-pressed={panel.open}
-            title="Info, history, reports"
+            title="Activity — tasks, log, notes, agents, history"
+          >
+            <Activity className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, detailsPanel.open && 'bg-muted text-foreground')}
+            onClick={() => togglePanel('details')}
+            aria-label={detailsPanel.open ? 'Hide deal details' : 'Show deal details'}
+            aria-pressed={detailsPanel.open}
+            title="Details — value, team, contact, tags, followers, reports, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => panel.show('history')}>Change history</DropdownMenuItem>
-              {/* Admin-only hard delete, for test and training data. A real lost
-                  deal is moved to closed_lost — deleting rewrites funnel history,
-                  which is why the agent surface refuses this verb entirely. */}
-              {isAdmin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
-                    Delete deal
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -356,34 +431,30 @@ export default function DealDetailPage() {
             </section>
           )}
 
-          {/* Quotes attached to this deal */}
+          {/* Quotes attached to this deal — part of the deal itself. Its
+              tasks, log and notes are the Activity panel's. */}
           <DealQuotesCard dealId={deal.id} leadId={deal.lead_id} />
-
-          {/* The deal's next steps — the same crm_tasks the kanban chip and the
-              overdue stripe read, so what is scheduled here is what the board
-              shows. Schedule activity, as Odoo has it, on the deal itself. */}
-          <CrmTasksCard dealId={deal.id} />
-
-          {/* Activity Timeline (legacy deal_activities) */}
-          <ActivityTimeline
-            activities={activities || []}
-            onAddActivity={handleAddActivity}
-            onMarkComplete={handleMarkComplete}
-            isLoading={activitiesLoading}
-          />
-
-          {/* Universal activity timeline (notes / todos / calls / meetings) */}
-          <EntityActivityTimeline entityType="deal" entityId={deal.id} title="Notes & Tasks" />
           </ReadingColumn>
         </main>
 
         <SidePanel
-          label="Deal details"
-          tabs={tabs}
+          label="Deal activity"
+          title="Activity"
+          sections={sections}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}
           onOpenChange={panel.setOpen}
+        />
+        <SidePanel
+          label="Deal details"
+          title="Details"
+          sections={detailSections}
+          ask={ask}
+          active={detailsPanel.tab}
+          onActiveChange={detailsPanel.setTab}
+          open={detailsPanel.open}
+          onOpenChange={detailsPanel.setOpen}
         />
       </div>
 

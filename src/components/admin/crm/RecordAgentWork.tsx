@@ -44,12 +44,12 @@ export function AgentWorkList({
   empty,
   limit = LIMIT,
 }: {
-  scope: { leadId: string } | { agent: AgentName };
+  scope: { leadId: string } | { dealId: string } | { agent: AgentName };
   empty: string;
   limit?: number;
 }) {
   const active = useActiveModules();
-  const key = 'leadId' in scope ? ['lead', scope.leadId] : ['agent', scope.agent];
+  const key = 'leadId' in scope ? ['lead', scope.leadId] : 'dealId' in scope ? ['deal', scope.dealId] : ['agent', scope.agent];
   const { data, isLoading } = useQuery({
     queryKey: ['record-agent-work', ...key],
     staleTime: 60_000,
@@ -57,7 +57,11 @@ export function AgentWorkList({
       let q = supabase
         .from('agent_activity')
         .select('id, agent, api_key_id, skill_name, status, created_at, input');
-      q = 'leadId' in scope ? q.eq('input->>lead_id', scope.leadId) : q.eq('agent', scope.agent);
+      q = 'leadId' in scope
+        ? q.eq('input->>lead_id', scope.leadId)
+        : 'dealId' in scope
+          ? q.eq('input->>deal_id', scope.dealId)
+          : q.eq('agent', scope.agent);
       const { data: rows, error } = await q
         .order('created_at', { ascending: false })
         .limit(limit * 5);
