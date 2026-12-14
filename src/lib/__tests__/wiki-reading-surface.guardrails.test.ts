@@ -39,7 +39,7 @@ describe('innehållet först', () => {
     const article = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
     expect(article).not.toMatch(/<WikiTagEditor|<WikiTOC|<Badge/);
     expect(page).toMatch(/id: 'outline', label: 'Outline'/);
-    const info = page.slice(page.indexOf("id: 'info'"), page.indexOf("id: 'history'"));
+    const info = page.slice(page.indexOf("id: 'info'"), page.indexOf("id: 'links'"));
     expect(info).toMatch(/<WikiTagEditor/);
   });
 });
@@ -54,11 +54,11 @@ describe('panelen till höger är valfri', () => {
     expect(panelState).toMatch(/\} catch \{/);
   });
 
-  it('en knapp uppe till höger öppnar den, och raden under texten öppnar rätt flik', () => {
-    expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+  it('en knapp uppe till höger öppnar den, och raden under texten öppnar rätt del', () => {
+    expect(page).toMatch(/onClick=\{\(\) => togglePanel\('details'\)\}/);
     expect(page).toMatch(/aria-pressed=\{panel\.open\}/);
-    expect(page).toMatch(/panel\.show\('links'\)/);
-    expect(page).toMatch(/panel\.show\('history'\)/);
+    expect(page).toMatch(/showPanel\('details', 'links'\)/);
+    expect(page).toMatch(/showPanel\('activity', 'history'\)/);
   });
 
   it('är en plattformskomponent, inte wikins egen', () => {
@@ -98,7 +98,7 @@ describe('sidlistan', () => {
 
   it('i redigeringsläge står listan kvar (inget sidledshopp), panelen kliver undan', () => {
     expect(page).toMatch(/const writing = editing && !!page/);
-    expect(page).toMatch(/\{!writing && \(\s*<SidePanel/);
+    expect(page.match(/\{!writing && \(\s*<SidePanel/g)?.length).toBe(2);
     // Listan är klickbar medan man skriver — att lämna osparad text frågar först.
     expect(page).toMatch(/useUnsavedChanges\(\{ hasChanges: dirty \}\)/);
     expect(page).toMatch(/<UnsavedChangesDialog blocker=\{blocker\} \/>/);
@@ -171,5 +171,42 @@ describe('rubrikerna ryms', () => {
   it('brödtextens rubriker har en lugnare skala än prose', () => {
     expect(md).toMatch(/prose-headings:text-balance/);
     expect(md).toMatch(/prose-h2:text-\[1\.3em\]/);
+  });
+});
+
+/*
+ * Som en kontakt (Magnus 2026-12-14): "jag noterar att vi har minimenu i side
+ * panel och att revisioner inte ligger i en activity panel … skall vi inte
+ * försöka likna contacts". Två paneler — Activity (sidans versioner) och
+ * detaljerna (disposition, info, länkar, Ask) — delar i stället för flikar,
+ * och sidans namn är menyn.
+ */
+describe('wikin är byggd som en kontakt', () => {
+  it('versionerna står i Activity-panelen, inte bland detaljerna', () => {
+    expect(page).toMatch(/useSidePanelState\('wiki-activity', 'history'\)/);
+    const activity = page.slice(page.indexOf('const activitySections'), page.indexOf('const sections'));
+    expect(activity).toMatch(/<WikiHistoryList/);
+    const details = page.slice(page.indexOf('const sections'), page.indexOf('const ask ='));
+    expect(details).not.toMatch(/<WikiHistoryList/);
+  });
+
+  it('detaljerna är delar, inte flikar — och Ask sitter i panelens huvud', () => {
+    expect(page).not.toMatch(/SidePanelTab|tabs=\{/);
+    expect(page).toMatch(/sections=\{sections\}\s*ask=\{ask\}/);
+    expect(page).not.toMatch(/id: 'ask'/);
+  });
+
+  it('sidans namn är menyn; ingen ··· uppe till höger', () => {
+    expect(page).toMatch(/<RecordTitleMenu name=\{page\.title \|\| slug\}/);
+    expect(page).not.toMatch(/MoreHorizontal/);
+    const menu = page.slice(page.indexOf('<RecordTitleMenu'), page.indexOf('</RecordTitleMenu>'));
+    // Radera sist, efter en avdelare.
+    expect(menu.trimEnd().endsWith('Delete page</DropdownMenuItem>')).toBe(true);
+    expect(menu).toMatch(/<ReadingTextSize \/>/);
+  });
+
+  it('under BOTH_FIT är en panel öppen i taget', () => {
+    expect(page).toMatch(/const BOTH_FIT = \d+;/);
+    expect(page).toMatch(/other\.open && window\.innerWidth < BOTH_FIT\) other\.setOpen\(false\)/);
   });
 });

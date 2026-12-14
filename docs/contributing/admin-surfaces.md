@@ -102,7 +102,8 @@ category: general
   panel's head (`ask={…}`) turns the panel into it and back.
 - Each surface chooses its tabs or sections. One with nothing to show is
   `hidden`. Typical sets:
-  - document (wiki, KB, contract template): Outline · Info · History · Links · Ask
+  - wiki page, as a record (2026-12-14): Activity = Versions; details = Outline · Info · Links, and Ask in the head
+  - document (KB, contract template): Outline · Info · History · Links · Ask
   - person or company (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
   - money (invoice, quote, order): Payments · History · Ask
 - **Ask** is always FlowPilot. It hands the question to FlowChat
@@ -171,8 +172,12 @@ reads `FlowPilot ▾` (behaviour, what needs you, FlowChat, copy link,
 Modules) and ends with an Activity toggle: what it changed lately
 (`AgentWorkList scope={{ agent }}`, the reader behind a contact's Agents
 section). Tabs stay in the middle — they are where you read, not what you
-do. A page with too little happening for its own Activity panel (a wiki
-page, a document, an editor) takes only the name menu.
+do. A wiki page has both panels and the name menu, like a contact: its
+versions are its Activity, the outline, tags and links its details, both
+closed until asked for (it is read first), and below `BOTH_FIT` (1800 px —
+it has its page list too) one at a time. A page with too little happening
+for its own Activity panel (a document, an editor) takes only the name
+menu.
 
 ### 4. The list on the left is for coming back; search is for finding
 
