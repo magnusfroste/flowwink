@@ -13,6 +13,11 @@
  * every part named and shown at once, each folded by a click). Tasks and deals
  * moved from the middle into it; the middle is the story — where we stand and
  * the conversation.
+ *
+ * 2026-12-14: the panel is the ACTIVITY (Magnus: "är inte det aktiviteter som
+ * skall ligga på den — den är väl default synlig"): tasks, the log, emails,
+ * visits. The record itself — where we stand, the deals, the process, the
+ * details — is the middle again.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -21,6 +26,7 @@ import { join } from 'node:path';
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
 const page = read('src/pages/admin/LeadDetailPage.tsx');
 const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
+const details = page.slice(page.indexOf('const details = ('), page.indexOf('const sections: SidePanelSection[]'));
 const tab = (id: string) => {
   const start = page.indexOf(`id: '${id}'`);
   const next = page.indexOf("      id: '", start + 1);
@@ -33,38 +39,38 @@ describe('the middle is the work', () => {
     expect(main).toMatch(/Added \{day\(lead\.created_at\)\}/);
   });
 
-  it('where we stand and the conversation are the middle', () => {
-    for (const marker of ['Where we stand', '<RecordDiscussPanel']) {
-      expect(main, marker).toContain(marker);
-    }
+  it('the middle is the record: where we stand, the deals, the process, the details — in that order', () => {
+    const order = ['Where we stand', 'id="lead-deals"', '<DealSection leadId={lead.id}', 'id="lead-process"', '<LeadProcessFlow', 'id="lead-details"', '{details}']
+      .map((m) => main.indexOf(m));
+    expect(order.every((i) => i > 0), JSON.stringify(order)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(details).toMatch(/<LeadPredictiveScoreCard[\s\S]*<LeadConsentCard/);
   });
 
-  it('the working parts and the details are sections of the side panel, not cards in the middle', () => {
-    for (const c of ['<CrmTasksCard', '<DealSection', '<LeadPredictiveScoreCard', '<LeadConsentCard', '<LeadCommunicationsCard', '<VisitorTimelineWidget', '<LeadProcessFlow', 'points']) {
+  it('the activity is the side panel, not the middle', () => {
+    for (const c of ['<CrmTasksCard', '<RecordDiscussPanel', '<LeadCommunicationsCard', '<VisitorTimelineWidget']) {
       expect(main, c).not.toContain(c);
     }
     expect(tab('tasks')).toMatch(/<CrmTasksCard leadId=\{lead\.id\} bare \/>/);
-    expect(tab('deals')).toMatch(/id="lead-deals"[\s\S]*<DealSection leadId=\{lead\.id\} variant="panel" \/>/);
-    expect(tab('details')).toMatch(/<LeadPredictiveScoreCard[\s\S]*<LeadConsentCard/);
-    expect(tab('process')).toContain('<LeadProcessFlow');
+    expect(tab('log')).toMatch(/<RecordDiscussPanel leadId=\{lead\.id\} email=\{lead\.email\} bare \/>/);
     expect(tab('emails')).toContain('<LeadCommunicationsCard');
     expect(tab('visits')).toContain('<VisitorTimelineWidget');
-    // Order: the work first, then what the page knows; drill-downs folded.
-    const order = ['tasks', 'deals', 'process', 'details', 'emails', 'visits'].map((id) => page.indexOf(`id: '${id}'`));
+    // Order: what is ahead, what happened; the drill-downs folded.
+    const order = ['tasks', 'log', 'emails', 'visits'].map((id) => page.indexOf(`id: '${id}'`));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(tab('emails')).toMatch(/collapsed: true/);
     expect(tab('visits')).toMatch(/collapsed: true/);
   });
 
   it('the score keeps saying it is counting, not judging', () => {
-    expect(tab('details')).toMatch(/not an AI judgement/);
+    expect(details).toMatch(/not an AI judgement/);
   });
 });
 
 describe('the panel and the actions', () => {
-  it('uses the platform panel as sections, open on a wide screen, remembered as the contact surface', () => {
+  it('uses the platform panel as sections, open on the log on a wide screen, remembered as the contact surface', () => {
     expect(page).toMatch(/from '@\/components\/admin\/side-panel\/SidePanel'/);
-    expect(page).toMatch(/useSidePanelState\('contact', 'details', true\)/);
+    expect(page).toMatch(/useSidePanelState\('contact', 'log', true\)/);
     expect(page).toMatch(/sections=\{sections\}/);
     expect(page).toMatch(/onClick=\{panel\.toggle\}/);
   });

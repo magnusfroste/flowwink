@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronRight, LayoutList, Sparkles, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -47,6 +47,80 @@ export interface SidePanelSection {
  */
 const DOCKS_AT = 1024;
 
+/**
+ * How wide the docked panel is, in px: 384 to start (2026-12-14 — at 320 the
+ * activity and the deals were cramped beside the Modules drawer's 512), and
+ * the person drags it between MIN and MAX by its left edge. Remembered per
+ * panel and device, like the folds. Never more than WINDOW_SHARE of the
+ * window, so the record in the middle keeps its column.
+ */
+const PANEL_WIDTH = { start: 384, min: 320, max: 560 } as const;
+const WINDOW_SHARE = 0.4;
+
+function usePanelWidth(label: string) {
+  const key = `side-panel-width:${label}`;
+  const clamp = (n: number) => Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, n)));
+  const [width, setWidth] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem(key));
+      if (Number.isFinite(raw) && raw > 0) return clamp(raw);
+    } catch {
+      // Blocked storage: the starting width.
+    }
+    return PANEL_WIDTH.start;
+  });
+  const set = (n: number) => {
+    const next = clamp(n);
+    setWidth(next);
+    try { localStorage.setItem(key, String(next)); } catch { /* ignore */ }
+  };
+  return { width, set };
+}
+
+/**
+ * The panel's left edge, dragged to widen or narrow it — with the mouse, or
+ * with the arrow keys once focused. A double click puts it back.
+ */
+function ResizeEdge({ label, width, onWidth }: { label: string; width: number; onWidth: (n: number) => void }) {
+  const start = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const x0 = e.clientX;
+    const w0 = width;
+    const move = (ev: PointerEvent) => onWidth(w0 + (x0 - ev.clientX));
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      document.body.style.removeProperty('cursor');
+      document.body.style.removeProperty('user-select');
+    };
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label.toLowerCase()}`}
+      aria-valuemin={PANEL_WIDTH.min}
+      aria-valuemax={PANEL_WIDTH.max}
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Drag to resize · double-click to reset"
+      onPointerDown={start}
+      onDoubleClick={() => onWidth(PANEL_WIDTH.start)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); onWidth(width + 16); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); onWidth(width - 16); }
+      }}
+      className="group absolute -left-1.5 top-0 z-10 flex h-full w-3 cursor-col-resize justify-center focus-visible:outline-none"
+    >
+      <span className="h-full w-px bg-transparent transition-colors group-hover:bg-primary/40 group-focus-visible:bg-primary" />
+    </div>
+  );
+}
+
 export function SidePanel({
   label,
   tabs,
@@ -93,6 +167,7 @@ export function SidePanel({
 }) {
   const isMobile = useIsMobile();
   const wide = useMinWidth(DOCKS_AT);
+  const panelWidth = usePanelWidth(label);
   const asSheet = isMobile || !wide;
   const shown = (tabs ?? []).filter((t) => !t.hidden);
   const current = shown.find((t) => t.id === active) ?? shown[0];
@@ -180,16 +255,26 @@ export function SidePanel({
   }
 
   if (!open) return null;
+  // What a chat opened in the panel takes at least the room it had before
+  // the panel could be dragged; the person's own width wins when wider.
+  const docked = Math.min(
+    focus ? Math.max(panelWidth.width, 448) : panelWidth.width,
+    Math.round((typeof window === 'undefined' ? 1440 : window.innerWidth) * WINDOW_SHARE),
+  );
   return (
     <aside
       aria-label={label}
+      style={{ width: docked }}
       className={cn(
-        'flex shrink-0 flex-col',
+        // Slides in beside the page, as the Modules drawer does over it —
+        // without dimming the page, which stays the thing being worked on.
+        'relative flex shrink-0 flex-col animate-in fade-in-0 slide-in-from-right-4 duration-200',
         edge
-          ? cn('h-full border-l border-border/40 px-3 py-3 transition-[width]', focus ? 'w-[28rem] xl:w-[34rem]' : 'w-80')
-          : 'sticky top-4 max-h-[calc(100vh-6rem)] w-80 self-start border-l border-border/60 pl-4',
+          ? 'h-full border-l border-border/40 px-3 py-3'
+          : 'sticky top-4 max-h-[calc(100vh-6rem)] self-start border-l border-border/60 pl-4',
       )}
     >
+      <ResizeEdge label={label} width={panelWidth.width} onWidth={panelWidth.set} />
       {body}
     </aside>
   );
@@ -259,7 +344,7 @@ function SectionsBody({
         {ask && (
           <button
             type="button"
-            onClick={() => onActiveChange(asking ? 'details' : 'ask')}
+            onClick={() => onActiveChange(asking ? 'overview' : 'ask')}
             aria-pressed={asking}
             className={cn(
               'flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors',
