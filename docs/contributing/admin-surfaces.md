@@ -127,6 +127,30 @@ Top right, in this order:
 The left of the top bar is a list toggle and the breadcrumb (follow the
 record's parent where there is one).
 
+**The record's name is its menu (2026-12-14, first on the contact).** In
+Claude the session's name top left ("Flowwink Cloud ▾") opens everything you
+do with the session; in Figma and Google Docs the file's name does. A
+record does the same: the last crumb is `RecordTitleMenu`
+(`src/components/admin/side-panel/RecordTitleMenu.tsx`) — the record's name
+with a chevron, opening the actions ON the record (score, jump to a part,
+copy link, delete last after a separator). It replaces `···`: the menu sits
+by the name of the thing it acts on, and the top right keeps what you do
+next (primary, Share) and the panel toggles. Surfaces adopt it one at a
+time; until then `···` stays where rule 3 puts it.
+
+**Two panels on a record (2026-12-14, first on the contact).** Claude has
+two toggles, the activity panel and the side panel; a record can have both:
+- **Activity** (`Activity` icon, left of the two): what HAPPENS with the
+  record — tasks, the log and its timeline, what the agents changed
+  (`RecordAgentWork`: `agent_activity` rows naming the record, changes only,
+  read through the table's policy), emails, visits. Open by default where it
+  docks.
+- **Side panel** (`PanelRight`, right): what we KNOW about it — contact
+  details, source, score, consent — and Ask, a question about the record.
+  Closed by default.
+- One at a time below 1600 px (opening one closes the other); both beside
+  the record above it. Each remembers its width and folds.
+
 ### 4. The list on the left is for coming back; search is for finding
 
 - **Search first**, as the heaviest element in the column, opened with ⌘K.
