@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215160000",
-      "migrations_count": 808,
+      "migration_head": "20261215160001",
+      "migrations_count": 809,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3237,6 +3237,10 @@
         {
           "version": "20261215160000",
           "name": "ordern-tar-med-sig-sina-villkor"
+        },
+        {
+          "version": "20261215160001",
+          "name": "agentens-arbete-pa-en-order"
         }
       ]
     },
