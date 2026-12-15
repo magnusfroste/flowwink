@@ -32,6 +32,7 @@ import type { ModuleCapability } from "@/types/module-contracts";
 import type { ModuleStats } from "@/hooks/useModuleStats";
 import type { ModuleAutonomy, ModuleConfig, ModulesSettings, ConsultantAnonymization } from "@/hooks/useModules";
 import { useModules, useUpdateModules } from "@/hooks/useModules";
+import { useStorefront } from "@/hooks/useStorefront";
 import { formatDistanceToNow } from "date-fns";
 import { FlowPilotDetails } from "./FlowPilotDetails";
 import { ModuleSkillsSection } from "./ModuleSkillsSection";
@@ -316,6 +317,7 @@ export function ModuleDetailSheet({
   const apiExample = API_EXAMPLES[moduleId];
   const { data: modules } = useModules();
   const updateModules = useUpdateModules();
+  const { catalogOnly } = useStorefront();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -507,18 +509,22 @@ export function ModuleDetailSheet({
                       <div>
                         <span className="text-sm font-medium">Payment Mode</span>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {moduleConfig.optionalIntegrations?.includes('stripe')
+                          {catalogOnly
+                            ? 'This site does not sell on the website: customers are invoiced, and Stripe is not needed. Change it under Products → Settings.'
+                            : moduleConfig.optionalIntegrations?.includes('stripe')
                             ? 'Stripe is optional — sandbox mode activates automatically when Stripe is inactive.'
                             : 'Configure Stripe in Integrations to enable real payments.'}
                         </p>
                       </div>
-                      <Badge variant={isEnabled ? 'default' : 'secondary'} className="text-xs">
-                        Sandbox
+                      <Badge variant={isEnabled && !catalogOnly ? 'default' : 'secondary'} className="text-xs shrink-0">
+                        {catalogOnly ? 'Invoice' : 'Sandbox'}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      In sandbox mode an order is marked as paid at once, and the buyer gets the order confirmation and the receipt.
-                    </p>
+                    {!catalogOnly && (
+                      <p className="text-[11px] text-muted-foreground">
+                        In sandbox mode an order is marked as paid at once, and the buyer gets the order confirmation and the receipt.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div>
