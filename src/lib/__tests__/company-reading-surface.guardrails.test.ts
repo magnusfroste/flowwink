@@ -35,7 +35,7 @@ describe('the middle is the company', () => {
     }
   });
 
-  it('details are tabs of the side panel, not the middle', () => {
+  it('details are sections of the side panel, not the middle', () => {
     for (const c of ['company.website', 'company.vat_number', 'web_summary', '<CompanyContactsSection']) {
       expect(reading, c).not.toContain(c);
     }
@@ -47,27 +47,47 @@ describe('the middle is the company', () => {
   it('editing takes the middle and the panel steps aside', () => {
     expect(main).toMatch(/isEditing \? \(/);
     expect(main).toMatch(/editForm\.org_number/);
-    expect(page).toMatch(/\{!isEditing && \(\s*<SidePanel/);
+    expect(page.match(/\{!isEditing && \(\s*<SidePanel/g)).toHaveLength(2);
   });
 });
 
-describe('the panel and the actions', () => {
-  it('uses the platform panel, closed by default, remembered as the company surface', () => {
+describe('two panels and a name menu, as a contact', () => {
+  const bar = page.slice(page.indexOf('aria-label="Breadcrumb"'), page.indexOf('<main'));
+
+  it('Activity is open by default and tells what happens; the side panel is what we know, closed', () => {
+    expect(page).toMatch(/useSidePanelState\('company-activity', 'timeline', true\)/);
     expect(page).toMatch(/useSidePanelState\('company', 'info'\)/);
-    expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+    const activity = page.slice(page.indexOf('const activitySections'), page.indexOf('const sections'));
+    expect(activity).toContain('<CompanyTimeline company={company} />');
+    expect(activity).toMatch(/<AgentWorkList scope=\{\{ companyId: company\.id \}\}/);
+    expect(page).toMatch(/const BOTH_FIT = \d+/);
   });
 
-  it('top right: Edit · Share · panel · ··· — delete last, after a separator', () => {
-    const bar = page.slice(page.indexOf('aria-label="Breadcrumb"'), page.indexOf('<main'));
-    const order = ['>Edit<', 'Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
+  it('the timeline tells what the company holds moving, each module only when it is on', () => {
+    const c = read('src/components/admin/companies/CompanyTimeline.tsx');
+    for (const m of ["moduleShown('quotes'", "moduleShown('invoicing'", "moduleShown('contracts'"]) expect(c, m).toContain(m);
+    expect(c).toMatch(/\.eq\('company_id', companyId\)/);
+  });
+
+  it('an agent’s work on the company is found by its company_id, with an index of its own', () => {
+    const sql = read('supabase/migrations/20261215010000_agentens-arbete-pa-ett-foretag.sql');
+    expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS agent_activity_input_company_id_idx[\s\S]*\(input->>'company_id'\)/);
+    expect(read('src/components/admin/crm/RecordAgentWork.tsx')).toMatch(/\['company_id', scope\.companyId\]/);
+  });
+
+  it('top right: Edit · Share · Activity · Details — the name is the menu, delete last after a separator', () => {
+    const order = ['>Edit<', 'Share', "togglePanel('activity')", "togglePanel('details')"].map((m) => bar.indexOf(m));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    const menu = bar.slice(bar.indexOf('More actions'));
-    expect(menu.indexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete company'));
-    expect(bar).not.toMatch(/variant="destructive"/);
+    const menu = bar.slice(bar.indexOf('<RecordTitleMenu'), bar.indexOf('</RecordTitleMenu>'));
+    for (const m of ['Copy link', 'Add contact', 'Enrich', 'Portal access']) expect(menu, m).toContain(m);
+    expect(menu.lastIndexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete company'));
+    expect(bar).not.toMatch(/More actions|MoreHorizontal|variant="destructive"/);
+    expect(page).toMatch(/<AlertDialog open=\{confirmDelete\}/);
   });
 
-  it('Ask hands off to FlowChat through the shared tab', () => {
-    expect(tab('ask')).toMatch(/<AskTab/);
+  it('Ask hands off to FlowChat through the side panel’s head', () => {
+    expect(page).toMatch(/const ask = isWriter \? \(\s*<AskTab/);
+    expect(page).toMatch(/ask=\{ask\}/);
   });
 });

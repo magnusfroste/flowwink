@@ -3,15 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -24,7 +20,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { UserPlus, Users, Trash2 } from 'lucide-react';
+import { UserPlus, Trash2 } from 'lucide-react';
 import { logger } from '@/lib/logger';
 
 type Role = 'viewer' | 'buyer' | 'approver' | 'admin';
@@ -150,141 +146,107 @@ export function CompanyContactsSection({ companyId }: { companyId: string }) {
     onError: (e: Error) => toast.error(e.message || 'Remove failed'),
   });
 
+  /*
+   * It only ever lives in the company's side panel (the Portal section), so
+   * it draws no card or title of its own — the section names it — and each
+   * person is a short stack that fits the panel's width, not a six-column
+   * table.
+   */
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5" />
-          Company Contacts ({contacts?.length ?? 0})
-        </CardTitle>
-        <InviteDialog
-          open={inviteOpen}
-          onOpenChange={setInviteOpen}
-          onSubmit={(v) => invite.mutate(v)}
-          submitting={invite.isPending}
-        />
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="space-y-2">
-            {[...Array(2)].map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : !contacts?.length ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Users className="h-10 w-10 mx-auto mb-3 opacity-50" />
-            <p>No portal contacts linked to this company</p>
-            <p className="text-xs mt-1">
-              Link a customer's login so they can see this company's orders in the portal.
-            </p>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Scope</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Added</TableHead>
-                <TableHead className="w-[60px]" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {contacts.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{c.contact_email || '—'}</span>
-                      {!c.auth_user_id && (
-                        <span className="text-xs text-muted-foreground">Not signed up yet</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={c.company_role}
-                      onValueChange={(v) =>
-                        updateRow.mutate({ id: c.id, patch: { company_role: v as Role } })
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-[120px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ROLE_OPTIONS.map((r) => (
-                          <SelectItem key={r} value={r} className="capitalize">
-                            {r}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {c.visibility_scope === 'company_plus_subsidiaries'
-                      ? 'Company + subs'
-                      : 'Company'}
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={c.status}
-                      onValueChange={(v) =>
-                        updateRow.mutate({ id: c.id, patch: { status: v as Status } })
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-[150px]">
-                        <SelectValue>
-                          <Badge variant={STATUS_VARIANT[c.status]}>
-                            {STATUS_LABEL[c.status]}
-                          </Badge>
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="revoked">Suspended</SelectItem>
-                        {c.status === 'invited' && (
-                          <SelectItem value="invited">Pending signup</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+    <div className="space-y-3 text-[13px]">
+      {isLoading ? (
+        <div className="space-y-2">
+          {[...Array(2)].map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : !contacts?.length ? (
+        <p className="text-muted-foreground">
+          No one can sign in for this company yet. Link a customer’s login so they can see the company’s orders,
+          invoices and agreements in the portal.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {contacts.map((c) => (
+            <li key={c.id} className="space-y-2 py-2.5 first:pt-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{c.contact_email || '—'}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {c.visibility_scope === 'company_plus_subsidiaries' ? 'Company + subsidiaries' : 'Company'}
+                    {' · added '}
                     {formatDateTime(c.created_at, { year: 'numeric', month: 'short', day: 'numeric', hour: undefined, minute: undefined })}
-                  </TableCell>
-                  <TableCell>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="icon" variant="ghost">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Remove company contact?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {c.contact_email} will lose portal access to this company's data.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => removeRow.mutate(c.id)}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          >
-                            Remove
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+                    {!c.auth_user_id && ' · not signed up yet'}
+                  </p>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-muted-foreground" aria-label={`Remove ${c.contact_email || 'contact'}`}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Remove company contact?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {c.contact_email} will lose portal access to this company's data.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => removeRow.mutate(c.id)}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        Remove
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Select
+                  value={c.company_role}
+                  onValueChange={(v) => updateRow.mutate({ id: c.id, patch: { company_role: v as Role } })}
+                >
+                  <SelectTrigger className="h-8 w-[120px]" aria-label="Role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROLE_OPTIONS.map((r) => (
+                      <SelectItem key={r} value={r} className="capitalize">
+                        {r}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={c.status}
+                  onValueChange={(v) => updateRow.mutate({ id: c.id, patch: { status: v as Status } })}
+                >
+                  <SelectTrigger className="h-8 w-[170px]" aria-label="Access">
+                    <SelectValue>
+                      <Badge variant={STATUS_VARIANT[c.status]} className="whitespace-nowrap">{STATUS_LABEL[c.status]}</Badge>
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="revoked">Suspended</SelectItem>
+                    {c.status === 'invited' && <SelectItem value="invited">Pending signup</SelectItem>}
+                  </SelectContent>
+                </Select>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <InviteDialog
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        onSubmit={(v) => invite.mutate(v)}
+        submitting={invite.isPending}
+      />
+    </div>
   );
 }
 
@@ -318,9 +280,9 @@ function InviteDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
-          <UserPlus className="h-4 w-4 mr-2" />
-          Link contact
+        <Button size="sm" variant="outline" className="h-8">
+          <UserPlus className="h-3.5 w-3.5 mr-1.5" />
+          Link a login
         </Button>
       </DialogTrigger>
       <DialogContent>

@@ -1,6 +1,6 @@
 import { logger } from '@/lib/logger';
 import { SubjectReports } from '@/components/admin/reports/SubjectReports';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import {
   Users,
   Plus,
   Sparkles,
-  MoreHorizontal,
+  Activity,
   PanelRight,
   Share,
 } from 'lucide-react';
@@ -28,7 +28,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
+import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
+import { CompanyTimeline } from '@/components/admin/companies/CompanyTimeline';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -55,6 +58,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+/*
+ * Two panels, as a contact (docs/contributing/admin-surfaces.md): Activity —
+ * what happens with the company, open by default — and the side panel — what
+ * we know about it, with Ask in its head. Below BOTH_FIT one at a time.
+ */
+const BOTH_FIT = 1600;
+
 export default function CompanyDetailPage() {
   const { formatDateTime } = usePlatformFormat();
   const { id } = useParams<{ id: string }>();
@@ -69,7 +79,24 @@ export default function CompanyDetailPage() {
   const [createLeadOpen, setCreateLeadOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const panel = useSidePanelState('company', 'info');
+  const activity = useSidePanelState('company-activity', 'timeline', true);
   const { isWriter } = useAuth();
+
+  // Both remembered open on a window too narrow for both: the record wins.
+  useEffect(() => {
+    if (panel.open && activity.open && window.innerWidth < BOTH_FIT) panel.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showPanel = (which: 'activity' | 'details', section: string) => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.show(section);
+  };
   const [editForm, setEditForm] = useState({
     name: '',
     domain: '',
@@ -203,11 +230,25 @@ export default function CompanyDetailPage() {
   };
 
   /*
-   * The side panel: what the page knows ABOUT the company, closed until asked
-   * for (docs/contributing/admin-surfaces.md). The middle keeps the people,
-   * the notes and what we found out about them.
+   * The Activity panel: what happens with the company — what it holds moving
+   * (quotes, invoices, agreements), people added, research run — and what the
+   * agents changed on it.
    */
-  const tabs: SidePanelTab[] = [
+  const activitySections: SidePanelSection[] = [
+    { id: 'timeline', label: 'Timeline', content: <CompanyTimeline company={company} /> },
+    {
+      id: 'agents',
+      label: 'Agents',
+      content: <AgentWorkList scope={{ companyId: company.id }} empty="No agent has changed anything on this company yet." />,
+    },
+  ];
+
+  /*
+   * The side panel: what the page knows ABOUT the company, closed until asked
+   * for. The middle keeps the people, the notes and what we found out about
+   * them.
+   */
+  const sections: SidePanelSection[] = [
     {
       id: 'info',
       label: 'Info',
@@ -296,23 +337,18 @@ export default function CompanyDetailPage() {
       label: 'Portal',
       content: id ? <CompanyContactsSection companyId={id} /> : null,
     },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
-        <AskTab
-          subject={`the company "${company.name}" (company id ${company.id})`}
-          intro="Ask FlowPilot about this company. Your question opens in FlowChat, where it reads the contacts, deals and research."
-          suggestions={[
-            'Summarise where we stand with this company',
-            'Who should we talk to next, and why?',
-            'What do we know about their needs?',
-          ]}
-        />
-      ),
-    },
   ];
+  const ask = isWriter ? (
+    <AskTab
+      subject={`the company "${company.name}" (company id ${company.id})`}
+      intro="Ask FlowPilot about this company. Your question opens in FlowChat, where it reads the contacts, deals and research."
+      suggestions={[
+        'Summarise where we stand with this company',
+        'Who should we talk to next, and why?',
+        'What do we know about their needs?',
+      ]}
+    />
+  ) : undefined;
 
   return (
     <AdminLayout>
@@ -321,7 +357,20 @@ export default function CompanyDetailPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <Link to="/admin/companies" className="shrink-0 hover:text-foreground">Companies</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{company.name}</span>
+          {/* The company's name is its menu (RecordTitleMenu), as a contact's is. */}
+          <RecordTitleMenu name={company.name} label={`${company.name} — actions`}>
+            <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleEdit}>Edit company</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setCreateLeadOpen(true)}>Add contact</DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleEnrich} disabled={isEnriching || !company.domain}>
+              {isEnriching ? 'Enriching…' : company.domain ? 'Enrich from website' : 'Enrich (add a domain first)'}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showPanel('details', 'portal')}>Portal access</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
+              Delete company
+            </DropdownMenuItem>
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {isEditing ? (
@@ -346,32 +395,25 @@ export default function CompanyDetailPage() {
               <Button
                 variant="ghost"
                 size="sm"
+                className={cn(iconBtn, activity.open && 'bg-muted text-foreground')}
+                onClick={() => togglePanel('activity')}
+                aria-label={activity.open ? 'Hide activity' : 'Show activity'}
+                aria-pressed={activity.open}
+                title="Activity — timeline, agents"
+              >
+                <Activity className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-                onClick={panel.toggle}
+                onClick={() => togglePanel('details')}
                 aria-label={panel.open ? 'Hide company details' : 'Show company details'}
                 aria-pressed={panel.open}
-                title="Info, portal access, ask"
+                title="Details — info, portal access, Ask"
               >
                 <PanelRight className="h-4 w-4" />
               </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setCreateLeadOpen(true)}>Add contact</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={handleEnrich} disabled={isEnriching || !company.domain}>
-                    {isEnriching ? 'Enriching…' : company.domain ? 'Enrich from website' : 'Enrich (add a domain first)'}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => panel.show('portal')}>Portal access</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive focus:text-destructive">
-                    Delete company
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
             </>
           )}
         </div>
@@ -489,7 +531,7 @@ export default function CompanyDetailPage() {
                     {!company.org_number && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <button type="button" onClick={() => panel.show('info')} className="text-amber-600 hover:underline dark:text-amber-500">
+                        <button type="button" onClick={() => showPanel('details', 'info')} className="text-amber-600 hover:underline dark:text-amber-500">
                           No org number
                         </button>
                       </>
@@ -559,8 +601,21 @@ export default function CompanyDetailPage() {
 
         {!isEditing && (
           <SidePanel
+            label="Company activity"
+            title="Activity"
+            sections={activitySections}
+            active={activity.tab}
+            onActiveChange={activity.setTab}
+            open={activity.open}
+            onOpenChange={activity.setOpen}
+          />
+        )}
+        {!isEditing && (
+          <SidePanel
             label="Company details"
-            tabs={tabs}
+            title="Details"
+            sections={sections}
+            ask={ask}
             active={panel.tab}
             onActiveChange={panel.setTab}
             open={panel.open}
