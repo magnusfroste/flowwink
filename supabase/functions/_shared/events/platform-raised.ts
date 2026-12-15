@@ -18,6 +18,7 @@ export const PLATFORM_RAISED_EVENTS: ReadonlySet<string> = new Set([
   'booking.waitlist_slot_opened',
   'chat.lead_captured',
   'company.created',
+  'contract.invoiced',
   'contract.renewed',
   'contract.signed',
   'deal.created',

@@ -241,6 +241,32 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
   },
   // ── Manual / invoice-driven subscriptions (B2B) ──
   {
+    name: 'mark_service_delivered',
+    description: 'Mark a service born from a signed agreement as delivered, and start invoicing the agreement. Use when: the customer\'s service is installed or switched on ("the fibre is live", "levererad") and its subscription has status provisioning. NOT for: creating the service (create_service_from_contract), a subscription without an agreement (create_manual_subscription, active from birth), invoicing right now (generate_contract_invoice).',
+    category: 'commerce',
+    handler: 'rpc:mark_service_delivered',
+    scope: 'internal',
+    trust_level: 'notify',
+    tool_definition: {
+      type: 'function',
+      risk: 'medium',
+      function: {
+        name: 'mark_service_delivered',
+        description: 'A service under delivery is delivered; the agreement starts to invoice it from that day.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_subscription_id: { type: 'string', description: 'UUID of the subscription (list_subscriptions returns it)' },
+            p_delivered_on: { type: 'string', description: 'The day the customer got it, YYYY-MM-DD. Default today; never a future date.' },
+            p_start_billing: { type: 'boolean', description: 'false = do not start invoicing the agreement. Default true.' },
+          },
+          required: ['p_subscription_id'],
+        },
+      },
+    },
+    instructions: 'Only a person who knows can say that a service is delivered: never conclude it from an agreement or a date. The answer says what happened to the invoicing under billing: started (the first invoice is made the next morning and e-mailed to the customer), joins (the agreement already invoices: this service is on the next invoice, from its delivery day), off, no_recurring_fee, invoicing_off, agreement_not_active. An agreement with a later billing_next_date keeps it. Delivery cannot be undone.',
+  },
+  {
     name: 'create_manual_subscription',
     description: 'Create a recurring subscription billed by invoice (not via Stripe card). Use when: B2B customer signs a service plan paid by invoice (telecom plans, retainers, hosted services). NOT for: online card checkout (use Stripe checkout flow instead).',
     category: 'commerce',
@@ -596,6 +622,7 @@ export const subscriptionsModule = defineModule<Input, Output>({
     'record_churn_reason',
     'manage_winback_campaign',
     'list_winback_campaigns',
+    'mark_service_delivered',
     'create_manual_subscription',
     'generate_subscription_invoice',
     'cancel_manual_subscription',

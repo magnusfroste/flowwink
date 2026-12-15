@@ -31,7 +31,7 @@ describe('the one-invoicer rule holds structurally', () => {
 
   it("the birth function stamps provider='contract'", () => {
     // The marker that excludes the row from the subscription cron. The
-    // contract keeps billing via contract-billing-cron (billing_enabled).
+    // contract keeps billing via generate_contract_invoice (billing_enabled).
     // Strip comments — the SQL comment legitimately mentions 'manual' to
     // explain the rule; only the INSERT must not use it.
     const fn = migration

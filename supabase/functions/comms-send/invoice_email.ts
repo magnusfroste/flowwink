@@ -6,6 +6,7 @@ import { renderTemplate } from '../_shared/template-render.ts';
 import { homeFormat, type HomeFormat } from '../_shared/locale/home.ts';
 import { loadHome } from '../_shared/locale/load-home.ts';
 import { loadOrgName } from '../_shared/org-name.ts';
+import { resolveSiteUrl } from '../_shared/site-url.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,7 +16,9 @@ const corsHeaders = {
 
 interface Body {
   invoice_id: string;
-  public_url: string;
+  /** The link in the mail. Given by whoever presses Send; a call without it (the skill send_contract_invoice) mails once. */
+  public_url?: string;
+  resend?: boolean;
   reminder?: boolean;
   custom_message?: string;
 }
@@ -98,15 +101,16 @@ function buildHtml(opts: {
 // Moved VERBATIM from supabase/functions/send-invoice-email/index.ts (edge-surface B2).
 export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  const supabase = getServiceClient();
+  // What this call has claimed: given back if nothing was sent, so a later call still can.
+  let claimed: string | null = null;
   try {
     const body: Body = await req.json();
-    if (!body.invoice_id || !body.public_url) {
-      return new Response(JSON.stringify({ error: 'invoice_id and public_url required' }), {
+    if (!body.invoice_id) {
+      return new Response(JSON.stringify({ error: 'invoice_id required', code: 'MISSING_REQUIRED_PARAMETER' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-
-    const supabase = getServiceClient();
 
     const { data: invoice, error: invErr } = await supabase
       .from('invoices')
@@ -117,6 +121,27 @@ export async function handler(req: Request): Promise<Response> {
 
     const recipientEmail = invoice.customer_email || invoice.leads?.email;
     const recipientName = invoice.customer_name || invoice.leads?.name;
+
+    // Nobody pressed Send: the mail goes once, and only for an invoice that stands.
+    let publicUrl = body.public_url ?? '';
+    if (!publicUrl) {
+      const answer = (extra: Record<string, unknown>) => new Response(
+        JSON.stringify({ invoice_id: invoice.id, invoice_number: invoice.invoice_number, ...extra }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      const refused = (hint: string) => answer({ status: 'refused', code: 'INVALID_INPUT', retryable: false, hint });
+      if (['draft', 'cancelled'].includes(invoice.status)) return answer({ success: true, skipped: `invoice_is_${invoice.status}` });
+      if (invoice.emailed_at && !body.resend) return answer({ success: true, skipped: 'already_mailed' });
+      if (!recipientEmail) return refused('The invoice has no customer e-mail, so nobody was mailed. Give the agreement a counterparty e-mail, and send this invoice from its page.');
+      const origin = await resolveSiteUrl(supabase);
+      if (!origin || !invoice.public_token) return refused('Public Site URL is not configured (Admin → Site Settings → General), so no link to the invoice could be made and nobody was mailed.');
+      publicUrl = `${origin}/invoice/${invoice.public_token}`;
+
+      const claim = supabase.from('invoices').update({ emailed_at: new Date().toISOString() }).eq('id', invoice.id);
+      const { data: won, error: claimErr } = await (body.resend ? claim : claim.is('emailed_at', null)).select('id');
+      if (claimErr) throw new Error(`Could not claim the invoice: ${claimErr.message}`);
+      if (!won?.length) return answer({ success: true, skipped: 'already_mailed' });
+      if (!invoice.emailed_at) claimed = invoice.id;
+    }
     if (!recipientEmail) throw new Error('Invoice has no customer_email and lead has no email');
 
     if (!invoice.customer_email && recipientEmail) {
@@ -206,7 +231,7 @@ export async function handler(req: Request): Promise<Response> {
         tax: fmt.money(invoice.tax_cents, currency),
         total: fmt.money(invoice.total_cents, currency),
         due_date: invoice.due_date ? fmt.date(invoice.due_date, NUMERIC_DATE) : '',
-        cta_url: body.public_url,
+        cta_url: publicUrl,
         custom_block: body.custom_message
           ? `<p style="margin:0 0 16px;white-space:pre-wrap">${escapeHtml(body.custom_message)}</p>` : '',
       };
@@ -221,7 +246,7 @@ export async function handler(req: Request): Promise<Response> {
     } else {
       html = buildHtml({
         invoice,
-        url: body.public_url,
+        url: publicUrl,
         reminder: !!body.reminder,
         custom: body.custom_message || '',
         siteName,
@@ -250,6 +275,11 @@ export async function handler(req: Request): Promise<Response> {
     });
     if (sendErr) throw new Error(sendErr.message || 'email-send failed');
     if (!sendData?.success) throw new Error(sendData?.error || 'email-send returned failure');
+    claimed = null;
+    if (body.public_url && !body.reminder) {
+      const { error: stampErr } = await supabase.from('invoices').update({ emailed_at: new Date().toISOString() }).eq('id', invoice.id);
+      if (stampErr) console.warn('[send-invoice-email] sent, but not stamped:', stampErr.message);
+    }
 
     // Mark invoice as sent (only if currently draft)
     if (invoice.status === 'draft') {
@@ -265,12 +295,16 @@ export async function handler(req: Request): Promise<Response> {
       metadata: { provider: sendData.provider, to: recipientEmail, subject, has_pdf: !!pdfBase64 },
     });
 
-    return new Response(JSON.stringify({ success: true, provider: sendData.provider, has_pdf: !!pdfBase64 }), {
+    return new Response(JSON.stringify({ success: true, emailed_to: recipientEmail, provider: sendData.provider, has_pdf: !!pdfBase64 }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'Unknown error';
     console.error('[send-invoice-email]', msg);
+    if (claimed) {
+      const { error } = await supabase.from('invoices').update({ emailed_at: null }).eq('id', claimed);
+      if (error) console.error('[send-invoice-email] could not release the invoice:', error.message);
+    }
     return new Response(JSON.stringify({ error: msg }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
