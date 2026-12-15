@@ -44,7 +44,7 @@ export function AgentWorkList({
   empty,
   limit = LIMIT,
 }: {
-  scope: { leadId: string } | { dealId: string } | { quoteId: string } | { invoiceId: string } | { contractId: string } | { companyId: string } | { agent: AgentName };
+  scope: { leadId: string } | { dealId: string } | { quoteId: string } | { invoiceId: string } | { contractId: string } | { companyId: string } | { ticketId: string } | { agent: AgentName };
   empty: string;
   limit?: number;
 }) {
@@ -63,7 +63,9 @@ export function AgentWorkList({
             ? ['contract_id', scope.contractId]
             : 'companyId' in scope
               ? ['company_id', scope.companyId]
-              : null;
+              : 'ticketId' in scope
+                ? ['ticket_id', scope.ticketId]
+                : null;
   const key = record ?? ['agent', (scope as { agent: AgentName }).agent];
   const { data, isLoading } = useQuery({
     queryKey: ['record-agent-work', ...key],

@@ -184,6 +184,11 @@ versions — and a document's signatures — are Activity, closed until asked
 for), and every editor's name in the breadcrumb is its menu. A page with
 nothing happening of its own (a blog post keeps no history) has only the
 details panel and the name menu — never an empty Activity panel.
+**A support case follows (2026-12-15)** and stopped being a drawer: a record
+needs an address (`/admin/tickets/:id`). The middle is the conversation and
+the answer box; Activity the timeline, time and agents; the side panel
+status, owner, requester, tags, suggested articles and Ask. A record shown
+in a drawer over its list is a record without an address — make it a page.
 
 ### 4. The list on the left is for coming back; search is for finding
 

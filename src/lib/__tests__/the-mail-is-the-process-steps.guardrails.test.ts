@@ -162,7 +162,7 @@ describe('the customer hears about their case', () => {
   const mod = read('src/lib/modules/tickets-module.ts');
   const handler = read('supabase/functions/comms-send/ticket_update.ts');
   const sql = read('supabase/migrations/20261118120000_kunden-far-veta-om-sitt-arende.sql');
-  const drawer = read('src/components/admin/tickets/TicketDetailDrawer.tsx');
+  const drawer = read('src/components/admin/tickets/TicketConversation.tsx');
 
   it('two automations answer a new case and a staff reply with the mail skill', () => {
     for (const [event, arg] of [['ticket.created', "ticket_id: '{{event.payload.id}}'"], ['ticket.replied', "comment_id: '{{event.payload.id}}'"]] as const) {

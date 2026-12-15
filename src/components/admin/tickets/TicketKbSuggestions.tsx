@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 
@@ -77,13 +76,10 @@ export function TicketKbSuggestions({ ticket }: { ticket: TicketLite }) {
   const visible = articles.filter((a) => suggestedIds.includes(a.id));
 
   return (
-    <Card className="p-3 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-primary" />
-          <h4 className="text-sm font-medium">KB suggestions</h4>
-        </div>
-        <Button size="sm" variant="outline" onClick={attachTop3} disabled={busy || ranked.length === 0} className="h-7">
+    // Lives in the ticket's side panel, whose section names it: no card, no title.
+    <div className="space-y-3">
+      <div className="flex items-center justify-end">
+        <Button size="sm" variant="outline" onClick={attachTop3} disabled={busy || ranked.length === 0} className="h-7 text-xs">
           <Sparkles className="h-3 w-3 mr-1" />Suggest top 3
         </Button>
       </div>
@@ -117,6 +113,6 @@ export function TicketKbSuggestions({ ticket }: { ticket: TicketLite }) {
           ))}
         </div>
       )}
-    </Card>
+    </div>
   );
 }

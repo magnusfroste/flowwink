@@ -9,7 +9,7 @@
 export function entityLink(entityType: string | null | undefined, entityId: string | null | undefined): string | null {
   if (!entityType || !entityId) return null;
   switch (entityType) {
-    case 'ticket': return `/admin/tickets?ticket=${entityId}`;
+    case 'ticket': return `/admin/tickets/${entityId}`;
     case 'lead': return `/admin/contacts/${entityId}`;
     case 'deal': return `/admin/deals/${entityId}`;
     case 'company': return `/admin/companies/${entityId}`;

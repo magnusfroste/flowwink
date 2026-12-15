@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
   TICKET_CATEGORY_LABELS,
   useUpdateTicket,
 } from "@/hooks/useTickets";
-import { TicketDetailDrawer } from "./TicketDetailDrawer";
+import { useNavigate } from "react-router-dom";
 import { TicketSlaBadge } from "./TicketSlaBadge";
 import { useTicketSlaMap } from "@/hooks/useTicketSla";
 import { formatDistanceToNow } from "date-fns";
@@ -39,17 +39,17 @@ interface TicketsTableProps {
   tickets: Ticket[];
   isLoading: boolean;
   /** Optional ticket id to auto-open (deep link from SLA Monitor). */
-  autoOpenTicketId?: string | null;
 }
 
 const BULK_STATUSES: TicketStatus[] = ['new', 'open', 'in_progress', 'waiting', 'resolved', 'closed'];
 
-export function TicketsTable({ tickets, isLoading, autoOpenTicketId }: TicketsTableProps) {
+export function TicketsTable({ tickets, isLoading }: TicketsTableProps) {
   // The drawer's ticket is LOOKED UP from the fresh list by id — never held
   // as a copy. A held copy froze at open time, so an assignee change wrote to
   // the DB, the list refetched, and the drawer still showed the old value:
   // the update looked like it didn't stick (optic, 2026-08-11).
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  // A case opens as its own page (/admin/tickets/:id) — it has an address.
+  const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const { data: assignees = [] } = useTicketAssignees();
   const { data: teams = [] } = useTicketTeams();
@@ -59,13 +59,6 @@ export function TicketsTable({ tickets, isLoading, autoOpenTicketId }: TicketsTa
     () => new Map(assignees.map((a) => [a.id, a])),
     [assignees]
   );
-
-  // Deep link: open the drawer when an id is passed in from outside.
-  useEffect(() => {
-    if (!autoOpenTicketId) return;
-    const found = tickets.find((t) => t.id === autoOpenTicketId);
-    if (found) setSelectedTicketId(found.id);
-  }, [autoOpenTicketId, tickets]);
 
   const allSelected = tickets.length > 0 && selectedIds.length === tickets.length;
 
@@ -177,7 +170,7 @@ export function TicketsTable({ tickets, isLoading, autoOpenTicketId }: TicketsTa
               <TableRow
                 key={ticket.id}
                 className="cursor-pointer"
-                onClick={() => setSelectedTicketId(ticket.id)}
+                onClick={() => navigate(`/admin/tickets/${ticket.id}`)}
               >
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Checkbox
@@ -239,12 +232,6 @@ export function TicketsTable({ tickets, isLoading, autoOpenTicketId }: TicketsTa
           </TableBody>
         </Table>
       </div>
-
-      <TicketDetailDrawer
-        ticket={tickets.find((t) => t.id === selectedTicketId) ?? null}
-        open={!!selectedTicketId}
-        onOpenChange={(open) => !open && setSelectedTicketId(null)}
-      />
     </>
   );
 }

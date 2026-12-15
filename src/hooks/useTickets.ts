@@ -8,6 +8,8 @@ export type TicketCategory = 'bug' | 'feature' | 'question' | 'billing' | 'other
 
 export interface Ticket {
   id: string;
+  /** TIC-NNNNN — what the customer's mail and the portal call the case. */
+  ticket_number?: string | null;
   subject: string;
   description: string | null;
   status: TicketStatus;
