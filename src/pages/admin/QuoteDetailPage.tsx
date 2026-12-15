@@ -47,7 +47,7 @@ import { useProducts } from '@/hooks/useProducts';
 import { computeRecurringRollup, deriveContractBilling } from '@/lib/recurring-value';
 import {
   useQuote, useQuoteItems, useUpdateQuote, useDeleteQuote, useConvertQuoteToInvoice,
-  getQuoteCustomerName, getQuoteCustomerEmail, getQuoteCompanyName,
+  getQuoteCustomerName, getQuoteCustomerEmail, getQuoteCompanyName, getQuoteCounterparty,
   type QuoteStatus,
 } from '@/hooks/useQuotes';
 import { decideQuoteSave, resolveQuoteLines } from '@/lib/quote-lines';
@@ -319,6 +319,7 @@ export default function QuoteDetailPage() {
   const customerName = getQuoteCustomerName(quote);
   const customerEmail = getQuoteCustomerEmail(quote);
   const companyName = getQuoteCompanyName(quote);
+  const counterparty = getQuoteCounterparty(quote);
   const actions = STATUS_ACTIONS[quote.status] || [];
   const token = (quote as unknown as { accept_token?: string | null }).accept_token || null;
   const status = quote.status as string;
@@ -853,8 +854,8 @@ export default function QuoteDetailPage() {
         open={contractOpen}
         onOpenChange={setContractOpen}
         prefill={{
-          counterparty_name: quote.leads?.name || '',
-          counterparty_email: quote.leads?.email || '',
+          counterparty_name: counterparty.name,
+          counterparty_email: counterparty.email,
           // A recurring quote's agreement is worth its TCV, not one period's
           // total — the dimension travels instead of being re-invented. Falls
           // back to the plain total when nothing recurs or no term is set.
