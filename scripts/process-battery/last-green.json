@@ -1,9 +1,9 @@
 {
   "_comment": "Written by run.ts after a FULL process-battery run that held the ratchet. The pulse guard in src/lib/__tests__ goes red when this is older than a week. Never edit by hand — run the battery.",
-  "ran_at": "2026-12-15T12:01:10.663Z",
-  "head": "7fc9aab87a73bd3e385ab8ad3a47de32c21cf0b2",
+  "ran_at": "2026-12-15T22:05:02.263Z",
+  "head": "e4c5b0aa5588b12dc2d784137ecc6937b305e8c9",
   "processes": 17,
-  "pass": 1882,
+  "pass": 1948,
   "red": 0,
   "skipped": 24,
   "known_red": 0
