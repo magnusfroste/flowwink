@@ -5,11 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
-import { marked } from 'marked';
-import TurndownService from 'turndown';
 import { Button } from '@/components/ui/button';
 import {
   Bold, Italic, List, ListOrdered, Heading1, Heading2, Heading3,
@@ -17,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useSaveContractBody } from '@/hooks/useContractWorkflow';
 import { AITiptapToolbar } from '@/components/admin/AITiptapToolbar';
+import { contractEditorExtensions, contractHtml, contractMarkdown } from '@/components/admin/contracts/contract-markdown';
 import { cn } from '@/lib/utils';
 import { liveFormat } from '@/lib/live-format';
 
@@ -29,28 +26,21 @@ interface Props {
   aiContext?: string;
 }
 
-const turndown = new TurndownService({
-  headingStyle: 'atx',
-  codeBlockStyle: 'fenced',
-  bulletListMarker: '-',
-});
-
 export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, onSaved, aiContext }: Props) {
   const save = useSaveContractBody();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [dirty, setDirty] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSerializedRef = useRef<string>(initialMarkdown || '');
+  // The same text as the editor writes it. A click can touch the document
+  // without changing a word, and that is not an edit to save.
+  const shownRef = useRef<string | null>(null);
 
-  const initialHtml = useMemo(() => {
-    const md = initialMarkdown || '';
-    return md ? (marked.parse(md) as string) : '';
-  }, [initialMarkdown]);
+  const initialHtml = useMemo(() => contractHtml(initialMarkdown || ''), [initialMarkdown]);
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-      Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-primary underline' } }),
+      ...contractEditorExtensions(),
       Placeholder.configure({
         placeholder: 'Write the agreement here. Markdown is the source of truth — what you see is what ClawWink and the counterparty get.',
       }),
@@ -59,12 +49,14 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
     editable: !readOnly,
     editorProps: {
       attributes: {
-        class: 'prose prose-sm dark:prose-invert max-w-none min-h-[400px] focus:outline-none px-4 py-3',
+        class: 'prose prose-sm dark:prose-invert max-w-none min-h-[400px] focus:outline-none px-4 py-3 [&_td_p]:my-0 [&_th_p]:my-0',
       },
     },
+    onCreate: ({ editor }) => { shownRef.current = contractMarkdown(editor.getHTML()); },
     onUpdate: ({ editor }) => {
-      const md = turndown.turndown(editor.getHTML());
-      if (md === lastSerializedRef.current) return;
+      const md = contractMarkdown(editor.getHTML());
+      if (md === shownRef.current || md === lastSerializedRef.current) return;
+      shownRef.current = md;
       lastSerializedRef.current = md;
       setDirty(true);
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -86,17 +78,18 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
   // Reload when contract changes (e.g. switching contracts)
   useEffect(() => {
     if (!editor) return;
-    const html = initialMarkdown ? (marked.parse(initialMarkdown) as string) : '';
+    const html = contractHtml(initialMarkdown || '');
     if (lastSerializedRef.current !== (initialMarkdown || '')) {
       lastSerializedRef.current = initialMarkdown || '';
       editor.commands.setContent(html, { emitUpdate: false });
+      shownRef.current = contractMarkdown(editor.getHTML());
     }
   }, [contractId, initialMarkdown, editor]);
 
   const flushSave = () => {
     if (!editor || !dirty) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    const md = turndown.turndown(editor.getHTML());
+    const md = contractMarkdown(editor.getHTML());
     save.mutate(
       { id: contractId, body_markdown: md },
       { onSuccess: () => { setSavedAt(new Date()); setDirty(false); onSaved?.(); } },
