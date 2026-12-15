@@ -105,7 +105,8 @@ category: general
   - wiki page, as a record (2026-12-14): Activity = Versions; details = Outline · Info · Links, and Ask in the head
   - agreement, as a record (2026-12-14): Activity = Timeline (sent, opened, signed or declined and by whom, ended) · Versions · Agents; details = linked documents, and Ask in the head
   - document (KB, contract template): Outline · Info · History · Links · Ask
-  - person or company (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
+  - person (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
+  - company, as a record (2026-12-15): people, notes and research in the middle; Activity = Timeline (people added, research, quotes, invoices and agreements sent, accepted, signed, paid — each module only when it is on) · Agents; details = Info · Portal, and Ask in the head
   - money (quote, invoice), as a record (2026-12-14): Activity = Timeline · (revisions | credit notes) · Agents; details = what we keep beside it (prepayment and notes, files | the e-invoice), and Ask in the head
 - **Ask** is always FlowPilot. It hands the question to FlowChat
   (`/admin/flowchat?prompt=…`), pre-filled with what the page is about and
