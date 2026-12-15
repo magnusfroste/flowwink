@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215180000",
-      "migrations_count": 811,
+      "migration_head": "20261215190000",
+      "migrations_count": 812,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3249,19 +3249,23 @@
         {
           "version": "20261215180000",
           "name": "villkorssidan-utan-orderraden"
+        },
+        {
+          "version": "20261215190000",
+          "name": "en-avtalsmall-fods-pa-sajtens-sprak"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:f09db76aa6f5e8e60ac1d8a2e9e7f6d3cbdb1d8719ba9bd00f9e1a56f009eafb",
+      "seed_hash": "sha256:01c644204b71ea00633b66f31dec3fc7a2c6c36e31bf5fdc2c82384b6915709e",
       "skill_count": 691,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:d771564b65b3e67c7eb10017f7889f31e2e3ab1f6e2fc0124c0ca0ad29feb668",
+      "shared_hash": "sha256:aa64880bfc98949fa2ee68b556649617ee39fecf4a0daab009d38b64c702b506",
       "functions": {
-        "agent-execute": "sha256:d61d6e35e58f04006a352ae6d293150acb5fd8432b4371d9d3c1feb3ee643481",
+        "agent-execute": "sha256:cfa570733eb3642b458e076640b022399573047b9eb55171d8d433b26eee314b",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3269,13 +3273,13 @@
         "chat-completion": "sha256:0d5dcfb6134a52f19a6f3bb2cd55c95af4cfce054fea2fc9a63abf3acaeb36fa",
         "chat-stt": "sha256:ad801b9c3671e50787083aa7dc3524ed60f2fcfe34ae656a018a5b86515a452d",
         "check-secrets": "sha256:f902784792b71f22da5df6bbcf0069e27dfad9315a86e06460dd753ee7ab4b54",
-        "comms-send": "sha256:7f2c22d3db2b074b916615c943abf20c15876f49f61a63b6e74d9ea30e814112",
+        "comms-send": "sha256:e96a77dfb920369e1c495d12b1af7eb7e66e87ef8513571f173aac2abca04725",
         "composio-proxy": "sha256:6635c3a91cff990bed5a1e68f160c028e346c5c29d69935f496ac5af45f64b8d",
         "composio-webhook": "sha256:27f17b7198bfbab422931ef1c872da083299e095792e43b98b4154ec79c858ca",
         "consultant-match": "sha256:73a34fd5b974c44a2bfe54c42fc5b145a61710d8a9b45866d5a18cd21c44d2e7",
         "content-api": "sha256:fdefa5bea17c8e34446fac869a8ed0f59ec6187e44e7885f5b952f8594f321f1",
         "contract-billing-cron": "sha256:616b750ce0abd97453d47c2610f615e0f1f07a9128b8c8725af6e9fd7f3529bc",
-        "contract-sign": "sha256:3ae4e26dff1b2e40584ff3a313a4add0ae2518285f9db8ce919fe2f4f7778098",
+        "contract-sign": "sha256:06644ad6ac7047d488382022a6978ec91f971ee0d46e9830fca85ecd3978599c",
         "create-checkout": "sha256:f7aa3945efd1eae07ee0e94c8168d1d86c87e9ea7fd2cafd5ce70556d3a78265",
         "create-invoice-payment": "sha256:a46c82e437303cc1311748da524fa750c4b0068d2ff7e7dc17e365443a51e166",
         "create-user": "sha256:9f6d84e3e07c734a17b261551e1ca825cf84f4238c74d510c9e23de8b3805a61",
