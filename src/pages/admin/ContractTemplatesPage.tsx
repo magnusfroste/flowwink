@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Pencil, Plus, Trash2, FileText, Languages, Copy, Loader2, Download, FileDown, FileUp, AlertTriangle, Search, Link2 } from 'lucide-react';
 import {
-  buildBundle, toTransferable, parseBundle, planImport, openBrackets, type ImportPlanItem,
+  buildBundle, toTransferable, parseBundle, planImport, openBrackets, resolveAttachments, type ImportPlanItem,
 } from '@/lib/contract-template-transfer';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -44,6 +44,7 @@ interface ContractTemplate {
   is_default: boolean;
   is_active: boolean;
   is_public: boolean;
+  attached_template_ids: string[];
   updated_at: string;
 }
 
@@ -61,6 +62,7 @@ const EMPTY: Partial<ContractTemplate> = {
   is_default: false,
   is_active: true,
   is_public: false,
+  attached_template_ids: [],
 };
 
 const TYPE_LABELS: Record<ContractType, string> = {
@@ -92,7 +94,10 @@ export default function ContractTemplatesPage() {
   // take their agreement library with them, or seed a second instance.
   const exportAll = () => {
     const bundle = buildBundle(
-      templates.map((t) => toTransferable(t as unknown as Record<string, unknown>)),
+      templates.map((t) => toTransferable(
+        t as unknown as Record<string, unknown>,
+        (id) => templates.find((x) => x.id === id)?.name,
+      )),
     );
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -118,16 +123,24 @@ export default function ContractTemplatesPage() {
     mutationFn: async (items: ImportPlanItem[]) => {
       // Collisions are skipped, never overwritten: an existing template may be
       // a version-frozen reference from signed agreements.
-      const rows = items
-        .filter((i) => i.status === 'new')
-        .map((i) => ({ ...i.template, is_default: false }));
-      if (rows.length === 0) return 0;
+      const fresh = items.filter((i) => i.status === 'new').map((i) => i.template);
+      if (fresh.length === 0) return { count: 0, missing: [] as string[] };
+      const rows = fresh.map(({ attached_templates: _attached, ...t }) => ({ ...t, is_default: false }));
       const { error } = await supabase.from('contract_templates').insert(rows as never);
       if (error) throw error;
-      return rows.length;
+      if (!fresh.some((t) => t.attached_templates?.length)) return { count: rows.length, missing: [] as string[] };
+      const { data: all, error: readError } = await supabase.from('contract_templates').select('id, name, is_active');
+      if (readError) throw readError;
+      const { updates, missing } = resolveAttachments(fresh, all ?? []);
+      for (const { id, attached_template_ids } of updates) {
+        const { error: attachError } = await supabase.from('contract_templates').update({ attached_template_ids }).eq('id', id);
+        if (attachError) throw attachError;
+      }
+      return { count: rows.length, missing };
     },
-    onSuccess: (count) => {
+    onSuccess: ({ count, missing }) => {
       toast.success(`Imported ${count} template${count === 1 ? '' : 's'}`);
+      if (missing.length) toast.warning(`Not attached, no active template with that name here: ${missing.join(', ')}`);
       qc.invalidateQueries({ queryKey: ['contract-templates'] });
       setImportPlan(null);
     },
@@ -250,6 +263,7 @@ export default function ContractTemplatesPage() {
         is_default: tpl.is_default,
         is_active: tpl.is_active,
         is_public: !!tpl.is_public,
+        attached_template_ids: tpl.attached_template_ids ?? [],
       };
       if (tpl.id) {
         const { error } = await supabase.from('contract_templates').update(payload).eq('id', tpl.id);
@@ -458,6 +472,11 @@ export default function ContractTemplatesPage() {
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground space-y-1">
                     <div>{t.body_markdown.length} chars · {t.default_currency} · renewal: {t.default_renewal_type}</div>
+                    {t.attached_template_ids?.length > 0 && (
+                      <div>
+                        Always attaches: {t.attached_template_ids.map((id) => templates.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -479,6 +498,7 @@ export default function ContractTemplatesPage() {
 
       {editing && (
         <TemplateDialog
+          library={templates}
           template={editing}
           onClose={() => setEditing(null)}
           onSave={(t) => saveMut.mutate(t)}
@@ -574,11 +594,13 @@ export default function ContractTemplatesPage() {
 
 function TemplateDialog({
   template,
+  library,
   onClose,
   onSave,
   saving,
 }: {
   template: Partial<ContractTemplate>;
+  library: ContractTemplate[];
   onClose: () => void;
   onSave: (t: Partial<ContractTemplate>) => void;
   saving: boolean;
@@ -587,6 +609,8 @@ function TemplateDialog({
   useEffect(() => setT(template), [template]);
   const set = <K extends keyof ContractTemplate>(k: K, v: ContractTemplate[K]) => setT((p) => ({ ...p, [k]: v }));
   const undecided = openBrackets(t.body_markdown || '');
+  const attachedIds = t.attached_template_ids ?? [];
+  const attachable = library.filter((x) => x.is_active && x.id !== t.id && !attachedIds.includes(x.id));
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -671,6 +695,41 @@ function TemplateDialog({
               <code>{'{{today}}'}</code>, <code>{'{{start_date}}'}</code>, <code>{'{{end_date}}'}</code>,{' '}
               <code>{'{{value}}'}</code>, <code>{'{{currency}}'}</code>, <code>{'{{title}}'}</code>
             </p>
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <Label>Always attached</Label>
+            <p className="text-xs text-muted-foreground">
+              Documents that are part of every agreement from this template, such as the general terms. They are attached
+              when the agreement is drafted, and it cannot be sent without them.
+            </p>
+            {attachedIds.length > 0 && (
+              <ul className="space-y-1">
+                {attachedIds.map((id) => {
+                  const name = library.find((x) => x.id === id)?.name ?? 'Deleted template';
+                  return (
+                    <li key={id} className="flex items-center gap-2 rounded-md border px-3 py-1 text-sm">
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      <Button
+                        type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={`Stop attaching ${name}`}
+                        onClick={() => set('attached_template_ids', attachedIds.filter((x) => x !== id))}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {attachable.length > 0 && (
+              <Select value="" onValueChange={(id) => set('attached_template_ids', [...attachedIds, id])}>
+                <SelectTrigger aria-label="Add a document"><SelectValue placeholder="Add a document…" /></SelectTrigger>
+                <SelectContent>
+                  {attachable.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
