@@ -51,6 +51,8 @@ export interface Quote {
   intro_text?: string | null;
   terms_text?: string | null;
   leads: InvoiceLead | null;
+  /** The company the quote belongs to (quotes.company_id) — the one its agreement takes org number and address from. */
+  company?: { name: string } | null;
 }
 
 // The lead when there is one, else the quote's own customer columns: a quote
@@ -65,10 +67,23 @@ export function getQuoteCustomerEmail(q: Quote): string {
 }
 
 export function getQuoteCompanyName(q: Quote): string | null {
-  return q.leads?.companies?.name || q.customer_company || null;
+  return q.company?.name || q.leads?.companies?.name || q.customer_company || null;
 }
 
-const QUOTE_SELECT = '*, leads(id, name, email, company_id, companies(name))';
+/**
+ * Who an agreement drafted from the quote is with: the company when the
+ * customer is one, else the person. The agreement's org number and address are
+ * the company's, so the contact's name beside them named the wrong party
+ * (optic's order, 2026-12-15).
+ */
+export function getQuoteCounterparty(q: Quote): { name: string; email: string } {
+  return {
+    name: getQuoteCompanyName(q) || q.leads?.name || q.customer_name || '',
+    email: getQuoteCustomerEmail(q),
+  };
+}
+
+const QUOTE_SELECT = '*, leads(id, name, email, company_id, companies(name)), company:companies!quotes_company_id_fkey(name)';
 
 export function useQuotes(statusFilter?: QuoteStatus) {
   return useQuery({

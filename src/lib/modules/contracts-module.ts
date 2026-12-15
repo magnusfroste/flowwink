@@ -96,7 +96,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             title: { type: 'string', description: 'Optional override — defaults to "<template name> — <counterparty_name>" or "Contract — <counterparty_name>"' },
             contract_type: { type: 'string', enum: ['service', 'nda', 'employment', 'lease', 'other'], description: 'Ignored when template_id is set (template defines type).' },
             status: { type: 'string', enum: ['draft', 'pending_signature', 'active', 'expired', 'terminated'] },
-            counterparty_name: { type: 'string', description: 'REQUIRED for action=create — name of the other party (person or company). NOT NULL in DB.' },
+            counterparty_name: { type: 'string', description: 'REQUIRED for action=create — the party that enters the agreement: the COMPANY when the customer is one (the quote\'s company), never its contact person; a person only for a private customer. The org number and address in the text are the company\'s.' },
             counterparty_email: { type: 'string' },
             start_date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today when using template_id.' },
             end_date: { type: 'string', description: 'YYYY-MM-DD' },
