@@ -133,10 +133,15 @@ async function run(s: Scenario): Promise<void> {
       && fromTemplate.body_markdown.includes(probe?.contract_number ?? '#') && !fromTemplate.body_markdown.includes('HUVUDAVTALETS'),
     fromTemplate?.body_markdown.slice(0, 300));
   await s.must('a human decision is still open in the text', 'manage_contract', {
-    action: 'update', contract_id: probeId, body_markdown: `${probe?.body_markdown ?? ''}\n\nKapacitet: [ANTAL] anslutningar.`,
+    action: 'update', contract_id: probeId, body_markdown: `${probe?.body_markdown ?? ''}\n\nKapacitet: [ANTAL] anslutningar, villkor version [x.x], löptid [36] månader. Se [villkoren](https://example.test).`,
   });
   await s.mustRefuse('an agreement with an unresolved [BRACKET] is not sent for signature', 'send_contract_for_signature',
     { contract_id: probeId }, /not ready to send[\s\S]*\[ANTAL\]/i);
+  // "[x.x]" and "[36]" passed until 2026-12-15: only a bracket that began with a capital stopped the send (optic's order).
+  const undecided = await s.one<{ items: string }>(
+    `select (public._contract_signing_readiness($1)->'blocking')::text as items`, [probeId]);
+  s.check('a value in lower case or a number in brackets is undecided too, a link is not',
+    !!undecided && undecided.items.includes('[x.x]') && undecided.items.includes('[36]') && !undecided.items.includes('[villkoren]'), undecided?.items ?? 'no answer');
   s.equal('the refused send leaves it a draft',
     (await s.one<{ status: string }>('select status from contracts where id = $1', [probeId]))?.status, 'draft');
 
