@@ -659,6 +659,23 @@ async function shopPurchase(s: Scenario, browser: Browser, base: string): Promis
       await receipt.page.context().close();
     }
     step.check('the shop raised no error', errors.length === 0, errors.join(' | '));
+
+    // FINDING 2026-12-15: a site that does not sell hid its cart, and the checkout still took the order — marked paid, Stripe being off.
+    const sells = async (storefront: boolean) => (await s.skill('manage_site_settings', { action: 'update', key: 'store', value: { storefront } })).ok;
+    const direct = `kund-direkt-${s.tag}@example.test`;
+    if (step.check('the business switches off "Sell on the website"', await sells(false), 'the setting was not saved')) {
+      try {
+        const res = await fetch(`${process.env.BATTERY_FN_URL ?? `${readStackConfig().supabaseUrl}/functions/v1`}/create-checkout`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: [{ productId, productName, priceCents: 1, quantity: 1 }], customerName: name, customerEmail: direct, currency: 'SEK' }),
+        });
+        const answer = await res.text();
+        step.check('the checkout then refuses an order sent straight to it', res.status === 403 && answer.includes('STORE_NOT_SELLING'), `${res.status} ${answer.slice(0, 200)}`);
+        step.check('…and no order is made', (await s.one<{ n: string }>('select count(*) as n from orders where lower(customer_email) = lower($1)', [direct]))?.n === '0', 'an order exists');
+      } finally {
+        step.check('and on again', await sells(true), 'the setting was not restored');
+      }
+    }
   } finally {
     await page.context().close();
   }

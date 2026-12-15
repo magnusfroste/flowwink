@@ -342,6 +342,24 @@ serve(async (req: Request) => {
       cancelUrl,
       bookingId,
     } = body;
+    // A site that does not sell takes no order, whoever calls: the pages hid the
+    // cart, this door stayed open — and with Stripe off it answered with an order
+    // marked paid (2026-12-15). A booked time is paid for with a card all the same.
+    const { data: storeSettings, error: storeError } = await supabase
+      .from("site_settings").select("value").eq("key", "store").maybeSingle();
+    if (storeError) throw new Error("Could not read the store settings");
+    if ((storeSettings?.value as { storefront?: boolean } | null)?.storefront === false) {
+      const { data: booking } = bookingId && !sandboxMode
+        ? await supabase.from("bookings").select("id").eq("id", bookingId).maybeSingle()
+        : { data: null };
+      if (!booking) {
+        logStep("Refused: the site does not sell");
+        return new Response(
+          JSON.stringify({ error: "This site does not take orders online. Contact us for a quote.", code: "STORE_NOT_SELLING" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
     // No currency from the storefront: the business's, never a literal SEK
     // (locale-and-formatting.md §3b).
     const home = await loadHome(supabase);
