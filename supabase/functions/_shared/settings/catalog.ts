@@ -197,7 +197,7 @@ export const SETTINGS_CATALOG: Record<string, SettingEntry> = {
   store: {
     purpose: 'The shop: currency, tax display, store name, whether prices are shown at all.',
     module: 'products', access: 'write', admin: '/admin/products (Store settings)',
-    fields: { currency: 'ISO 4217.', taxRate: 'Default rate in percent.', taxDisplay: 'inclusive | exclusive | hidden', taxLabel: 'e.g. "moms".', storeName: 'Name.', storefront: 'false = catalogue only, no prices or cart.' },
+    fields: { currency: 'ISO 4217.', taxRate: 'Default rate in percent.', taxDisplay: 'inclusive | exclusive | hidden', taxLabel: 'e.g. "moms".', storeName: 'Name.', storefront: 'false = the website does not sell: products are a catalogue without prices or cart, checkout refuses an order, customers are invoiced and Stripe is not needed.' },
   },
   quotes: { purpose: 'What accepting a quote means.', module: 'quotes', access: 'write', admin: '/admin/quotes', fields: { accept_behavior: 'invoice = accepting creates a draft invoice; contract = an agreement follows.' } },
   sales_pipeline: { purpose: 'How deal values are shown.', module: 'deals', access: 'write', admin: '/admin/deals', fields: { deal_value_basis: 'per_period | arr | tcv' } },

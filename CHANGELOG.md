@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **A business that invoices is not asked for Stripe.** **Sell on the website** is a switch under Products → Settings. Off, products are a catalogue for quotes and agreements, the Products page no longer warns that Stripe is missing, and the checkout refuses an order on the server too; before, only the pages hid the cart.
 - **The service a signed order starts costs what the quote said, whoever made the order.** An agreement that follows a quote takes the quote's recurring fee and its interval; before, only the admin's dialog carried it over, and an order made by an agent started a service at 0. Billing terms an agent states when it drafts from a template are now kept, and the agreement is in the quote's currency. Existing agreements are unchanged.
 - **The mails about an agreement speak its language.** The signing link, the reminder, the receipt and the portal invitation after a signature follow the language of the template the agreement came from, as the signing page does; before, an English order on a Swedish site was mailed in Swedish. A template that does not say its language is born in the site's, not always Swedish.
 - **The terms page shows the terms, not a line about an order.** Terms that are also an order's appendix begin "Annex to Order no. […]". The platform fills in the number in an agreement; on the terms page there is no order, so the line is left out there.

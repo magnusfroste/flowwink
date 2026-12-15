@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Save, Store } from 'lucide-react';
 import { useStoreSettings, useUpdateStoreSettings, type StoreSettings } from '@/hooks/useSiteSettings';
@@ -71,6 +72,22 @@ export function StoreSettingsPanel() {
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+        <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+          <div>
+            <Label htmlFor="store-sells">Sell on the website</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {local.storefront === false
+                ? 'Off: products are a catalogue without prices or a cart, for quotes and agreements. Customers are invoiced, and Stripe is not needed.'
+                : 'On: visitors see prices and buy with a card. Switch off if you sell through quotes and agreements and invoice your customers.'}
+            </p>
+          </div>
+          <Switch
+            id="store-sells"
+            checked={local.storefront !== false}
+            onCheckedChange={(v) => setLocal(s => s ? { ...s, storefront: v } : s)}
+          />
+        </div>
+
         <div className="space-y-2">
           <Label>Store name</Label>
           <Input

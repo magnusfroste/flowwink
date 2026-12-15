@@ -27,6 +27,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useIsStripeConfigured } from '@/hooks/useIntegrationStatus';
+import { useStoreSettings } from '@/hooks/useSiteSettings';
+import { useStorefront } from '@/hooks/useStorefront';
 import { IntegrationWarning } from '@/components/admin/IntegrationWarning';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadDemoDataButton } from '@/components/admin/LoadDemoDataButton';
@@ -49,6 +51,10 @@ export default function ProductsPage() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   useOpenOnQueryParam('new', '1', () => { setEditingProduct(null); setDialogOpen(true); });
   const isStripeConfigured = useIsStripeConfigured();
+  // Stripe is missing only where the website sells. `selling` is true while the
+  // settings load, so wait for them: a catalogue never flashes the warning.
+  const { isLoading: storeLoading } = useStoreSettings();
+  const { selling } = useStorefront();
 
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
@@ -96,8 +102,11 @@ export default function ProductsPage() {
           </div>
         </AdminPageHeader>
 
-        {isStripeConfigured === false && (
-          <IntegrationWarning integration="stripe" />
+        {isStripeConfigured === false && selling && !storeLoading && (
+          <IntegrationWarning
+            integration="stripe"
+            description="Buying on the website needs Stripe. If you invoice your customers instead, switch off Sell on the website under Settings."
+          />
         )}
 
         <Tabs defaultValue="products">
