@@ -48,10 +48,13 @@ async function run(s: Scenario): Promise<void> {
     publicTerms('Battery utkast', 'Fel avhjälps inom [X dagar].'), /\[X dagar\]/);
   const termsIds: string[] = [];
   for (const name of ['Battery villkor', 'Battery produktspecifikation']) {
-    const doc = await s.must(`${name} is published`, 'manage_contract_template', publicTerms(name, 'Fel avhjälps inom 5 dagar. Se [villkoren](https://example.test).'));
+    const doc = await s.must(`${name} is published`, 'manage_contract_template', publicTerms(name, '*Bilaga till Order nr [HUVUDAVTALETS NUMMER]*\n\nFel avhjälps inom 5 dagar. Se [villkoren](https://example.test).'));
     termsIds.push(s.idOf(doc, 'template'));
   }
   s.check('both documents of the same type are on the terms page', (await onTermsPage(termsIds[0])) && (await onTermsPage(termsIds[1])), termsIds.join(', '));
+  // FINDING 2026-12-15 (optic): the terms are also the order's appendix, so their first line names an order the visitor does not have.
+  const shown = (await s.one<{ b: string }>('select body_markdown as b from public.get_public_terms() where id = $1', [termsIds[0]]))?.b ?? '';
+  s.check('a visitor reads the terms without the line about an order', shown.includes('Fel avhjälps inom 5 dagar') && !/HUVUDAVTALETS|Bilaga till Order/.test(shown), shown.slice(0, 200));
   s.check('the internal description is not handed to visitors',
     (await s.one<{ description: string | null }>('select description from public.get_public_terms() where id = $1', [termsIds[0]]))?.description === null, 'description');
   await s.mustRefuse('a published text is not given an undecided value', 'manage_contract_template',
@@ -343,6 +346,11 @@ async function run(s: Scenario): Promise<void> {
   await s.mustRefuse('an unsigned agreement gets no service through the repair door', 'create_service_from_contract', { p_contract_id: second }, /SIGNED, active contract only/i);
   await s.must('the second agreement is sent for signature', 'send_contract_for_signature', { contract_id: second });
   const secondToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [second]))?.t ?? '';
+  // FINDING 2026-12-15 (optic): the page around an English order had Swedish buttons — it only knew the site's language.
+  await s.must('the English order is sent for signature', 'send_contract_for_signature', { contract_id: enOrder });
+  const toldLanguage = async (id: string) => (await s.one<{ l: string }>(
+    'select p.language as l from contracts c, public.get_public_contract(c.accept_token) p where c.id = $1', [id]))?.l;
+  s.equal('each signing page is told its agreement\'s language', `${await toldLanguage(enOrder)}/${await toldLanguage(second)}`, 'en/sv');
   const declined = await sign({ accept_token: secondToken, action: 'reject', signer_name: 'Nils Nej', signer_email: noEmail, comment: 'too expensive' });
   s.check('the customer declines', declined.status === 200, JSON.stringify(declined));
   const no = await s.one<{ status: string; services: string; sigs: string }>(

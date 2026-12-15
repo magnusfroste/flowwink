@@ -65,7 +65,7 @@ describe('the counterparty sees them where they sign', () => {
   });
 
   it('lists every appendix in one list, whatever its kind', () => {
-    expect(publicPage).toMatch(/omfattas av din signering/);
+    expect(publicPage).toMatch(/covered by your signature/);
     expect(publicPage).toMatch(/appendices\.map\(\(a\) =>/);
   });
 
