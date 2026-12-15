@@ -1,6 +1,5 @@
 // Contract billing cron — daily
-// 1. Generates invoices for active contracts with billing_enabled where
-//    billing_next_date <= today (reuses generate_contract_invoice RPC).
+// 1. Generates the invoices that are due (run_contract_billing).
 // 2. For contract-generated invoices (contract_id IS NOT NULL) that are still
 //    unpaid, sends payment reminders per the contract's billing_reminder_offsets
 //    array. Reminders are logged idempotently in contract_invoice_reminders
@@ -106,33 +105,16 @@ Deno.serve(async (req) => {
 
   try {
     // ── 1) Auto-invoicing ─────────────────────────────────
-    const { data: dueContracts, error: dueErr } = await supabase
-      .from("contracts")
-      .select("id, title, counterparty_name, billing_amount_cents, currency")
-      .eq("status", "active")
-      .eq("billing_enabled", true)
-      .not("billing_next_date", "is", null)
-      .lte("billing_next_date", todayStr)
-      .limit(500);
-    if (dueErr) throw dueErr;
-
-    const invoiceResults: Array<{ contract_id: string; ok: boolean; invoice_id?: string; error?: string }> = [];
-    for (const c of dueContracts ?? []) {
-      const { data, error } = await supabase.rpc("generate_contract_invoice", {
-        _contract_id: c.id,
-      });
-      if (error) {
-        invoiceResults.push({ contract_id: c.id, ok: false, error: error.message });
-      } else {
-        const d = data as { invoice_id?: string };
-        invoiceResults.push({ contract_id: c.id, ok: true, invoice_id: d?.invoice_id });
-      }
-    }
+    // One sweep, in the database: it knows which agreements have a delivered
+    // service to invoice. The customer's mail follows contract.invoiced.
+    const { data: swept, error: sweepErr } = await supabase.rpc("run_contract_billing");
+    if (sweepErr) throw sweepErr;
+    const sweep = (swept ?? {}) as { candidates?: number; succeeded?: number; failed?: number; results?: unknown[] };
     results.invoicing = {
-      candidates: dueContracts?.length ?? 0,
-      succeeded: invoiceResults.filter((r) => r.ok).length,
-      failed: invoiceResults.filter((r) => !r.ok).length,
-      details: invoiceResults,
+      candidates: sweep.candidates ?? 0,
+      succeeded: sweep.succeeded ?? 0,
+      failed: sweep.failed ?? 0,
+      details: sweep.results ?? [],
     };
 
     // ── 2) Payment reminders ──────────────────────────────

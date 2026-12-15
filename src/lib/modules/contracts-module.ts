@@ -107,7 +107,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             notes: { type: 'string', description: 'Short internal note / metadata. NOT the agreement text.' },
             body_markdown: { type: 'string', description: 'Only used when template_id is NOT provided AND no file_url. Must be >=200 chars of real agreement text — DB trigger rejects empty contracts.' },
             file_url: { type: 'string', description: 'Optional URL to an attached PDF/DOCX. Alternative to template_id and body_markdown.' },
-            billing_enabled: { type: 'boolean', description: 'Enable recurring billing so generate_contract_invoice can bill this contract.' },
+            billing_enabled: { type: 'boolean', description: 'Recurring billing. Switched on by the first delivery (mark_service_delivered); set it yourself only for a contract without services, with billing_next_date.' },
             billing_amount_cents: { type: 'number', description: 'Amount to invoice each billing period (integer cents, excl. VAT). With quote_id, omit it: the quote\'s recurring fee and its interval are taken from the quote.' },
             billing_interval: { type: 'string', enum: ['week', 'month', 'quarter', 'year'], description: 'Billing period unit (with billing_interval_count).' },
             billing_interval_count: { type: 'number', description: 'Number of intervals per period, e.g. 3 with month = quarterly.' },
@@ -124,7 +124,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Pass quote_id and the agreement takes the quote\'s recurring per-period sum and its cadence by itself (a 10 000/month line stays month, NOT the annual figure); the answer\'s `billing` says what it took. Without a quote, set billing_amount_cents and billing_interval yourself. Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service\'s commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period\'s total. Leave billing_enabled to the operator unless asked: seed WHAT to bill, the operator decides WHEN billing starts. One-time items belong on the first invoice, never in billing_amount_cents.\n\nDefault currency: SEK.',
+    instructions: 'Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Pass quote_id and the agreement takes the quote\'s recurring per-period sum and its cadence by itself (a 10 000/month line stays month, NOT the annual figure); the answer\'s `billing` says what it took. Without a quote, set billing_amount_cents and billing_interval yourself. Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service\'s commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period\'s total. Leave billing_enabled alone: seed WHAT to bill, and billing starts by itself when the first service is marked as delivered (mark_service_delivered). One-time items belong on the first invoice, and the platform puts the quote\'s there by itself: never in billing_amount_cents.\n\nDefault currency: SEK.',
   },
   {
     name: 'list_contract_templates',
@@ -251,7 +251,30 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'The contract must be active. Emits the invoice on the CTR- document series (distinct from the customer INV- series and the SUB- subscription series). Run after the contract is signed/active; for renewal billing, invoke each period.',
+    instructions: 'Billing starts by itself when the first service of the contract is marked as delivered (mark_service_delivered), and the due invoices are then made every morning: run this only to invoice now. One line per delivered service, from its delivery day (part of a period by the day); a service awaiting delivery is not invoiced. The one-off fees of the quote are on the first invoice. Answers lines, total_cents and next_invoice_date. Refused before the next invoice date ("not due until") and when nothing is delivered. Numbered in the CTR- series. The customer is e-mailed the invoice by the automation "Agreement invoice to the customer": do not send it again yourself.',
+  },
+  {
+    name: 'send_contract_invoice',
+    description: 'E-mail the customer ONE invoice an agreement has made, with its PDF and the link to its page, in their language. Sent once per invoice: a second call answers skipped: "already_mailed" unless resend is true. Runs by itself on every agreement invoice (automation "Agreement invoice to the customer"). Use when: a customer says the agreement\'s invoice never arrived (resend: true); the automatic mail was refused and its cause is fixed. NOT for: making the invoice (generate_contract_invoice), issuing an invoice written by hand (manage_invoice send).',
+    category: 'commerce',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_contract_invoice',
+        description: 'E-mail the customer one agreement invoice, once.',
+        parameters: {
+          type: 'object',
+          properties: {
+            invoice_id: { type: 'string', description: 'UUID of the invoice' },
+            resend: { type: 'boolean', description: 'true = send it again although it was already mailed. Default false.' },
+          },
+          required: ['invoice_id'],
+        },
+      },
+    },
+    instructions: 'generate_contract_invoice answers invoice_id; manage_invoice list finds it too. A draft or cancelled invoice is skipped. Refused, with the cause in hint, when the invoice has no customer e-mail or the Public Site URL is not set. Without an e-mail provider the send is logged as simulated and reaches nobody (check_integrations tells). The stamp is invoices.emailed_at.',
   },
   {
     name: 'get_contract_content',
@@ -417,6 +440,14 @@ const CONTRACT_AUTOMATIONS: AutomationSeed[] = [
     skill_name: 'run_contract_billing',
     skill_arguments: {},
   },
+  {
+    name: 'Agreement invoice to the customer',
+    description: 'When an agreement makes an invoice (the morning billing, a person in the admin or an agent), e-mail it to the customer with its PDF and the link to its page. Once per invoice. Switch this off if invoices are sent from somewhere else.',
+    trigger_type: 'event',
+    trigger_config: { event: 'contract.invoiced' },
+    skill_name: 'send_contract_invoice',
+    skill_arguments: { invoice_id: '{{event.payload.invoice_id}}' },
+  },
 ];
 
 export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
@@ -431,7 +462,7 @@ export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
   inputSchema: contractsInputSchema,
   outputSchema: contractsOutputSchema,
 
-  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
+  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'send_contract_invoice', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
   data: {
     tables: [
       'contract_signatures',

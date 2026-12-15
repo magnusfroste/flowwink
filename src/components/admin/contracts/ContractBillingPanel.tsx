@@ -1,10 +1,10 @@
 /**
  * Contract billing schedule + payment-reminder policy.
- * Reuses the invoicing tables via generate_contract_invoice() and the
- * email-send edge function for reminders (contract-billing-cron does the work).
+ * generate_contract_invoice() makes the invoice, the automation on
+ * contract.invoiced mails it, contract-billing-cron sends the reminders.
  */
 import { useEffect, useState } from 'react';
-import { format } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { Play, Save, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +17,7 @@ import {
   useUpdateContractBilling,
   useGenerateContractInvoiceNow,
   useContractInvoices,
+  useContractInvoicePreview,
   useContractInvoiceReminders,
   useTriggerContractBillingCron,
 } from '@/hooks/useContractsParity';
@@ -39,12 +40,13 @@ interface ContractLike {
 }
 
 export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
-  const { formatCurrency, formatDateTime } = usePlatformFormat();
+  const { formatCurrency, formatDate, formatDateTime } = usePlatformFormat();
   const formatMoney = (cents: number, currency: string) => formatCurrency(cents, currency);
   const update = useUpdateContractBilling();
   const genNow = useGenerateContractInvoiceNow();
   const sweep = useTriggerContractBillingCron();
   const { data: invoices = [] } = useContractInvoices(contract.id);
+  const { data: preview } = useContractInvoicePreview(contract.id);
   const { data: reminders = [] } = useContractInvoiceReminders(contract.id);
 
   const [enabled, setEnabled] = useState(!!contract.billing_enabled);
@@ -68,7 +70,8 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
     setDueDays(contract.billing_due_in_days ?? 30);
     setRemindersOn(contract.billing_reminders_enabled ?? true);
     setOffsetsStr((contract.billing_reminder_offsets ?? [-3, 7, 14]).join(', '));
-  }, [contract.id]);
+    // Delivery and an invoice move these two on the server.
+  }, [contract.id, contract.billing_enabled, contract.billing_next_date]);
 
   const parseOffsets = (): number[] =>
     offsetsStr
@@ -93,15 +96,46 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
     });
   };
 
-  const canGenerate =
-    contract.status === 'active' &&
-    enabled &&
-    Number(amount) > 0 &&
-    !!nextDate &&
-    nextDate <= businessToday();
+  const canGenerate = !!preview?.invoice_date && preview.invoice_date <= businessToday();
 
   return (
     <div className="space-y-4">
+      {preview && (preview.lines.length > 0 || preview.awaiting_delivery.length > 0) && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Next invoice{preview.invoice_date ? ` · ${formatDate(preview.invoice_date)}` : ''}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {preview.lines.map((line, i) => (
+              <div key={i} className="flex justify-between gap-4">
+                <span>{line.description}</span>
+                <span className="tabular-nums whitespace-nowrap">{formatMoney(line.amount_cents, preview.currency)}</span>
+              </div>
+            ))}
+            {preview.lines.length > 0 && (
+              <div className="flex justify-between gap-4 border-t pt-2 font-medium">
+                <span>Total excl. tax</span>
+                <span className="tabular-nums whitespace-nowrap">{formatMoney(preview.subtotal_cents, preview.currency)}</span>
+              </div>
+            )}
+            {!preview.bank_details && (
+              <p className="text-destructive">
+                The invoice will not say how to pay: no bankgiro or IBAN is set. Add it under{' '}
+                <Link to="/admin/invoices" className="underline">Invoices</Link> → E-invoice.
+              </p>
+            )}
+            {preview.awaiting_delivery.length > 0 && (
+              <p className="text-muted-foreground">
+                Not delivered yet, so not invoiced: {preview.awaiting_delivery.join(', ')}. Mark a service as delivered under{' '}
+                <Link to="/admin/subscriptions" className="underline">Subscriptions</Link> and it is invoiced from that day.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
@@ -188,7 +222,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
               variant="outline"
               onClick={() => genNow.mutate(contract.id)}
               disabled={!canGenerate || genNow.isPending}
-              title={canGenerate ? 'Generate invoice now' : 'Requires active contract, amount, and a due next-invoice date'}
+              title={canGenerate ? 'Generate invoice now' : 'Nothing is due: the agreement must be active, with a delivered service and an invoice date that has come'}
             >
               <Zap className="h-4 w-4 mr-1" /> Generate invoice now
             </Button>
@@ -217,6 +251,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
                     <div className="text-xs text-muted-foreground">
                       Issued {inv.issue_date ?? '—'}
                       {inv.due_date && ` · Due ${inv.due_date}`}
+                      {inv.emailed_at ? ` · E-mailed ${formatDateTime(inv.emailed_at)}` : ' · Not e-mailed'}
                     </div>
                   </div>
                   <div className="text-right">

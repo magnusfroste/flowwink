@@ -130,6 +130,29 @@ export interface ContractBillingSchedule {
   billing_reminders_enabled: boolean;
 }
 
+export interface ContractInvoicePreview {
+  billing_enabled: boolean;
+  currency: string;
+  invoice_date: string | null;
+  lines: Array<{ description: string; amount_cents: number }>;
+  subtotal_cents: number;
+  bank_details: boolean;
+  awaiting_delivery: string[];
+}
+
+/** What the agreement's next invoice will say, asked of the function that makes it. */
+export function useContractInvoicePreview(contractId?: string) {
+  return useQuery({
+    queryKey: ['contract-invoice-preview', contractId],
+    enabled: !!contractId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('preview_contract_invoice' as never, { p_contract_id: contractId } as never);
+      if (error) throw error;
+      return data as unknown as ContractInvoicePreview;
+    },
+  });
+}
+
 export function useUpdateContractBilling() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -147,6 +170,7 @@ export function useUpdateContractBilling() {
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ['contract', vars.contract_id] });
       qc.invalidateQueries({ queryKey: ['contracts'] });
+      qc.invalidateQueries({ queryKey: ['contract-invoice-preview', vars.contract_id] });
       toast({ title: 'Billing schedule saved' });
     },
     onError: (e: Error) => toast({ title: 'Save failed', description: e.message, variant: 'destructive' }),
@@ -164,8 +188,10 @@ export function useGenerateContractInvoiceNow() {
     },
     onSuccess: (d, contract_id) => {
       qc.invalidateQueries({ queryKey: ['contract', contract_id] });
+      qc.invalidateQueries({ queryKey: ['contracts'] });
       qc.invalidateQueries({ queryKey: ['contract-invoices', contract_id] });
-      toast({ title: 'Invoice generated', description: d?.invoice_number ?? 'ok' });
+      qc.invalidateQueries({ queryKey: ['contract-invoice-preview', contract_id] });
+      toast({ title: `Invoice ${d?.invoice_number ?? ''} created`, description: 'It is e-mailed to the customer within a few minutes.' });
     },
     onError: (e: Error) => toast({ title: 'Invoice failed', description: e.message, variant: 'destructive' }),
   });
@@ -184,6 +210,7 @@ export interface ContractInvoiceRow {
   sent_at: string | null;
   paid_at: string | null;
   customer_email: string | null;
+  emailed_at: string | null;
 }
 
 export function useContractInvoices(contractId?: string) {
@@ -193,7 +220,7 @@ export function useContractInvoices(contractId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('invoices')
-        .select('id, invoice_number, status, total_cents, paid_amount_cents, currency, due_date, issue_date, sent_at, paid_at, customer_email')
+        .select('id, invoice_number, status, total_cents, paid_amount_cents, currency, due_date, issue_date, sent_at, paid_at, customer_email, emailed_at')
         .eq('contract_id', contractId!)
         .order('issue_date', { ascending: false, nullsFirst: false });
       if (error) throw error;
