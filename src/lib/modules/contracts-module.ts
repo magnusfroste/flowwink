@@ -210,7 +210,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
   },
   {
     name: 'create_service_from_contract',
-    description: 'Create the service (subscription, provider "contract") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer\'s services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per contract, a second call returns the existing one.',
+    description: 'Create the service (subscription, provider "contract") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer\'s services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per recurring line of the contract\'s quote, made once; a second call returns the existing ones.',
     category: 'commerce',
     handler: 'rpc:create_service_from_signed_contract',
     scope: 'internal',
@@ -219,7 +219,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'create_service_from_contract',
-        description: 'Create the service a signed, active contract should have (idempotent, one per contract).',
+        description: 'Create the services a signed, active contract should have (idempotent, one per recurring line of its quote).',
         parameters: {
           type: 'object',
           properties: {
@@ -229,7 +229,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'Signing a contract creates its service automatically. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider "contract": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider "manual", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time.',
+    instructions: 'Signing a contract creates its services automatically: one per recurring line of the quote it came from, with that line\'s product, variant and price — or one for the whole contract when it has no quote, or bills another amount than several lines add up to. The answer lists them under services. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider "contract": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider "manual", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time.',
   },
   {
     name: 'generate_contract_invoice',

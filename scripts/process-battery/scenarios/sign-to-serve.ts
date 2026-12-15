@@ -374,6 +374,40 @@ async function run(s: Scenario): Promise<void> {
   s.check('the English order is signed', enSigned.status === 200, JSON.stringify(enSigned));
   const born = await s.one<{ a: string; i: string }>('select unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1', [enOrder]);
   s.equal('the service it gives birth to costs what the customer signed', `${born?.a}/${born?.i}`, '270000/month');
+
+  // ── An order with several services ────────────────────────────────────────
+  // FINDING 2026-12-15 (optic): an order gave ONE service with the order's title, one lump sum and no product. A customer
+  // with internet and colocation could not say which one the case was about, and neither could be delivered alone.
+  const net = s.idOf(await s.must('a service comes in variants', 'manage_product', { action: 'create', name: `Battery Access ${s.tag}`, price_cents: 200_000, type: 'recurring' }), 'product');
+  await s.must('two of them', 'manage_variant', { p_action: 'generate', p_product_id: net, p_attributes: [{ name: `Typ ${s.tag}`, values: ['Open', 'Dedicated'] }] });
+  const variants = await s.sql<{ id: string; v: string }>(
+    `select pv.id, av.value as v from product_variants pv join product_variant_values x on x.variant_id = pv.id join product_attribute_values av on av.id = x.attribute_value_id where pv.product_id = $1`, [net]);
+  const dedicated = variants.find((v) => v.v === 'Dedicated')?.id ?? '';
+  await s.must('one costs more', 'manage_variant', { p_action: 'update', p_variant_id: dedicated, p_price_delta_cents: 50_000 });
+  await s.mustRefuse('another product\'s variant is refused', 'manage_quote', {
+    action: 'create', customer_name: customerName, customer_email: contactEmail, items: [{ product_id: monthly, variant_id: dedicated, quantity: 1 }] }, /not a variant of/i);
+  const twoQuote = s.idOf(await s.must('a quote sells a variant and another service', 'manage_quote', {
+    action: 'create', customer_name: customerName, customer_email: contactEmail, title: `Två tjänster ${s.tag}`,
+    items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 }, { variant_id: dedicated, quantity: 1 }, { product_id: monthly, quantity: 2 }],
+  }), 'quote');
+  const sold = await s.one<{ d: string; p: string }>('select description as d, unit_price_cents as p from quote_items where quote_id = $1 and variant_id is not null', [twoQuote]);
+  s.equal('the variant is on the line: its name and its price', `${sold?.d}/${sold?.p}`, `Battery Access ${s.tag} – Dedicated/250000`);
+  const twoOrder = s.idOf(await s.must('the order is drafted from it', 'manage_contract', {
+    action: 'create', template_id: s.idOf(enTpl, 'template'), quote_id: twoQuote, counterparty_name: customerName, counterparty_email: contactEmail, title: `Order två ${s.tag}` }), 'contract');
+  await s.must('it is sent', 'send_contract_for_signature', { contract_id: twoOrder });
+  const twoToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [twoOrder]))?.t ?? '';
+  const twoSigned = await sign({ accept_token: twoToken, action: 'accept', signer_name: 'Kim Kontakt', signer_email: contactEmail, signature_data: 'Kim Kontakt' });
+  s.check('and signed', twoSigned.status === 200, JSON.stringify(twoSigned));
+  const services = await s.sql<{ id: string; n: string; a: string; st: string; p: string; v: string | null }>(
+    'select id, product_name as n, unit_amount_cents as a, status::text as st, product_id as p, variant_id as v from subscriptions where contract_id = $1 order by contract_line', [twoOrder]);
+  s.equal('one service per monthly line, with its product and variant', services.map((x) => `${x.n}/${x.a}/${x.st}/${x.p === net ? 'net' : x.p === monthly ? 'monthly' : '-'}/${x.v === dedicated}`).join('; '),
+    `Battery Access ${s.tag} – Dedicated/250000/provisioning/net/true; Battery Internet ${s.tag} × 2/600000/provisioning/monthly/false`);
+  s.equal('together they cost what the order bills', await bills(twoOrder), `${services.reduce((sum, x) => sum + Number(x.a), 0)}/month/false`);
+  const again = await s.must('the repair door names them and makes no more', 'create_service_from_contract', { p_contract_id: twoOrder });
+  s.equal('…two', `${again.already_existed}/${(again.services as unknown[] | undefined)?.length}/${(await s.one<{ n: string }>('select count(*) as n from subscriptions where contract_id = $1', [twoOrder]))?.n}`, 'true/2/2');
+  await s.asService('select public.mark_service_delivered($1)', [services[0]?.id]);
+  s.equal('one is delivered, the other is still on its way', (await s.sql<{ st: string }>('select status::text as st from subscriptions where contract_id = $1 order by contract_line', [twoOrder])).map((x) => x.st).join('/'), 'active/provisioning');
+
   const declined = await sign({ accept_token: secondToken, action: 'reject', signer_name: 'Nils Nej', signer_email: noEmail, comment: 'too expensive' });
   s.check('the customer declines', declined.status === 200, JSON.stringify(declined));
   const no = await s.one<{ status: string; services: string; sigs: string }>(

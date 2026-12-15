@@ -31,6 +31,8 @@ interface Props {
     value_cents?: number;
     title?: string;
     quote_id?: string;
+    /** The quote's currency: its amounts mean nothing in another. */
+    currency?: string;
     /** Recurring-value model: what the agreement bills, inherited from the
      *  quote's recurring lines. Null/undefined for a pure one-time quote. */
     billing?: { billing_amount_cents: number; billing_interval: 'month' | 'year' } | null;
@@ -135,7 +137,7 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
         renewal_type: 'none',
         renewal_notice_days: 30,
         value_cents: (prefill?.value_cents ?? 0) / 100,
-        currency: homeCurrency(), notes: '',
+        currency: prefill?.currency || homeCurrency(), notes: '',
       });
       setTemplateId(NO_TEMPLATE);
     }
@@ -146,7 +148,7 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
   useEffect(() => {
     if (!selectedTemplate) return;
     setValue('contract_type', selectedTemplate.contract_type);
-    setValue('currency', selectedTemplate.default_currency ?? undefined);
+    setValue('currency', prefill?.currency || (selectedTemplate.default_currency ?? undefined));
     setValue('renewal_type', selectedTemplate.default_renewal_type ?? 'none');
     if (selectedTemplate.default_renewal_notice_days != null) {
       setValue('renewal_notice_days', selectedTemplate.default_renewal_notice_days);
@@ -216,6 +218,8 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
       counterparty_email: data.counterparty_email || null,
       notes: data.notes || null,
       // Blank-contract path inherits the quote's recurring billing too.
+      // Its quote too: the services the signature starts are the quote's lines.
+      ...(prefill?.quote_id && !isEdit ? { quote_id: prefill.quote_id } : {}),
       ...(prefill?.billing && !isEdit ? {
         billing_amount_cents: prefill.billing.billing_amount_cents,
         billing_interval: prefill.billing.billing_interval,

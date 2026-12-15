@@ -95,6 +95,7 @@ export function useCreateContract() {
           // contracts leave them unset).
           billing_amount_cents: input.billing_amount_cents ?? null,
           billing_interval: input.billing_interval ?? null,
+          quote_id: input.quote_id ?? null,
           created_by: user.id,
         }])
         .select()

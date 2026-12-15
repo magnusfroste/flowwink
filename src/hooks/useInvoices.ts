@@ -12,6 +12,10 @@ export interface InvoiceLineItem {
   unit_price_cents: number;
   /** Optional product reference — enables automatic pricelist lookup */
   product_id?: string | null;
+  /** Which of the product's variants this line sells (product_variants.id). */
+  variant_id?: string | null;
+  /** What that variant costs beside its product, added to a price-list price. */
+  variant_price_delta_cents?: number;
   /** When true, skip pricelist resolution (sales rep set price manually) */
   unit_price_locked?: boolean;
   /** Audit: which pricelist supplied this price (set by resolver) */

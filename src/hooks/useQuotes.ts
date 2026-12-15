@@ -135,7 +135,7 @@ export function useQuoteItems(quoteId: string | undefined) {
       if (!quoteId) return [] as QuoteItemRow[];
       const { data, error } = await supabase
         .from('quote_items')
-        .select('id, description, quantity, unit_price_cents, discount_pct, product_id, position, is_optional, selected_by_customer')
+        .select('id, description, quantity, unit_price_cents, discount_pct, product_id, variant_id, position, is_optional, selected_by_customer, products(type, billing_interval)')
         .eq('quote_id', quoteId)
         .order('position');
       // A failed read must NOT look like "this quote has no lines" — throw so
@@ -174,21 +174,31 @@ export function useCreateQuote() {
       let seededItems = input.line_items;
       let currency = input.currency || undefined;
       let dealNotes: string | null = null;
+      let defaultTerm: number | null = null;
       if (!seededItems && input.deal_id) {
         const { data: deal } = await supabase
           .from('deals')
-          .select('value_cents, currency, notes, products(name)')
+          .select('value_cents, currency, notes, product_id, products(name, type, price_cents, billing_interval, default_term_months)')
           .eq('id', input.deal_id)
           .maybeSingle();
         if (deal) {
           currency = deal.currency || currency;
           dealNotes = deal.notes;
-          const productName = (deal as any).products?.name;
+          // The deal's product comes along with its cadence. Only its name did
+          // until 2026-12-15: a monthly service was quoted as a one-off, and the
+          // agreement signed on it started a service at 0.
+          const product = (deal as any).products as {
+            name: string; type: string; price_cents: number | null; billing_interval: 'month' | 'year' | null; default_term_months: number | null;
+          } | null;
+          const recurring = product?.type === 'recurring';
           seededItems = [{
-            description: productName || 'Deal item',
+            description: product?.name || 'Deal item',
             qty: 1,
-            unit_price_cents: deal.value_cents || 0,
+            unit_price_cents: deal.value_cents || product?.price_cents || 0,
+            // What the deal was valued at is this customer's price, not a list's.
+            ...(product ? { product_id: deal.product_id, recurrence: recurring ? (product.billing_interval ?? 'month') : 'one_time', unit_price_locked: !!deal.value_cents } : {}),
           }];
+          if (recurring) defaultTerm = product.default_term_months;
         }
       }
 
@@ -216,6 +226,7 @@ export function useCreateQuote() {
           currency,
           valid_until: input.valid_until || null,
           deal_id: input.deal_id || null,
+          ...(defaultTerm ? { default_term_months: defaultTerm } : {}),
           notes: input.notes || dealNotes || null,
           customer_name: lead?.name || null,
           customer_email: lead?.email || null,

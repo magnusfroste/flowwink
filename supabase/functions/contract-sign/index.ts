@@ -143,8 +143,8 @@ Deno.serve(async (req: Request) => {
     if (updErr) throw updErr;
 
     // A signed contract becomes an active service the customer sees in their
-    // portal. Idempotent + one-per-contract in the DB, so a re-sign or a
-    // double-fire cannot mint a second. Never blocks the signing — a service
+    // portal — one per recurring line of its quote. Idempotent in the DB, so a
+    // re-sign or a double-fire cannot mint them again. Never blocks the signing — a service
     // that failed to appear is a follow-up, a signature that failed is a lost
     // deal.
     let serviceError: string | null = null;
