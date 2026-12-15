@@ -292,6 +292,9 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     for (let i = 0; i < 30 && !(ok = await signed()); i++) await page.waitForTimeout(500);
     if (!step.check('the signature lands on the order', ok, 'the order is not active')) { await snap(page, `order-${lang}-not-signed`); return step.result(); }
 
+    const born = await s.one<{ a: string; i: string }>('select unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1', [contractId]);
+    step.check('the service costs the monthly fee the customer signed', `${born?.a}/${born?.i}` === '300000/month', `the service is ${born?.a}/${born?.i}`);
+
     // The signature is answered before the mails are sent: wait for them.
     let receipt: Awaited<ReturnType<typeof s.mail>>; let portal: Awaited<ReturnType<typeof s.mail>>;
     for (let i = 0; i < 30 && !(receipt && portal); i++) {

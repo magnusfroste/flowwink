@@ -16019,6 +16019,7 @@ async function executeDbAction(
 
     case 'contracts': {
       // ─── Contracts module: 6 skills, all routed via handler='db:contracts' ──
+      const CONTRACT_BILLING_FIELDS = ['billing_enabled', 'billing_amount_cents', 'billing_interval', 'billing_interval_count', 'billing_next_date', 'billing_due_in_days', 'billing_tax_rate'];
       const VALID_CONTRACT_STATUS = new Set(['draft', 'pending_signature', 'active', 'expired', 'terminated']);
 
       // send_contract_for_signature — issue accept_token + signing URL
@@ -16286,6 +16287,12 @@ async function executeDbAction(
           for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id']) {
             if (a[k] !== undefined) overrides[k] = a[k];
           }
+          // The agreement is in the quote's currency: its price table is.
+          if (a.quote_id && !a.currency) {
+            const { data: q, error: qErr } = await supabase.from('quotes').select('currency').eq('id', a.quote_id).maybeSingle();
+            if (qErr) throw new Error(`Read quote failed: ${qErr.message}`);
+            if (q?.currency) overrides.currency = q.currency;
+          }
           const { data, error } = await supabase.rpc('create_contract_from_template', {
             p_template_id: a.template_id,
             p_counterparty_name: a.counterparty_name,
@@ -16294,7 +16301,22 @@ async function executeDbAction(
           });
           if (error) throw new Error(`Create contract from template failed: ${error.message}`);
           const row = Array.isArray(data) ? data[0] : data;
-          return { created: true, from_template: a.template_id, contract_id: row?.contract_id, title: row?.title, status: row?.status };
+          // The row took the quote's recurring fee; what the caller said wins. The
+          // template path dropped these fields until 2026-12-15.
+          const billing: Record<string, unknown> = {};
+          for (const k of CONTRACT_BILLING_FIELDS) if (a[k] !== undefined) billing[k] = a[k];
+          const own = supabase.from('contracts');
+          const columns = 'billing_enabled, billing_amount_cents, billing_interval, billing_next_date, currency';
+          const { data: billed, error: billErr } = Object.keys(billing).length > 0
+            ? await own.update(billing).eq('id', row?.contract_id).select(columns).single()
+            : await own.select(columns).eq('id', row?.contract_id).single();
+          return {
+            created: true, from_template: a.template_id, contract_id: row?.contract_id, title: row?.title, status: row?.status,
+            // The agreement exists: a retry would make a second one.
+            ...(billErr
+              ? { billing_error: `The agreement is created, its billing terms are not set: ${billErr.message}. Set them with action update on this contract_id; do not create it again.` }
+              : { billing: billed }),
+          };
         }
 
         // Direct create path: requires either a real body_markdown (>=200 chars) or a file_url.
@@ -16323,7 +16345,7 @@ async function executeDbAction(
         };
         // Recurring-billing config (lets an agent enable generate_contract_invoice; the
         // billing_* columns were previously unreachable via the skill — QA 2026-07-10).
-        for (const k of ['billing_enabled', 'billing_amount_cents', 'billing_interval', 'billing_interval_count', 'billing_next_date', 'billing_due_in_days', 'billing_tax_rate', 'quote_id']) {
+        for (const k of [...CONTRACT_BILLING_FIELDS, 'quote_id']) {
           if (a[k] !== undefined) insertData[k] = a[k];
         }
         const { data, error } = await supabase.from('contracts').insert(insertData)
@@ -16360,7 +16382,7 @@ async function executeDbAction(
       if (action === 'update') {
         const { contract_id, ...rest } = args as any;
         if (!contract_id) throw new Error('contract_id is required');
-        const allowed = ['title', 'counterparty_name', 'counterparty_email', 'contract_type', 'status', 'start_date', 'end_date', 'renewal_type', 'renewal_notice_days', 'value_cents', 'currency', 'notes', 'body_markdown', 'file_url', 'billing_enabled', 'billing_amount_cents', 'billing_interval', 'billing_interval_count', 'billing_next_date', 'billing_due_in_days', 'billing_tax_rate'];
+        const allowed = ['title', 'counterparty_name', 'counterparty_email', 'contract_type', 'status', 'start_date', 'end_date', 'renewal_type', 'renewal_notice_days', 'value_cents', 'currency', 'notes', 'body_markdown', 'file_url', ...CONTRACT_BILLING_FIELDS];
         const updates: Record<string, unknown> = {};
         for (const k of allowed) if (rest[k] !== undefined) updates[k] = rest[k];
         if (updates.status && !VALID_CONTRACT_STATUS.has(updates.status as string)) {
