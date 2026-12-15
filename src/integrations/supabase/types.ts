@@ -24351,6 +24351,7 @@ export type Database = {
           p_description?: string
           p_is_active?: boolean
           p_is_default?: boolean
+          p_is_public?: boolean
           p_language?: string
           p_name?: string
           p_renewal_notice_days?: number
