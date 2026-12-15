@@ -6025,7 +6025,7 @@
                   },
                   "counterparty_name": {
                     "type": "string",
-                    "description": "REQUIRED for action=create — name of the other party (person or company). NOT NULL in DB."
+                    "description": "REQUIRED for action=create — the party that enters the agreement: the COMPANY when the customer is one (the quote's company), never its contact person; a person only for a private customer. The org number and address in the text are the company's."
                   },
                   "counterparty_email": {
                     "type": "string"
