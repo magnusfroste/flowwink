@@ -119,6 +119,16 @@ async function run(s: Scenario): Promise<void> {
     /\| Item \| Quantity \| Unit price \| Amount excl\. VAT \|/.test(en) && /3.000.00 per month, 10% discount \| 2.700.00 per month/.test(en)
       && !/moms|Enligt|Antal|accepted quote/i.test(en), en.slice(0, 700));
   s.check('one-off and monthly fees are not added together', /One-off fees excl\. VAT:\*\* 5.000.00/.test(en) && /Per month excl\. VAT:\*\* 2.700.00/.test(en), en.slice(-400));
+  // FINDING 2026-12-15: the price was in the text and nowhere else — a service signed from an agent's order cost 0 kr.
+  const bills = async (id: string) => {
+    const c = await s.one<{ a: string | null; i: string | null; on: boolean }>('select billing_amount_cents as a, billing_interval as i, billing_enabled as on from contracts where id = $1', [id]);
+    return `${c?.a}/${c?.i}/${c?.on}`;
+  };
+  s.equal('the order bills the monthly fee after its discount, not the one-off fee, and not until somebody starts it', await bills(enOrder), '270000/month/false');
+  const ownTerms = s.idOf(await s.must('an order states other terms than the quote', 'manage_contract', {
+    action: 'create', template_id: s.idOf(enTpl, 'template'), quote_id: mixedQuote, counterparty_name: customerName, counterparty_email: contactEmail,
+    title: `Order egna villkor ${s.tag}`, billing_amount_cents: 2_500_000, billing_interval: 'year' }), 'contract');
+  s.equal('what was said wins over the quote', await bills(ownTerms), '2500000/year/false');
   s.check('and it names the contact person', en.includes(`contact person Kim Kontakt ${s.tag}`), en.slice(0, 200));
 
   // Billing dates are the database's calendar, not the file's: the first period opens on the first
@@ -359,6 +369,11 @@ async function run(s: Scenario): Promise<void> {
   const toldLanguage = async (id: string) => (await s.one<{ l: string }>(
     'select p.language as l from contracts c, public.get_public_contract(c.accept_token) p where c.id = $1', [id]))?.l;
   s.equal('each signing page is told its agreement\'s language', `${await toldLanguage(enOrder)}/${await toldLanguage(second)}`, 'en/sv');
+  const enToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [enOrder]))?.t ?? '';
+  const enSigned = await sign({ accept_token: enToken, action: 'accept', signer_name: 'Kim Kontakt', signer_email: contactEmail, signature_data: 'Kim Kontakt' });
+  s.check('the English order is signed', enSigned.status === 200, JSON.stringify(enSigned));
+  const born = await s.one<{ a: string; i: string }>('select unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1', [enOrder]);
+  s.equal('the service it gives birth to costs what the customer signed', `${born?.a}/${born?.i}`, '270000/month');
   const declined = await sign({ accept_token: secondToken, action: 'reject', signer_name: 'Nils Nej', signer_email: noEmail, comment: 'too expensive' });
   s.check('the customer declines', declined.status === 200, JSON.stringify(declined));
   const no = await s.one<{ status: string; services: string; sigs: string }>(

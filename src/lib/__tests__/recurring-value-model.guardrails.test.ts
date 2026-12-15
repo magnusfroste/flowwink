@@ -139,7 +139,8 @@ describe('step 5: one dimension per sum, and the agent learns the inheritance', 
     // The instructions string is single-line; bound the slice to its own line.
     const instrStart = skill.indexOf('instructions:');
     const instructions = skill.slice(instrStart, skill.indexOf('\n', instrStart));
-    expect(instructions).toMatch(/billing_amount_cents = the quote\\'s recurring per-period sum/);
+    // The row takes the fee from the quote itself since 2026-12-15 (contracts_billing_from_quote).
+    expect(instructions).toMatch(/Pass quote_id and the agreement takes the quote\\'s recurring per-period sum and its cadence by itself/);
     expect(instructions).toMatch(/end = start \+ term months/);
     expect(instructions).toMatch(/commitment_months/);
     expect(instructions).toMatch(/TOTAL contract value/);
