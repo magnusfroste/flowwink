@@ -443,6 +443,8 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
   const ids = { internet: s.idOf(internet, 'product'), colo: s.idOf(colo, 'product') };
   if (!await must('the first comes in two variants', 'manage_variant', { p_action: 'generate', p_product_id: ids.internet, p_attributes: [{ name: `Typ ${s.tag}`, values: ['Open', 'Dedicated'] }] })) return step.result();
   if (!await must('the second in one', 'manage_variant', { p_action: 'generate', p_product_id: ids.colo, p_attributes: [{ name: `Plats ${s.tag}`, values: ['Network'] }] })) return step.result();
+  if (!await must('there is an order template', 'manage_contract_template', { action: 'create', name: `Order hand ${s.tag}`, contract_type: 'service', language: 'sv',
+    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}} beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
   const deal = await must('there is a deal', 'manage_deal', { action: 'create', lead_id: s.idOf(lead, 'lead'), title: `Internet ${s.tag}` });
   if (!deal) return step.result();
   const dealId = s.idOf(deal, 'deal');
@@ -491,10 +493,13 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     const draft = page.getByRole('button', { name: /draft contract/i }).first();
     if (!step.check('an accepted quote leads to the agreement', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft contract" on the accepted quote')) { await snap(page, 'service-accepted'); return step.result(); }
     await draft.click();
-    await page.getByRole('dialog').getByRole('button', { name: /^create$/i }).click();
-    const contract = await until(
-      () => s.one<{ id: string; a: string | null; i: string | null }>('select id, billing_amount_cents as a, billing_interval as i from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id);
+    // FINDING 2026-12-15: "Blank contract" was offered and always refused, and the dialog forgot the template when the page redrew.
+    await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: `Order hand ${s.tag}` }).click();
     await snap(page, 'service-agreement');
+    await page.getByRole('dialog').getByRole('button', { name: /draft from template/i }).click();
+    const contract = await until(
+      () => s.one<{ id: string; a: string | null; i: string | null }>('select id, billing_amount_cents as a, billing_interval as i from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
     if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract)}`)) return step.result();
 
     const services = await s.asService<{ id: string }>('select public.create_subscription_from_contract($1) as id', [contract!.id]);

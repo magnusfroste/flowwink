@@ -66,53 +66,6 @@ export function useContracts(statusFilter?: string) {
   });
 }
 
-export function useCreateContract() {
-  const qc = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: async (input: Partial<Contract>) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { data, error } = await supabase
-        .from('contracts')
-        .insert([{
-          title: input.title || 'New Contract',
-          contract_type: input.contract_type || 'service',
-          status: input.status || 'draft',
-          counterparty_name: input.counterparty_name || '',
-          counterparty_email: input.counterparty_email || null,
-          start_date: input.start_date || null,
-          end_date: input.end_date || null,
-          renewal_type: input.renewal_type || 'none',
-          renewal_notice_days: input.renewal_notice_days ?? 30,
-          value_cents: input.value_cents || 0,
-          currency: input.currency || undefined,
-          notes: input.notes || null,
-          // Recurring-value model: billing terms inherited from a quote's
-          // recurring lines travel into the agreement (nullable — one-time
-          // contracts leave them unset).
-          billing_amount_cents: input.billing_amount_cents ?? null,
-          billing_interval: input.billing_interval ?? null,
-          quote_id: input.quote_id ?? null,
-          created_by: user.id,
-        }])
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['contracts'] });
-      toast({ title: 'Contract created' });
-    },
-    onError: (err: Error) => {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
-    },
-  });
-}
-
 export function useUpdateContract() {
   const qc = useQueryClient();
   const { toast } = useToast();
