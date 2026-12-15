@@ -305,6 +305,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     await page.goto(`${onThisStack(link!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
     step.check('the certificate is too', await onPage(new RegExp(w.certificate, 'i')) && await onPage(person), `"${w.certificate}" is not on the certificate`);
     await snap(page, `order-${lang}-certificate`);
+    step.check('its status is a word for the reader', !/\bactive\b/.test(await page.locator('body').innerText()), 'the certificate says "active"');
     step.check('the pages raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await page.context().close();
