@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215010000",
-      "migrations_count": 804,
+      "migration_head": "20261215130000",
+      "migrations_count": 805,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3221,19 +3221,23 @@
         {
           "version": "20261215010000",
           "name": "agentens-arbete-pa-ett-foretag"
+        },
+        {
+          "version": "20261215130000",
+          "name": "villkorssidan-far-sin-strombrytare"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:e87cc24d677b893fad71ec74159771f90dddbccd486ca9fd12564a998edca501",
+      "seed_hash": "sha256:35cfb838abd1358fa61ad142c6b551c2ec4c3d6d48ed5368c5b91bfb9c39cb6d",
       "skill_count": 691,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:b31c45ece9ed6817fb79797d2a967a688c7e8c61e773d46c8b0ea1acd2d1e48f",
+      "shared_hash": "sha256:b5000001d3f673692fd17043338cb171459f5b5b931a59f607d92546dbde39db",
       "functions": {
-        "agent-execute": "sha256:bff8a31c259792112ed3a3ee5a668744fd9ba1557b6d13ff75cbd13dc2db5ec5",
+        "agent-execute": "sha256:56417df44a3c7a7d0cbfad8943e15f7b091edc2782e20a4b35a0ac94d5934e84",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",

@@ -1,23 +1,24 @@
-import { pickLocale } from '@/lib/pick-locale';
+import { baseSubtag, pickLocale } from '@/lib/pick-locale';
 
 /**
- * The terms a visitor reading `lang` is shown: one version per kind
- * (contract_type), in that language — exact → same language → the site's → any.
+ * The published terms as a visitor reading `lang` meets them: first the
+ * documents in that language (exact → same language → the site's → any), then
+ * the ones in other languages, apart.
+ *
+ * It was one document per contract_type, so a site with general terms and three
+ * product specifications — all "other" — would have shown one of the four
+ * (optic, 2026-12-15). Nothing says which two rows are the same document in two
+ * languages, and an agreement names the document it refers to, so none is
+ * hidden: what is not in the reader's language is set apart instead.
  */
-export function pickTermsInLanguage<T extends { contract_type?: string | null; language?: string | null; id: string }>(
+export function splitTermsByLanguage<T extends { language?: string | null }>(
   rows: T[],
   lang: string,
   siteLang: string,
-): T[] {
-  const groups = new Map<string, T[]>();
-  for (const r of rows) {
-    // Terms without a kind are each their own group — never merged away.
-    const key = r.contract_type ? `type:${r.contract_type}` : `id:${r.id}`;
-    groups.set(key, [...(groups.get(key) ?? []), r]);
-  }
-  return [...groups.values()].map((versions) => {
-    if (versions.length === 1) return versions[0];
-    const chosen = pickLocale({ available: versions.map((v) => String(v.language ?? '')), wanted: lang, fallback: siteLang });
-    return versions.find((v) => String(v.language ?? '') === chosen) ?? versions[0];
-  });
+): { inLanguage: T[]; otherLanguages: T[] } {
+  const available = [...new Set(rows.map((r) => r.language).filter((l): l is string => !!l))];
+  const chosen = available.length ? pickLocale({ available, wanted: lang, fallback: siteLang }) : null;
+  if (!chosen) return { inLanguage: rows, otherLanguages: [] };
+  const mine = (r: T) => !r.language || baseSubtag(r.language) === baseSubtag(chosen);
+  return { inLanguage: rows.filter(mine), otherLanguages: rows.filter((r) => !mine(r)) };
 }

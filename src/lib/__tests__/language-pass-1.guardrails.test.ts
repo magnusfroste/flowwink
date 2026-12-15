@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pickTermsInLanguage } from '@/lib/terms-language';
+import { splitTermsByLanguage } from '@/lib/terms-language';
 
 /**
  * First pass over the platform for language bugs (2026-10-26). Each case is a
@@ -10,7 +10,7 @@ import { pickTermsInLanguage } from '@/lib/terms-language';
  */
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
-describe('terms: one version per kind, in the visitor\'s language', () => {
+describe('terms: the visitor\'s language first, the others apart, none hidden', () => {
   const rows = [
     { id: '1', contract_type: 'customer', language: 'sv', name: 'Villkor' },
     { id: '2', contract_type: 'customer', language: 'en', name: 'Terms' },
@@ -18,10 +18,16 @@ describe('terms: one version per kind, in the visitor\'s language', () => {
     { id: '4', contract_type: null, language: 'en', name: 'Loose' },
   ];
   it('/en/terms shows the English customer terms, not both', () => {
-    expect(pickTermsInLanguage(rows, 'en', 'sv').map((r) => r.id)).toEqual(['2', '3', '4']);
+    const { inLanguage, otherLanguages } = splitTermsByLanguage(rows, 'en', 'sv');
+    expect(inLanguage.map((r) => r.id)).toEqual(['2', '4']);
+    expect(otherLanguages.map((r) => r.id)).toEqual(['1', '3']);
   });
   it('/terms on a Swedish site shows the Swedish ones', () => {
-    expect(pickTermsInLanguage(rows, 'sv', 'sv').map((r) => r.id)).toEqual(['1', '3', '4']);
+    expect(splitTermsByLanguage(rows, 'sv', 'sv').inLanguage.map((r) => r.id)).toEqual(['1', '3']);
+  });
+  it('several documents of one kind are all shown (optic 2026-12-15: one of four was)', () => {
+    const other = ['Allmänna villkor', 'Spec A', 'Spec B', 'Spec C'].map((name, i) => ({ id: String(i), contract_type: 'other', language: 'sv', name }));
+    expect(splitTermsByLanguage(other, 'sv', 'sv').inLanguage).toHaveLength(4);
   });
 });
 

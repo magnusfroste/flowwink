@@ -106,6 +106,16 @@ export function parseBundle(raw: string): TemplateBundle {
   return b as TemplateBundle;
 }
 
+/**
+ * The undecided [brackets] of a text — what a customer would read as unfinished
+ * on the terms page. The SQL twin is `_contract_template_open_brackets`: not a
+ * markdown link, a checkbox, a footnote, or [HUVUDAVTALETS NUMMER].
+ */
+export function openBrackets(body: string): string[] {
+  const found = body.match(/\[[^\][\n]{1,160}\](?!\()/g) ?? [];
+  return [...new Set(found)].filter((b) => !/^\[(\s|x|X|\^.*)\]$/.test(b) && b !== '[HUVUDAVTALETS NUMMER]');
+}
+
 /** Every {{token}} in the body that the renderer will NOT fill. */
 export function unknownTokens(body: string): string[] {
   const seen = new Set<string>();

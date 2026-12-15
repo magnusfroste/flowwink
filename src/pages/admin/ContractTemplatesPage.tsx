@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Pencil, Plus, Trash2, FileText, Languages, Copy, Loader2, Download, FileDown, FileUp, AlertTriangle, Search, Link2 } from 'lucide-react';
 import {
-  buildBundle, toTransferable, parseBundle, planImport, type ImportPlanItem,
+  buildBundle, toTransferable, parseBundle, planImport, openBrackets, type ImportPlanItem,
 } from '@/lib/contract-template-transfer';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -43,6 +43,7 @@ interface ContractTemplate {
   default_value_cents: number | null;
   is_default: boolean;
   is_active: boolean;
+  is_public: boolean;
   updated_at: string;
 }
 
@@ -59,6 +60,7 @@ const EMPTY: Partial<ContractTemplate> = {
   default_value_cents: 0,
   is_default: false,
   is_active: true,
+  is_public: false,
 };
 
 const TYPE_LABELS: Record<ContractType, string> = {
@@ -247,6 +249,7 @@ export default function ContractTemplatesPage() {
         default_value_cents: tpl.default_value_cents,
         is_default: tpl.is_default,
         is_active: tpl.is_active,
+        is_public: !!tpl.is_public,
       };
       if (tpl.id) {
         const { error } = await supabase.from('contract_templates').update(payload).eq('id', tpl.id);
@@ -423,6 +426,7 @@ export default function ContractTemplatesPage() {
                           <Badge variant="outline" className="text-xs">{t.language.toUpperCase()}</Badge>
                           {t.is_default && <Badge className="text-xs">Default</Badge>}
                           {!t.is_active && <Badge variant="secondary" className="text-xs">Inactive</Badge>}
+                          {t.is_public && t.is_active && <Badge className="text-xs">On the terms page</Badge>}
                           {(usage[t.id!] ?? 0) > 0 ? (
                             <Badge variant="secondary" className="text-xs">
                               {usage[t.id!]} contract{usage[t.id!] === 1 ? '' : 's'}
@@ -582,6 +586,7 @@ function TemplateDialog({
   const [t, setT] = useState(template);
   useEffect(() => setT(template), [template]);
   const set = <K extends keyof ContractTemplate>(k: K, v: ContractTemplate[K]) => setT((p) => ({ ...p, [k]: v }));
+  const undecided = openBrackets(t.body_markdown || '');
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -675,6 +680,27 @@ function TemplateDialog({
           <div className="flex items-center gap-2">
             <Switch checked={t.is_active !== false} onCheckedChange={(v) => set('is_active', v)} />
             <Label className="cursor-pointer">Active</Label>
+          </div>
+          <div className="md:col-span-2 space-y-1">
+            <div className="flex items-center gap-2">
+              <Switch id="template-public" checked={!!t.is_public} onCheckedChange={(v) => set('is_public', v)} />
+              <Label htmlFor="template-public" className="cursor-pointer">Show on the terms page</Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Anyone can read the name and the text on your website. For terms and product specifications, not for agreements.
+            </p>
+            {t.is_public && t.is_active === false && (
+              <p className="text-xs text-muted-foreground">Not shown while the template is inactive.</p>
+            )}
+            {t.is_public && undecided.length > 0 && (
+              <p className="flex items-start gap-1 text-xs text-amber-600 dark:text-amber-500">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {undecided.length} undecided {undecided.length === 1 ? 'value' : 'values'} in the text, which visitors would see:{' '}
+                  <span className="font-mono">{undecided.slice(0, 5).join(' ')}{undecided.length > 5 ? ' …' : ''}</span>
+                </span>
+              </p>
+            )}
           </div>
         </div>
 
