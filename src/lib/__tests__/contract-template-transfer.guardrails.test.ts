@@ -27,12 +27,12 @@ describe('the token list cannot drift from the renderer', () => {
   // renderer fills tokens. All three must agree — this reads the latest
   // migration's allowlist and compares set-for-set.
   const sql = readFileSync(
-    resolve(__dirname, '../../../supabase/migrations/20260808240000_quote-lines-into-contract.sql'),
+    resolve(__dirname, '../../../supabase/migrations/20261215170000_offertens-priser-i-ordern.sql'),
     'utf-8',
   );
   const allowlistBlock = sql.slice(
-    sql.indexOf('_contract_template_unrendered_tokens'),
-    sql.indexOf('$$;', sql.indexOf('_contract_template_unrendered_tokens')),
+    sql.indexOf('FUNCTION public._contract_template_unrendered_tokens'),
+    sql.indexOf('$$;', sql.indexOf('FUNCTION public._contract_template_unrendered_tokens')),
   );
   const migrationTokens = [...allowlistBlock.matchAll(/'([\w.]+)'/g)]
     .map((m) => m[1])

@@ -49,6 +49,7 @@ export interface TemplateBundle {
 export const KNOWN_TOKENS = [
   'counterparty.name', 'counterparty.email', 'today', 'start_date', 'end_date',
   'value', 'currency', 'title', 'counterparty.org_number', 'counterparty.address',
+  'counterparty.contact', 'contract.number',
   'supplier.name', 'supplier.org_number', 'supplier.address', 'supplier.phone',
   'supplier.email', 'supplier.signatory', 'terms_url', 'site_url', 'quote.lines',
 ] as const;
