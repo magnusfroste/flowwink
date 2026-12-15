@@ -45,37 +45,76 @@ describe('the middle is the agreement', () => {
     }
   });
 
-  it('signing, versions and documents are tabs of the side panel, not the middle', () => {
+  it('the timeline, versions and documents are in the panels, not the middle', () => {
     expect(main).not.toContain('<DocumentsPanel');
-    expect(tab('signing')).toContain('signatures.map');
+    expect(tab('timeline')).toContain('<ContractTimeline');
     expect(tab('versions')).toContain('versions.map');
     expect(tab('documents')).toContain('<DocumentsPanel');
   });
 });
 
-describe('the panel and the actions', () => {
-  it('uses the platform panel, closed by default, remembered as the contract surface', () => {
+/*
+ * Two panels, as a contact (Magnus 2026-12-14: "vi kör på den som en standard
+ * för andra sidor"). Activity is what happened with the agreement; the
+ * details what we keep beside it. The ··· at the far right is gone: the
+ * agreement's name in the breadcrumb is its menu.
+ */
+describe('the two panels', () => {
+  const activity = page.slice(page.indexOf('const sections: SidePanelSection[]'), page.indexOf('const detailSections'));
+  const details = page.slice(page.indexOf('const detailSections'), page.indexOf('const ask ='));
+
+  it('Activity: the timeline, versions and what agents changed — open by default', () => {
     expect(page).toMatch(/from '@\/components\/admin\/side-panel\/SidePanel'/);
-    expect(page).toMatch(/useSidePanelState\('contract', 'signing'\)/);
-    expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+    expect(page).toMatch(/useSidePanelState\('contract-activity', 'timeline', true\)/);
+    expect(activity).toMatch(/<ContractTimeline/);
+    expect(activity).toMatch(/id: 'versions'/);
+    expect(activity).toMatch(/<AgentWorkList scope=\{\{ contractId: contract\.id \}\}/);
   });
 
-  it('top right: send · Share · panel · ··· — and send is not a filled button', () => {
-    const order = ['Send for signature', 'Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
+  it('details: linked documents, with Ask in the head — closed, on the old key', () => {
+    expect(page).toMatch(/useSidePanelState\('contract', 'documents'\)/);
+    expect(details).toMatch(/<DocumentsPanel/);
+    expect(page).toMatch(/sections=\{detailSections\}\s*ask=\{ask\}/);
+    expect(page).not.toMatch(/SidePanelTab|tabs=\{/);
+  });
+
+  it('below BOTH_FIT one panel at a time', () => {
+    expect(page).toMatch(/const BOTH_FIT = 1600;/);
+    expect(page).toMatch(/other\.open && window\.innerWidth < BOTH_FIT\) other\.setOpen\(false\)/);
+  });
+
+  it('an agent’s work on an agreement is found by its own index', () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261214230000_agentens-arbete-pa-ett-avtal.sql'), 'utf-8');
+    expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS agent_activity_input_contract_id_idx[\s\S]*\(input->>'contract_id'\)/);
+    expect(readFileSync(join(process.cwd(), 'src/components/admin/crm/RecordAgentWork.tsx'), 'utf-8')).toMatch(/\['contract_id', scope\.contractId\]/);
+  });
+});
+
+describe('the actions', () => {
+  it('top right: send · Share · Activity · details — and send is not a filled button', () => {
+    const order = ['Send for signature', 'Share', "togglePanel('activity')", "togglePanel('details')"].map((m) => bar.indexOf(m));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(bar).toMatch(/<Button variant="ghost" size="sm" onClick=\{handleSend\}/);
+    expect(page).not.toMatch(/MoreHorizontal|More actions/);
   });
 
   it('every link the old buttons gave is in Share: signing link, signing page, certificate when signed', () => {
-    const share = bar.slice(bar.indexOf('Share'), bar.indexOf('panel.toggle'));
+    const share = bar.slice(bar.indexOf('<Share'), bar.indexOf("togglePanel('activity')"));
     for (const m of ['Copy link', 'Copy signing link', 'Open signing page', '/certificate']) expect(share, m).toContain(m);
     expect(share).toMatch(/\{isLocked && \([\s\S]*\/certificate/);
   });
 
+  it('the name is the menu; delete is last, after a separator, drafts only', () => {
+    const menu = page.slice(page.indexOf('<RecordTitleMenu name={contract.title}'), page.indexOf('</RecordTitleMenu>'));
+    expect(menu).toMatch(/showActivity\('timeline'\)/);
+    expect(menu).toMatch(/showActivity\('versions'\)/);
+    expect(menu.lastIndexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf('Delete draft'));
+    expect(menu).toMatch(/contract\.status === 'draft' && \(/);
+  });
+
   it('Ask hands off to FlowChat through the shared tab — no AI call of its own', () => {
-    expect(tab('ask')).toMatch(/<AskTab/);
-    expect(tab('ask')).toMatch(/hidden: !isWriter/);
+    expect(page.slice(page.indexOf('const ask ='))).toMatch(/isWriter \? \(\s*<AskTab/);
     expect(page).not.toMatch(/functions\.invoke\('chat-completion'|functions\/v1\/chat-completion/);
   });
 });

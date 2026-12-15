@@ -103,6 +103,7 @@ category: general
 - Each surface chooses its tabs or sections. One with nothing to show is
   `hidden`. Typical sets:
   - wiki page, as a record (2026-12-14): Activity = Versions; details = Outline · Info · Links, and Ask in the head
+  - agreement, as a record (2026-12-14): Activity = Timeline (sent, opened, signed or declined and by whom, ended) · Versions · Agents; details = linked documents, and Ask in the head
   - document (KB, contract template): Outline · Info · History · Links · Ask
   - person or company (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
   - money (quote, invoice), as a record (2026-12-14): Activity = Timeline · (revisions | credit notes) · Agents; details = what we keep beside it (prepayment and notes, files | the e-invoice), and Ask in the head
