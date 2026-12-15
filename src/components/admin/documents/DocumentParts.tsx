@@ -13,7 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  History, Share2, PenTool, Upload, RotateCcw, Copy, Ban, X, CheckCircle2,
+  Upload, RotateCcw, Copy, Ban, X, CheckCircle2,
   FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -85,10 +85,8 @@ export function DocumentVersions({ doc }: { doc: Document }) {
 
   return (
     <section className="space-y-3 px-1">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
-          <History className="h-4 w-4" /> Version history
-        </p>
+      {/* The panel section names the part; here only what you can do. */}
+      <div className="flex items-center justify-end gap-2">
         <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={replace.isPending}>
           <Upload className="h-4 w-4 mr-1" /> Upload version
         </Button>
@@ -151,10 +149,8 @@ export function DocumentShares({ doc }: { doc: Document }) {
 
   return (
     <section className="space-y-3 px-1">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
-          <Share2 className="h-4 w-4" /> Share links
-        </p>
+      {/* The panel section names the part; here only what you can do. */}
+      <div className="flex items-center justify-end gap-2">
         <Dialog open={openDialog} onOpenChange={setOpenDialog}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">Create link</Button>
@@ -254,10 +250,8 @@ export function DocumentSignatures({ doc }: { doc: Document }) {
 
   return (
     <section className="space-y-3 px-1">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium">
-          <PenTool className="h-4 w-4" /> Signature requests
-        </p>
+      {/* The panel section names the part; here only what you can do. */}
+      <div className="flex items-center justify-end gap-2">
         <Dialog open={openDialog} onOpenChange={setOpenDialog}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">Request signature</Button>

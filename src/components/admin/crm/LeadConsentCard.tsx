@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const CONSENT_TYPES = ['marketing_email', 'newsletter', 'sms'] as const;
 const LABELS: Record<string, string> = {
@@ -58,14 +57,9 @@ export function LeadConsentCard({ email }: { email: string }) {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4" />
-          Consent (GDPR)
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2">
+    // Lives in the contact's Consent section, which names it: no card or
+    // title of its own.
+    <div className="space-y-2">
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : (
@@ -114,7 +108,6 @@ export function LeadConsentCard({ email }: { email: string }) {
             </p>
           </>
         )}
-      </CardContent>
-    </Card>
+    </div>
   );
 }

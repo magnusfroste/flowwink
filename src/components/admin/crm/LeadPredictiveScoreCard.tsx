@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Factor {
   factor: string;
@@ -54,14 +53,13 @@ export function LeadPredictiveScoreCard({ leadId }: { leadId: string }) {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm flex items-center gap-2">
-          <TrendingUp className="h-4 w-4" />
-          Predictive score
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    // Lives in the contact's Score section, under the activity points: a
+    // quiet sub-heading, no card of its own.
+    <section className="space-y-3 border-t border-border/60 pt-4">
+      <p className="flex items-center gap-1.5 font-sans text-xs font-medium text-muted-foreground">
+        <TrendingUp className="h-3.5 w-3.5" />
+        Predictive score
+      </p>
         {prediction ? (
           <>
             <div className="flex items-baseline gap-2">
@@ -102,7 +100,6 @@ export function LeadPredictiveScoreCard({ leadId }: { leadId: string }) {
             Predict win probability
           </Button>
         )}
-      </CardContent>
-    </Card>
+    </section>
   );
 }
