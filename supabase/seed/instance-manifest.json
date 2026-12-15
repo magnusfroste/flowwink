@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215190000",
-      "migrations_count": 812,
+      "migration_head": "20261215200000",
+      "migrations_count": 813,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3253,19 +3253,23 @@
         {
           "version": "20261215190000",
           "name": "en-avtalsmall-fods-pa-sajtens-sprak"
+        },
+        {
+          "version": "20261215200000",
+          "name": "avtalet-arver-offertens-manadspris"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:01c644204b71ea00633b66f31dec3fc7a2c6c36e31bf5fdc2c82384b6915709e",
+      "seed_hash": "sha256:028494cd2976f596d6abdfbc1ca5d83a53d3aaec6ee9a88034bc62f158820b9c",
       "skill_count": 691,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:aa64880bfc98949fa2ee68b556649617ee39fecf4a0daab009d38b64c702b506",
+      "shared_hash": "sha256:0730fac26073d613babfb726e73016f2d3edfa37bcfce48e409d6ba56b153ed4",
       "functions": {
-        "agent-execute": "sha256:cfa570733eb3642b458e076640b022399573047b9eb55171d8d433b26eee314b",
+        "agent-execute": "sha256:ce9eec04d46d80f9ba8071550515b1294a84672f973e1889c3b75e21a8339d16",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
