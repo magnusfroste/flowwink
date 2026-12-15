@@ -3,7 +3,7 @@
  * Mirrors PublicQuotePage but renders a markdown body instead of line items.
  */
 import { useEffect, useState } from 'react';
-import { useUiText } from '@/lib/ui-text';
+import { useSetUiTextLang, useUiText } from '@/lib/ui-text';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import ReactMarkdown from 'react-markdown';
@@ -51,8 +51,17 @@ export default function PublicContractPage() {
     if (token && contractId) markContractViewed(token).catch(() => {});
   }, [contractId, token]);
 
+  // The page around an agreement speaks the agreement's language, not the site's:
+  // an English order on a Swedish site had Swedish buttons (optic, 2026-12-15).
+  const setUiTextLang = useSetUiTextLang();
+  const language = (contract as { language?: string | null } | null)?.language ?? null;
+  useEffect(() => {
+    setUiTextLang(language);
+    return () => setUiTextLang(null);
+  }, [language, setUiTextLang]);
+
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Loading…</p></div>;
+    return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">{t('contract.loading', 'Loading…')}</p></div>;
   }
   if (!contract) {
     return (
@@ -80,6 +89,14 @@ export default function PublicContractPage() {
   const appendices: Appendix[] = Array.isArray(c.appendices) ? c.appendices : [];
   const isDeclined = c.status === 'terminated';
   const isFinal = c.status === 'active' || c.signed_at != null || isDeclined;
+
+  const statusText = {
+    draft: t('contract.status.draft', 'draft'),
+    pending_signature: t('contract.status.pendingSignature', 'awaiting signature'),
+    active: t('contract.status.active', 'signed'),
+    expired: t('contract.status.expired', 'expired'),
+    terminated: t('contract.status.terminated', 'ended'),
+  }[c.status] ?? c.status.replace('_', ' ');
 
   const handleSubmit = async () => {
     if (!signerName.trim() || !signerEmail.trim() || !token) return;
@@ -121,7 +138,7 @@ export default function PublicContractPage() {
               <div className="flex items-center gap-2 print:hidden">
                 <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
                   <Download className="h-4 w-4" />{t('sign.savePdf', 'Save as PDF')}</Button>
-                <Badge variant={isFinal ? 'secondary' : 'default'}>{c.status.replace('_', ' ')}</Badge>
+                <Badge variant={isFinal ? 'secondary' : 'default'}>{statusText}</Badge>
               </div>
             </div>
           </CardHeader>
@@ -144,7 +161,7 @@ export default function PublicContractPage() {
                 <div>
                   <h2 className="text-base font-semibold">{t('contract.appendices', 'Appendices')}</h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Följande bilagor ingår i avtalet och omfattas av din signering.
+                    {t('contract.appendicesCovered', 'These appendices are part of the agreement and covered by your signature.')}
                   </p>
                   <ul className="mt-3 space-y-1.5">
                     {appendices.map((a) => (
@@ -162,7 +179,7 @@ export default function PublicContractPage() {
                               rel="noreferrer noopener"
                               className="ml-2 underline text-primary print:hidden"
                             >
-                              Öppna{a.file_name ? ` (${a.file_name})` : ''}
+                              {t('contract.openFile', 'Open')}{a.file_name ? ` (${a.file_name})` : ''}
                             </a>
                           )}
                         </span>
@@ -188,12 +205,11 @@ export default function PublicContractPage() {
 
             <div className="hidden print:block border-t pt-4 text-xs text-muted-foreground">
               <p>
-                {c.title} — version {c.version ?? 1} — status: {c.status.replace('_', ' ')}
-                {c.signed_at ? ` — signed ${formatDateTime(c.signed_at)}` : ''}
+                {c.title} — {t('contract.printedVersion', 'version {version}').replace('{version}', String(c.version ?? 1))} — {statusText}
+                {c.signed_at ? ` — ${t('contract.printedSigned', 'signed {date}').replace('{date}', formatDateTime(c.signed_at))}` : ''}
               </p>
               <p>
-                Rendered from the live agreement on {formatDateTime(new Date())}. The web
-                page is the authoritative copy; this PDF is a snapshot of it.
+                {t('contract.printedNote', 'Printed {date} from the agreement\'s web page. The web page is the authoritative copy; this PDF is a snapshot of it.').replace('{date}', formatDateTime(new Date()))}
               </p>
             </div>
 
@@ -208,19 +224,19 @@ export default function PublicContractPage() {
 
             {!isFinal && mode !== 'view' && (
               <div className="print:hidden border-t pt-4 space-y-3">
-                <h3 className="font-medium">{mode === 'accept' ? 'Confirm acceptance' : 'Decline this contract'}</h3>
+                <h3 className="font-medium">{mode === 'accept' ? t('contract.confirmAccept', 'Confirm acceptance') : t('contract.confirmDecline', 'Decline this contract')}</h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label>{t('sign.yourName', 'Your name')}</Label>
                     <Input value={signerName} onChange={(e) => setSignerName(e.target.value)} />
                   </div>
                   <div className="space-y-1">
-                    <Label>Email</Label>
+                    <Label>{t('sign.yourEmail', 'Your email')}</Label>
                     <Input type="email" value={signerEmail} onChange={(e) => setSignerEmail(e.target.value)} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label>Comment (optional)</Label>
+                  <Label>{t('sign.comment', 'Comment (optional)')}</Label>
                   <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} />
                 </div>
                 {mode === 'accept' && (
@@ -229,7 +245,7 @@ export default function PublicContractPage() {
                     <Tabs defaultValue="type" onValueChange={(v) => { if (v === 'type') setSignatureImage(null); }}>
                       <TabsList>
                         <TabsTrigger value="type">{t('sign.typeName', 'Type name')}</TabsTrigger>
-                        <TabsTrigger value="draw">Draw</TabsTrigger>
+                        <TabsTrigger value="draw">{t('sign.draw', 'Draw')}</TabsTrigger>
                       </TabsList>
                       <TabsContent value="type">
                         <p className="font-serif italic text-2xl border rounded-md px-4 py-3 min-h-[3.5rem] text-foreground/80">
@@ -243,7 +259,9 @@ export default function PublicContractPage() {
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  By {mode === 'accept' ? 'signing' : 'typing your name'} and clicking {mode === 'accept' ? 'Accept' : 'Decline'} you create a binding electronic signature.
+                  {mode === 'accept'
+                    ? t('contract.bindingAccept', 'By signing and choosing Accept & Sign you create a binding electronic signature.')
+                    : t('contract.bindingDecline', 'By typing your name and choosing Decline you record that you decline this agreement.')}
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -251,7 +269,7 @@ export default function PublicContractPage() {
                     disabled={!signerName.trim() || !signerEmail.trim() || sign.isPending}
                     variant={mode === 'accept' ? 'default' : 'destructive'}
                   >
-                    {mode === 'accept' ? 'Accept & Sign' : 'Decline'}
+                    {mode === 'accept' ? t('contract.acceptSign', 'Accept & Sign') : t('contract.decline', 'Decline')}
                   </Button>
                   <Button variant="ghost" onClick={() => setMode('view')}>{t('sign.cancel', 'Cancel')}</Button>
                 </div>

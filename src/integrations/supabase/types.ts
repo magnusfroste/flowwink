@@ -23709,6 +23709,7 @@ export type Database = {
           currency: string
           end_date: string
           id: string
+          language: string
           signed_at: string
           start_date: string
           status: Database["public"]["Enums"]["contract_status"]
