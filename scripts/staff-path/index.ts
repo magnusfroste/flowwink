@@ -502,6 +502,19 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       () => s.one<{ id: string; a: string | null; i: string | null }>('select id, billing_amount_cents as a, billing_interval as i from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
     if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract)}`)) return step.result();
 
+    // FINDING 2026-12-15: the editor had no tables. One corrected word saved the price list as "PostAntalÀ-pris…", which is what the customer signs.
+    await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
+    const text = page.locator('.ProseMirror').first();
+    const priceList = await text.locator('table tr').nth(2).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    await snap(page, 'service-agreement-text');
+    if (step.check('the agreement\'s text shows the price list as a table', priceList, 'no table with the two services in the editor')) {
+      await text.getByRole('heading', { level: 1 }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' rättad');
+      const body = await until(() => s.one<{ b: string }>('select body_markdown as b from contracts where id = $1', [contract!.id]), (c) => c.b.includes('rättad'), 20);
+      step.check('correcting a word keeps it', /^\| Internet hand .* \| 1 \| 12.500,00/m.test(body?.b ?? ''), (body?.b ?? 'the edit was not saved').slice(0, 600));
+    }
+
     const services = await s.asService<{ id: string }>('select public.create_subscription_from_contract($1) as id', [contract!.id]);
     const born = await s.sql<{ n: string; a: number; v: string | null; s: string }>('select product_name as n, unit_amount_cents as a, variant_id as v, status::text as s from subscriptions where contract_id = $1 order by contract_line', [contract!.id]);
     step.check('the customer gets one service per line, each with its name, price and variant',
