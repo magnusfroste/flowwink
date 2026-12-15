@@ -855,6 +855,15 @@ beside its payload, so an operator branches instead of guessing:
   KEEP lists carry them now; `resets-keep-platform-config` holds that the site
   reset keeps everything the sandbox wipe keeps. A new table a migration seeds
   with platform rows joins both lists in the same PR.
+- **A delivered service is invoiced (2026-12-15).** `mark_service_delivered
+  (p_subscription_id, p_delivered_on, p_start_billing)` starts the agreement's
+  billing from the delivery day; nobody sets `billing_enabled`.
+  `_contract_invoice_lines(contract, today)` is the ONE answer to what an
+  agreement is due for (one line per delivered service, one-off quote fees on
+  the first invoice), read by `generate_contract_invoice`,
+  `preview_contract_invoice` and both sweeps: a new reader asks it. The invoice
+  raises `contract.invoiced`, and the automation mails it once
+  (`send_contract_invoice`, stamp `invoices.emailed_at`).
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

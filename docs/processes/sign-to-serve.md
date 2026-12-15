@@ -33,10 +33,12 @@ flowchart TD
     G --> I["My services (customer portal)"]
     H --> I
     I --> J["Ticket raised on the service<br/>tickets.subscription_id"]
-    G --> K["Billed by the CONTRACT<br/>contract-billing-cron"]
+    G --> L["Service delivered<br/>mark_service_delivered"]
+    L --> K["Invoiced by the CONTRACT<br/>generate_contract_invoice"]
+    K --> M["Invoice mailed to the customer<br/>send_contract_invoice"]
 
     classDef agent fill:#eef2ff,stroke:#6366f1,color:#312e81;
-    class C,D,E,G,H,K agent
+    class C,D,E,G,H,K,L,M agent
 ```
 
 *🟦 = agent-runnable step*
@@ -54,7 +56,9 @@ flowchart TD
 | Service | subscriptions | `create_subscription_from_contract` (idempotent, stamps `provider='contract'`); `create_service_from_contract` is the agent's repair door for a signed contract without a service |
 | Portal | account | `_shared/provision-portal-account.ts` → invite mail via `email-send` → `/account/activate` |
 | Support | tickets | Ticket carries `subscription_id`, so support sees service + contract + SLA at once |
-| Billing | contracts + invoicing | `contract-billing-cron` → `generate_contract_invoice` |
+| Delivery | subscriptions | `mark_service_delivered` (Subscriptions → Mark as delivered): the delivery date, and the start of the invoicing |
+| Billing | contracts + invoicing | pg_cron `enqueue-contract-billing-tasks` (04:05 UTC) → work queue → `generate_contract_invoice`; `preview_contract_invoice` is what the agreement's page shows |
+| Invoice mail | contracts + email | automation *Agreement invoice to the customer* on `contract.invoiced` → `send_contract_invoice`, once per invoice (`invoices.emailed_at`) |
 
 ## How it works in practice
 
@@ -81,13 +85,34 @@ The decision with money in it, made structural. Two local billers exist:
 
 | Biller | Bills | Marker |
 |---|---|---|
-| `contract-billing-cron` | contracts with `billing_enabled` | — |
+| `generate_contract_invoice` | contracts with `billing_enabled` | — |
 | `subscription-billing-cron` | subscriptions where `provider = 'manual'` | filter in the cron |
 
 A contract-born service is stamped `provider = 'contract'`, so the subscription
 cron never picks it up — **the contract keeps billing and nothing double-bills.**
 A guardrail (`src/lib/__tests__/service-chain.guardrails.test.ts`) fails if the
 cron's filter ever widens or the birth function stops stamping `'contract'`.
+
+### From delivery to invoice
+
+Delivery starts the invoicing (2026-12-15); nobody switches it on or types a
+date. `_contract_invoice_lines` is the one answer to what is due, read by the
+invoice, the preview on the agreement and the sweeps:
+
+- One line per delivered service. A service awaiting delivery is not invoiced.
+- The first delivery sets the agreement's first invoice date. A later date
+  already written on the agreement is kept: it was promised to the customer.
+- A service delivered later is on the next invoice, from its delivery day. When
+  the next invoice is more than a month away it gets one of its own.
+- The agreement's amount rules. Each service has its own price while the prices
+  add up to it; an amount agreed on afterwards is shared out in proportion.
+- The quote's one-off fees are on the first invoice, at the agreement's VAT
+  rate, unless the quote was invoiced by itself or names no recurring line.
+- The invoice carries the agreement's company, so the invoice basis
+  (`list_invoice_basis`) has the customer's organisation number.
+
+An agreement without a recurring fee, or without services, is not started by a
+delivery. One that invoiced before this rule goes on as it was.
 
 ### Idempotency & failure behaviour
 

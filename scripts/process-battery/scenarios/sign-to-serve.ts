@@ -312,6 +312,10 @@ async function run(s: Scenario): Promise<void> {
   }
 
   // ── Billed by the contract, and only by the contract ──────────────────────
+  // FINDING 2026-12-15: an agreement with billing on invoiced a service the customer had not got yet.
+  await s.mustRefuse('a service that is not delivered is not invoiced', 'generate_contract_invoice', { contract_id: contractId }, /no delivered service/i);
+  const firstDelivery = await s.must('the service is delivered', 'mark_service_delivered', { p_subscription_id: svc.id, p_delivered_on: period.first });
+  s.equal('and the agreement is invoiced from that day', `${firstDelivery.billing}/${firstDelivery.next_invoice_date}`, `started/${period.first}`);
   const invoice = await s.must('the contract bills the first period', 'generate_contract_invoice', { contract_id: contractId });
   const inv = await s.one<Record<string, string>>(
     'select invoice_number, subtotal_cents, tax_cents, total_cents, contract_id, customer_email, status from invoices where id = $1', [String(invoice.invoice_id)]);
@@ -405,8 +409,38 @@ async function run(s: Scenario): Promise<void> {
   s.equal('together they cost what the order bills', await bills(twoOrder), `${services.reduce((sum, x) => sum + Number(x.a), 0)}/month/false`);
   const again = await s.must('the repair door names them and makes no more', 'create_service_from_contract', { p_contract_id: twoOrder });
   s.equal('…two', `${again.already_existed}/${(again.services as unknown[] | undefined)?.length}/${(await s.one<{ n: string }>('select count(*) as n from subscriptions where contract_id = $1', [twoOrder]))?.n}`, 'true/2/2');
-  await s.asService('select public.mark_service_delivered($1)', [services[0]?.id]);
+  // FINDING 2026-12-15: delivery started nothing. Somebody had to switch billing on and type a date on the agreement; the
+  // invoice was one line, carried no company, left out the installation and was marked sent without being mailed.
+  const started = await s.must('the first is delivered', 'mark_service_delivered', { p_subscription_id: services[0]?.id });
+  const today = (await s.one<{ d: string }>('select public.platform_today()::text as d'))?.d ?? '';
+  s.equal('and the agreement is invoiced from today', `${started.billing}/${started.next_invoice_date}`, `started/${today}`);
   s.equal('one is delivered, the other is still on its way', (await s.sql<{ st: string }>('select status::text as st from subscriptions where contract_id = $1 order by contract_line', [twoOrder])).map((x) => x.st).join('/'), 'active/provisioning');
+  await s.sql('update contracts set company_id = $2 where id = $1', [twoOrder, s.idOf(await s.must('the customer is a company', 'manage_company', {
+    action: 'create', name: `Battery Två AB ${s.tag}`, org_number: '556677-8899' }), 'company')]);
+  type Line = { description: string; total_cents: number };
+  const linesOf = async (id: unknown) => ((await s.one<{ l: Line[] }>('select line_items as l from invoices where id = $1', [String(id)]))?.l ?? [])
+    .map((l) => `${l.description.replace(/ \(\d.*$/, '')}=${l.total_cents}`).join('; ');
+  const queued = await s.asService<{ r: { enqueued: number } }>('select public.enqueue_contract_billing_tasks() as r');
+  s.check('the morning billing picks it up', (queued[0]?.r?.enqueued ?? 0) >= 1 && !!(await s.one<{ id: string }>(
+    `select id from agent_tasks where skill_name = 'generate_contract_invoice' and subject_id = $1`, [twoOrder])), JSON.stringify(queued));
+  await s.sql(`delete from agent_tasks where subject_id = $1`, [twoOrder]); // made by hand below
+  const firstInvoice = await s.must('the first invoice is made', 'generate_contract_invoice', { contract_id: twoOrder });
+  s.equal('it has the delivered service and the installation, not the service on its way', await linesOf(firstInvoice.invoice_id), `Battery Access ${s.tag} – Dedicated=250000; Installation=500000`);
+  const basis = await s.must('the invoice basis lists it', 'list_invoice_basis', { p_from: today, p_to: today, p_limit: 2000 });
+  const mine = ((basis.invoices ?? []) as Array<{ invoice_id: string; org_number: string | null }>).find((x) => x.invoice_id === firstInvoice.invoice_id);
+  s.equal('with the customer\'s organisation number', mine?.org_number, '556677-8899');
+  const number = String(firstInvoice.invoice_number);
+  await s.pulse('event-dispatcher', async () => !!(await s.mail(contactEmail, number)));
+  const invoiceMail = await s.mail(contactEmail, number);
+  s.check('the customer is e-mailed the invoice, with a link to it', !!invoiceMail?.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)), JSON.stringify(invoiceMail?.links ?? 'no mail'));
+  const askedAgain = await s.must('asking for the mail again', 'send_contract_invoice', { invoice_id: firstInvoice.invoice_id });
+  s.equal('sends nothing', `${askedAgain.skipped}/${(await s.mail(contactEmail, number))?.count}`, 'already_mailed/1');
+  const joined = await s.must('the second is delivered', 'mark_service_delivered', { p_subscription_id: services[1]?.id });
+  s.equal('it joins the next invoice', `${joined.billing}/${joined.next_invoice_date}`, `joins/${firstInvoice.next_invoice_date}`);
+  // The next period, a month early: the two services, the second also for the days it had already.
+  await s.sql('update contracts set billing_next_date = public.platform_today() where id = $1', [twoOrder]);
+  const second2 = await s.must('the next invoice is made', 'generate_contract_invoice', { contract_id: twoOrder });
+  s.equal('one line per service, and the installation is not charged again', await linesOf(second2.invoice_id), `Battery Access ${s.tag} – Dedicated=250000; Battery Internet ${s.tag} × 2=600000`);
 
   const declined = await sign({ accept_token: secondToken, action: 'reject', signer_name: 'Nils Nej', signer_email: noEmail, comment: 'too expensive' });
   s.check('the customer declines', declined.status === 200, JSON.stringify(declined));

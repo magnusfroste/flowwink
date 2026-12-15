@@ -429,7 +429,7 @@ async function ticketByHand(s: Scenario, browser: Browser, cfg: StackConfig, adm
  * Optic's chain, done by the person who sells. Two services come out.
  */
 async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
-  const step = new Step('service: deal → quote with variants → agreement → one service per line');
+  const step = new Step('service: deal → quote with variants → agreement → one service per line → delivered → invoiced');
   const email = `hand-service-${s.tag}@example.test`;
   const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
     const r = await s.skill(skill, args);
@@ -508,11 +508,34 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       services.length === 1 && born.map((b) => `${b.n}=${b.a}/${b.s}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/provisioning; Colocation hand ${s.tag} – Network=400000/provisioning` && born.every((b) => !!b.v),
       JSON.stringify(born));
 
+    // The signature has its own steps too.
+    await s.sql("update contracts set status = 'active', signed_at = now() where id = $1", [contract!.id]);
     await page.goto(`${base}/admin/subscriptions`, { waitUntil: 'domcontentloaded' });
     const row = page.getByRole('row').filter({ hasText: `Colocation hand ${s.tag}` }).first();
     const listed = await row.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
     step.check('the admin lists it as billed by its contract, not by Stripe', listed && /billed by its contract/.test(await row.innerText()), listed ? await row.innerText() : 'the service is not in the list');
     await snap(page, 'service-list');
+
+    // FINDING 2026-12-15: "Mark as delivered" changed a word. The invoicing was switched on by hand, on another page.
+    await row.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: /mark as delivered/i }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Delivered on').waitFor({ state: 'visible', timeout: 15_000 });
+    await snap(page, 'service-deliver');
+    await dialog.getByRole('button', { name: 'Mark as delivered' }).click();
+    const started = await until(() => s.one<{ on: boolean }>('select billing_enabled as on from contracts where id = $1', [contract!.id]), (c) => c.on);
+    if (!step.check('marking one service as delivered starts the agreement\'s invoicing', !!started, 'billing is still off')) return step.result();
+    await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
+    const generate = page.getByRole('button', { name: /generate invoice now/i });
+    if (!step.check('the agreement shows its next invoice', await page.getByText(/^Next invoice/).first().waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Next invoice" on the agreement')) { await snap(page, 'service-invoice'); return step.result(); }
+    await generate.scrollIntoViewIfNeeded();
+    await snap(page, 'service-invoice');
+    await generate.click();
+    const invoice = await until(() => s.one<{ id: string; invoice_number: string; line_items: Array<{ description: string; total_cents: number }> }>(
+      'select id, invoice_number, line_items from invoices where contract_id = $1', [contract!.id]), (i) => !!i.id);
+    step.check('the invoice has the delivered service, and not the other', invoice?.line_items?.length === 1 && invoice.line_items[0].total_cents === 400000 && invoice.line_items[0].description.startsWith(`Colocation hand ${s.tag} – Network`), JSON.stringify(invoice));
+    await s.pulse('event-dispatcher', async () => !!(await s.mail(email, invoice!.invoice_number)));
+    step.check('and the customer is e-mailed it', !!(await s.mail(email, invoice?.invoice_number ?? '?')), `no mail to ${email}`);
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     if (before) await s.sql("update site_settings set value = $1::jsonb where key = 'quotes'", [JSON.stringify(before.value)]);
