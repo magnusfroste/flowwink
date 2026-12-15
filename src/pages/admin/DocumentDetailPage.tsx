@@ -3,15 +3,17 @@
  *
  * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
  * what the document holds is the middle, under its title and ONE line (file,
- * size, version, signed). Its versions, share links and signature requests —
- * the three cards of the sheet this page replaces — are tabs of the side
- * panel, closed until asked for. Open file, Share and the panel keep their
- * place top right; delete is last in ···.
+ * size, version, signed). Two panels, as a contact (2026-12-14): Activity —
+ * its versions and signature requests, what happens to it — and the details
+ * — its share links, with Ask in the head. Both closed until asked for (a
+ * document is read first); below BOTH_FIT one at a time. Open file, Share and
+ * the two panel toggles top right; the document's name in the breadcrumb is
+ * its menu, delete last.
  */
 import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { MoreHorizontal, PanelRight, Share } from 'lucide-react';
+import { Activity, PanelRight, Share } from 'lucide-react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,7 +24,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -36,6 +39,9 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
+/** Below this window width one panel is open at a time. */
+const BOTH_FIT = 1600;
+
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -43,7 +49,25 @@ export default function DocumentDetailPage() {
   const deleteDoc = useDeleteDocument();
   const { isWriter } = useAuth();
   const { formatDateTime } = usePlatformFormat();
-  const panel = useSidePanelState('document', 'versions');
+  // The details keep the old 'document' key, so a reader's choice holds.
+  const panel = useSidePanelState('document', 'shares');
+  const activity = useSidePanelState('document-activity', 'versions');
+  // Both remembered open, then the window shrank: keep the details.
+  useEffect(() => {
+    if (panel.open && activity.open && window.innerWidth < BOTH_FIT) activity.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Opening one panel closes the other unless the window holds both.
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showPanel = (which: 'activity' | 'details', section: string) => {
+    const other = which === 'activity' ? panel : activity;
+    if (other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    (which === 'activity' ? activity : panel).show(section);
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (isLoading) {
@@ -78,27 +102,24 @@ export default function DocumentDetailPage() {
     navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error(`Could not copy the ${what.toLowerCase()}`));
   };
 
-  const tabs: SidePanelTab[] = [
+  const activitySections: SidePanelSection[] = [
     { id: 'versions', label: 'Versions', content: <DocumentVersions doc={doc} /> },
-    { id: 'shares', label: 'Links', content: <DocumentShares doc={doc} /> },
     { id: 'signatures', label: 'Signatures', content: <DocumentSignatures doc={doc} /> },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
-        <AskTab
-          subject={`the document "${doc.title}" (document id ${doc.id})`}
-          intro="Ask FlowPilot about this document. Your question opens in FlowChat, where it reads what the document holds."
-          suggestions={[
-            'Summarise this document',
-            'What dates, amounts and obligations does it state?',
-            'Which records in the system does it concern?',
-          ]}
-        />
-      ),
-    },
   ];
+  const sections: SidePanelSection[] = [
+    { id: 'shares', label: 'Share links', content: <DocumentShares doc={doc} /> },
+  ];
+  const ask = isWriter ? (
+    <AskTab
+      subject={`the document "${doc.title}" (document id ${doc.id})`}
+      intro="Ask FlowPilot about this document. Your question opens in FlowChat, where it reads what the document holds."
+      suggestions={[
+        'Summarise this document',
+        'What dates, amounts and obligations does it state?',
+        'Which records in the system does it concern?',
+      ]}
+    />
+  ) : undefined;
 
   return (
     <AdminLayout>
@@ -107,7 +128,18 @@ export default function DocumentDetailPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <Link to="/admin/documents" className="shrink-0 hover:text-foreground">Documents</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{doc.title}</span>
+          {/* The document's name is its menu (RecordTitleMenu), as a contact's is. */}
+          <RecordTitleMenu name={doc.title} label={`${doc.title} — actions`}>
+            <DropdownMenuItem onSelect={() => copy(window.location.href, 'Link')}>Copy link</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showPanel('activity', 'versions')}>Versions · upload a new one</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showPanel('activity', 'signatures')}>Request a signature</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <ReadingTextSize />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirmDelete(true)}>
+              Delete document
+            </DropdownMenuItem>
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {downloadable && (
@@ -121,38 +153,33 @@ export default function DocumentDetailPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => copy(window.location.href, 'Link')}>Copy link</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => panel.show('shares')}>Share outside — create a link</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => panel.show('signatures')}>Request a signature</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => showPanel('details', 'shares')}>Share outside — create a link</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => showPanel('activity', 'signatures')}>Request a signature</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
           <Button
             variant="ghost"
             size="sm"
+            className={cn(iconBtn, activity.open && 'bg-muted text-foreground')}
+            onClick={() => togglePanel('activity')}
+            aria-label={activity.open ? 'Hide activity' : 'Show activity'}
+            aria-pressed={activity.open}
+            title="Activity — versions, signatures"
+          >
+            <Activity className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-            onClick={panel.toggle}
+            onClick={() => togglePanel('details')}
             aria-label={panel.open ? 'Hide document details' : 'Show document details'}
             aria-pressed={panel.open}
-            title="Versions, share links, signatures"
+            title="Details — share links, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => panel.show('versions')}>Versions · upload a new one</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <ReadingTextSize />
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirmDelete(true)}>
-                Delete document
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -167,11 +194,11 @@ export default function DocumentDetailPage() {
               <span aria-hidden="true">·</span>
               <span>{fmtBytes(doc.file_size_bytes)}</span>
               <span aria-hidden="true">·</span>
-              <button type="button" className="hover:text-foreground" onClick={() => panel.show('versions')}>Version {version}</button>
+              <button type="button" className="hover:text-foreground" onClick={() => showPanel('activity', 'versions')}>Version {version}</button>
               {signedAt && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <button type="button" className="hover:text-foreground" onClick={() => panel.show('signatures')}>Signed</button>
+                  <button type="button" className="hover:text-foreground" onClick={() => showPanel('activity', 'signatures')}>Signed</button>
                 </>
               )}
               <span aria-hidden="true">·</span>
@@ -185,8 +212,19 @@ export default function DocumentDetailPage() {
         </main>
 
         <SidePanel
+          label="Document activity"
+          title="Activity"
+          sections={activitySections}
+          active={activity.tab}
+          onActiveChange={activity.setTab}
+          open={activity.open}
+          onOpenChange={activity.setOpen}
+        />
+        <SidePanel
           label="Document details"
-          tabs={tabs}
+          title="Details"
+          sections={sections}
+          ask={ask}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}

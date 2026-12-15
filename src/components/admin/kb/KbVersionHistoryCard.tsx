@@ -1,10 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { History, RotateCcw, Loader2 } from "lucide-react";
+import { RotateCcw, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 interface KbRevision {
@@ -57,49 +56,43 @@ export function KbVersionHistoryCard({ articleId }: { articleId: string }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Only drawn in the article's Activity panel, which carries the heading:
+  // no card of its own, and an empty history says so.
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="py-6 flex justify-center">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
+      <div className="flex justify-center py-4">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+      </div>
     );
   }
 
-  if (!revisions || revisions.length === 0) return null;
+  if (!revisions || revisions.length === 0) {
+    return <p className="text-[13px] text-muted-foreground">No earlier versions yet — every saved edit is kept here.</p>;
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <History className="h-4 w-4" />
-          Version history
-        </CardTitle>
-        <CardDescription>Every content edit is captured automatically</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {revisions.map((rev) => (
-          <div key={rev.id} className="flex items-center justify-between gap-2 text-sm">
-            <div className="min-w-0">
-              <span className="font-medium">v{rev.revision_no}</span>{" "}
-              <Badge variant="outline" className="text-xs">{rev.action}</Badge>
-              <p className="text-xs text-muted-foreground truncate">
-                {formatDateTime(rev.revised_at)} · {rev.answer_length} chars
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={restore.isPending}
-              onClick={() => restore.mutate(rev.id)}
-            >
-              <RotateCcw className="h-3.5 w-3.5 mr-1" />
-              Restore
-            </Button>
+    <div className="space-y-2">
+      {revisions.map((rev) => (
+        <div key={rev.id} className="flex items-center justify-between gap-2 text-[13px]">
+          <div className="min-w-0">
+            <span className="font-medium">v{rev.revision_no}</span>{" "}
+            <Badge variant="outline" className="text-xs">{rev.action}</Badge>
+            <p className="truncate text-xs text-muted-foreground">
+              {formatDateTime(rev.revised_at)} · {rev.answer_length} chars
+            </p>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7"
+            disabled={restore.isPending}
+            onClick={() => restore.mutate(rev.id)}
+          >
+            <RotateCcw className="mr-1 h-3.5 w-3.5" />
+            Restore
+          </Button>
+        </div>
+      ))}
+    </div>
   );
 }
