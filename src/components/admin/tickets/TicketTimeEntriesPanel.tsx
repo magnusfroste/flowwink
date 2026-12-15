@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Play, Square, Plus, Trash2, Clock } from "lucide-react";
+import { Play, Square, Plus, Trash2 } from "lucide-react";
 import {
   useAddTicketTimeEntry,
   useDeleteTicketTimeEntry,
@@ -62,10 +62,7 @@ export function TicketTimeEntriesPanel({ ticketId }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          <h4 className="text-sm font-medium">Time tracking</h4>
-        </div>
+        {/* Lives in the ticket's Activity panel, whose section names it. */}
         <div className="text-xs text-muted-foreground tabular-nums">
           Total <span className="font-medium text-foreground">{formatMin(totalMin)}</span>
           {billableMin !== totalMin && <> · Billable {formatMin(billableMin)}</>}
@@ -73,8 +70,8 @@ export function TicketTimeEntriesPanel({ ticketId }: Props) {
       </div>
 
       {/* Timer / manual entry */}
-      <div className="border border-border rounded-md p-3 space-y-2 bg-muted/30">
-        <div className="flex items-center gap-2">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
           {timerStart ? (
             <>
               <Button size="sm" variant="destructive" onClick={stopTimer} className="gap-1.5">
@@ -96,7 +93,7 @@ export function TicketTimeEntriesPanel({ ticketId }: Props) {
             onChange={(e) => setMinutes(e.target.value)}
             className="h-8 text-sm w-24"
           />
-          <Button size="sm" onClick={addManual} disabled={!minutes || addEntry.isPending}>
+          <Button size="sm" variant="outline" onClick={addManual} disabled={!minutes || addEntry.isPending}>
             <Plus className="h-3.5 w-3.5 mr-1" /> Log
           </Button>
         </div>

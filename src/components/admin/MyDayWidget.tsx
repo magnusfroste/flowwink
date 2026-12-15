@@ -93,7 +93,7 @@ function useMyDay(userId: string | undefined) {
           kind: 'Ticket',
           title: r.subject,
           due: r.sla_deadline,
-          href: `/admin/tickets?ticket=${r.id}`,
+          href: `/admin/tickets/${r.id}`,
         });
       }
       for (const r of (approvals.data ?? []) as { id: string; entity_type: string; reason: string | null; created_at: string }[]) {

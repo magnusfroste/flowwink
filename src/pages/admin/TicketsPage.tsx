@@ -23,7 +23,7 @@ import { LoadDemoDataButton } from "@/components/admin/LoadDemoDataButton";
 import { Ticket as TicketIcon } from "lucide-react";
 import { InboundMailboxesSection } from "@/components/admin/email/InboundMailboxesSection";
 import { useIsIntegrationActive } from "@/hooks/useIntegrations";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 export default function TicketsPage() {
   const [view, setView] = useState<"kanban" | "table" | "teams" | "rules" | "inbound">("kanban");
@@ -32,6 +32,7 @@ export default function TicketsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   // The Support Queue tiles link here filtered (?assignee=unassigned,
   // ?sla=breached, ?priority=urgent); the page used to ignore all three.
   const [slaOnly, setSlaOnly] = useState(searchParams.get('sla') === 'breached');
@@ -54,10 +55,11 @@ export default function TicketsPage() {
   const { data: searchResults = [], isFetching: isSearching } = useTicketSearch(debouncedSearch);
   const slaMap = useTicketSlaMap(tickets);
 
-  // A deep link from the SLA Monitor should land on the list view with the drawer open.
+  // The old address of a case (?ticket=<id>, in mails and bookmarks) opens
+  // its page now — a case is a record with an address of its own.
   useEffect(() => {
-    if (deepLinkTicketId) setView('table');
-  }, [deepLinkTicketId]);
+    if (deepLinkTicketId) navigate(`/admin/tickets/${deepLinkTicketId}`, { replace: true });
+  }, [deepLinkTicketId, navigate]);
 
   const breachedCount = useMemo(
     () => tickets.filter((t) => slaMap.get(t.id)?.state === 'breached').length,
@@ -237,7 +239,7 @@ export default function TicketsPage() {
           </TabsContent>
 
           <TabsContent value="table" className="mt-0">
-            <TicketsTable tickets={displayTickets} isLoading={isBusy} autoOpenTicketId={deepLinkTicketId} />
+            <TicketsTable tickets={displayTickets} isLoading={isBusy} />
           </TabsContent>
 
           <TabsContent value="teams" className="mt-0">

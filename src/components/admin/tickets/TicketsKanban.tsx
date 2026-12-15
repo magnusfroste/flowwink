@@ -15,7 +15,7 @@ import {
   useUpdateTicket,
 } from '@/hooks/useTickets';
 import { usePipelineStages, getStageColor, type PipelineStage } from '@/hooks/usePipelineStages';
-import { TicketDetailDrawer } from './TicketDetailDrawer';
+import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +29,8 @@ export function TicketsKanban({ tickets, isLoading }: TicketsKanbanProps) {
   const updateTicket = useUpdateTicket();
   // Same rule as TicketsTable: look the drawer's ticket up by id from the
   // fresh list — a held copy goes stale the moment the drawer mutates it.
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  // A case opens as its own page (/admin/tickets/:id) — it has an address.
+  const navigate = useNavigate();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -126,7 +127,7 @@ export function TicketsKanban({ tickets, isLoading }: TicketsKanbanProps) {
                 stage={stage}
                 index={idx}
                 tickets={byStage[stage.id] ?? []}
-                onTicketClick={(t) => setSelectedTicketId(t.id)}
+                onTicketClick={(t) => navigate(`/admin/tickets/${t.id}`)}
               />
             ))}
           </div>
@@ -142,12 +143,6 @@ export function TicketsKanban({ tickets, isLoading }: TicketsKanbanProps) {
           )}
         </DragOverlay>
       </DndContext>
-
-      <TicketDetailDrawer
-        ticket={tickets.find((t) => t.id === selectedTicketId) ?? null}
-        open={!!selectedTicketId}
-        onOpenChange={(open) => !open && setSelectedTicketId(null)}
-      />
     </>
   );
 }

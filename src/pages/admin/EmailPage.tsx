@@ -421,7 +421,7 @@ function ThreadsTab() {
               <h2 className="text-base font-medium truncate">{open.subject || '(no subject)'}</h2>
               {open.related_entity_type && open.related_entity_id && (
                 <Link
-                  to={open.related_entity_type === 'lead' ? `/admin/contacts?lead=${open.related_entity_id}` : open.related_entity_type === 'ticket' ? `/admin/tickets?ticket=${open.related_entity_id}` : open.related_entity_type === 'company' ? `/admin/companies/${open.related_entity_id}` : '#'}
+                  to={open.related_entity_type === 'lead' ? `/admin/contacts?lead=${open.related_entity_id}` : open.related_entity_type === 'ticket' ? `/admin/tickets/${open.related_entity_id}` : open.related_entity_type === 'company' ? `/admin/companies/${open.related_entity_id}` : '#'}
                   className="shrink-0"
                 >
                   <Badge variant="outline" className="capitalize hover:bg-accent">{open.related_entity_type}</Badge>
