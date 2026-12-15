@@ -84,6 +84,34 @@ async function run(s: Scenario): Promise<void> {
   s.check('the agreement is linked to its quote and §4 carries the quoted line',
     draft?.quote_id === quoteId && (draft?.body_markdown ?? '').includes(`Fiber 1000/1000 ${s.tag}`), `quote_id=${draft?.quote_id}; §4: ${(draft?.body_markdown ?? '').match(/§4[\s\S]{0,120}/)?.[0]}`);
 
+  s.check('the line and its sum are both excl. VAT, as the table says',
+    /\| Post \| Antal \| À-pris \| Summa exkl\. moms \|/.test(draft?.body_markdown ?? '') && /\| 1 \| 10.000.00 \| 10.000.00 \|/.test(draft?.body_markdown ?? ''),
+    (draft?.body_markdown ?? '').match(/\| Post[\s\S]{0,260}/)?.[0] ?? 'no table');
+
+  // FINDING 2026-12-15 (optic): an English order carried the quote's prices under Swedish headings, a monthly
+  // price read as a one-off one, and the customer's contact person had no place in the text.
+  const monthly = s.idOf(await s.must('a service is sold by the month', 'manage_product', {
+    action: 'create', name: `Battery Internet ${s.tag}`, price_cents: 300_000, type: 'recurring' }), 'product');
+  const contactEmail = `kim-${s.tag}@example.test`;
+  await s.must('the customer has a contact person', 'add_lead', { email: contactEmail, name: `Kim Kontakt ${s.tag}` });
+  const mixedQuote = s.idOf(await s.must('a quote has a one-off fee and a monthly one', 'manage_quote', {
+    action: 'create', customer_name: customerName, customer_email: contactEmail, title: `Internet ${s.tag}`,
+    items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
+      { product_id: monthly, description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, discount_pct: 10, tax_rate_pct: 25 }],
+  }), 'quote');
+  const enTpl = await s.must('the order has an English template', 'manage_contract_template', {
+    action: 'create', name: `Battery order, English ${s.tag}`, contract_type: 'service', language: 'en',
+    body_markdown: '# Order\n\nCustomer: {{counterparty.name}}, contact person {{counterparty.contact}}.\n\n## 3. Fees\n\n{{quote.lines}}' });
+  s.check('the contact person is a token the platform knows', ((enTpl.unrendered_tokens ?? []) as unknown[]).length === 0, JSON.stringify(enTpl.unrendered_tokens));
+  const enOrder = s.idOf(await s.must('the English order is drafted from the quote', 'manage_contract', {
+    action: 'create', template_id: s.idOf(enTpl, 'template'), quote_id: mixedQuote, counterparty_name: customerName, counterparty_email: contactEmail, title: `Order EN ${s.tag}` }), 'contract');
+  const en = (await s.one<{ b: string }>('select body_markdown as b from contracts where id = $1', [enOrder]))?.b ?? '';
+  s.check('its prices are in English, the monthly fee says so, and the discount is on the line',
+    /\| Item \| Quantity \| Unit price \| Amount excl\. VAT \|/.test(en) && /3.000.00 per month, 10% discount \| 2.700.00 per month/.test(en)
+      && !/moms|Enligt|Antal|accepted quote/i.test(en), en.slice(0, 700));
+  s.check('one-off and monthly fees are not added together', /One-off fees excl\. VAT:\*\* 5.000.00/.test(en) && /Per month excl\. VAT:\*\* 2.700.00/.test(en), en.slice(-400));
+  s.check('and it names the contact person', en.includes(`contact person Kim Kontakt ${s.tag}`), en.slice(0, 200));
+
   // Billing dates are the database's calendar, not the file's: the first period opens on the first
   // of THIS month (due today, whatever today is) and the next on the first of next month (never due
   // yet). A literal '2026-09-01' here passed every day of September and billed the period twice on
