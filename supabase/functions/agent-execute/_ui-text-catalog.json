@@ -6811,6 +6811,11 @@
       "fallback": "No terms have been published yet."
     },
     {
+      "key": "terms.otherLanguages",
+      "group": "terms",
+      "fallback": "In other languages"
+    },
+    {
       "key": "terms.printedMeta",
       "group": "terms",
       "fallback": "last updated {updated}, printed {printed} from the published version"
