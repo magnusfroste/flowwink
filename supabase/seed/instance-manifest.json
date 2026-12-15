@@ -3267,7 +3267,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:0730fac26073d613babfb726e73016f2d3edfa37bcfce48e409d6ba56b153ed4",
+      "shared_hash": "sha256:829b75350be09ec1aa6936eb2cb54c6ef63d518c8d4667361427e74e7fc80549",
       "functions": {
         "agent-execute": "sha256:ce9eec04d46d80f9ba8071550515b1294a84672f973e1889c3b75e21a8339d16",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
@@ -3284,7 +3284,7 @@
         "content-api": "sha256:fdefa5bea17c8e34446fac869a8ed0f59ec6187e44e7885f5b952f8594f321f1",
         "contract-billing-cron": "sha256:616b750ce0abd97453d47c2610f615e0f1f07a9128b8c8725af6e9fd7f3529bc",
         "contract-sign": "sha256:06644ad6ac7047d488382022a6978ec91f971ee0d46e9830fca85ecd3978599c",
-        "create-checkout": "sha256:f7aa3945efd1eae07ee0e94c8168d1d86c87e9ea7fd2cafd5ce70556d3a78265",
+        "create-checkout": "sha256:20631693230bc18a487641be4b8a5decb20107630d8ce260b0c96a46fa906c91",
         "create-invoice-payment": "sha256:a46c82e437303cc1311748da524fa750c4b0068d2ff7e7dc17e365443a51e166",
         "create-user": "sha256:9f6d84e3e07c734a17b261551e1ca825cf84f4238c74d510c9e23de8b3805a61",
         "customer-signup": "sha256:a28e4a612842ca548e8dc645efdea5d9b16e209ceac2fa97177246d392a07724",
