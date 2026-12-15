@@ -22,7 +22,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useUiText, useUiTextLanguage } from '@/lib/ui-text';
-import { pickTermsInLanguage } from '@/lib/terms-language';
+import { splitTermsByLanguage } from '@/lib/terms-language';
 import { useVisitorDateFormat } from '@/lib/visitor-date';
 
 export interface TermsBlockData {
@@ -37,7 +37,6 @@ interface PublicTerm {
   name: string;
   contract_type?: string | null;
   language?: string | null;
-  description: string | null;
   body_markdown: string;
   updated_at: string;
 }
@@ -68,10 +67,8 @@ export function TermsBlock({ data }: TermsBlockProps) {
     },
   });
 
-  // One version per kind of terms, in the visitor's language (exact → same
-  // language → the site's → any). Every published version used to be listed,
-  // so /en/terms showed the Swedish and the English terms one after the other.
-  const terms = pickTermsInLanguage(allTerms, lang, siteLang);
+  // Every published document, the visitor's language first and the others apart.
+  const { inLanguage, otherLanguages } = splitTermsByLanguage(allTerms, lang, siteLang);
 
   const printTerm = (term: PublicTerm) => {
     const el = document.querySelector(`[data-term-body="${term.id}"]`);
@@ -94,6 +91,46 @@ export function TermsBlock({ data }: TermsBlockProps) {
     w.onload = () => w.print();
   };
 
+  const renderTerm = (term: PublicTerm) => {
+    const open = openId === term.id;
+    return (
+      <Card key={term.id}>
+        <CardHeader
+          className="cursor-pointer select-none py-4"
+          onClick={() => setOpenId(open ? null : term.id)}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="h-4 w-4 shrink-0 text-primary" />
+              <span className="font-medium truncate">{term.name}</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs text-muted-foreground hidden sm:inline">
+                {t('terms.updated', 'Updated')} {formatDate(term.updated_at)}
+              </span>
+              <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </div>
+          </div>
+        </CardHeader>
+        {open && (
+          <CardContent className="border-t pt-6">
+            {showPrint && (
+              <div className="flex justify-end mb-4">
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printTerm(term)}>
+                  <Download className="h-4 w-4" />
+                  {t('terms.savePdf', 'Save as PDF')}
+                </Button>
+              </div>
+            )}
+            <article data-term-body={term.id} className="prose prose-sm dark:prose-invert max-w-none">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{term.body_markdown}</ReactMarkdown>
+            </article>
+          </CardContent>
+        )}
+      </Card>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {(title || subtitle) && (
@@ -110,52 +147,18 @@ export function TermsBlock({ data }: TermsBlockProps) {
           <Skeleton className="h-14 w-full" />
         </div>
       )}
-      {!isLoading && terms.length === 0 && (
+      {!isLoading && allTerms.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('terms.empty', 'No terms have been published yet.')}</p>
       )}
 
-      {terms.map((term) => {
-        const open = openId === term.id;
-        return (
-          <Card key={term.id}>
-            <CardHeader
-              className="cursor-pointer select-none py-4"
-              onClick={() => setOpenId(open ? null : term.id)}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="font-medium truncate">{term.name}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-muted-foreground hidden sm:inline">
-                    {t('terms.updated', 'Updated')} {formatDate(term.updated_at)}
-                  </span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-                </div>
-              </div>
-              {term.description && !open && (
-                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{term.description}</p>
-              )}
-            </CardHeader>
-            {open && (
-              <CardContent className="border-t pt-6">
-                {showPrint && (
-                  <div className="flex justify-end mb-4">
-                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printTerm(term)}>
-                      <Download className="h-4 w-4" />
-                      {t('terms.savePdf', 'Save as PDF')}
-                    </Button>
-                  </div>
-                )}
-                <article data-term-body={term.id} className="prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{term.body_markdown}</ReactMarkdown>
-                </article>
-              </CardContent>
-            )}
-          </Card>
-        );
-      })}
+      {inLanguage.map(renderTerm)}
+
+      {otherLanguages.length > 0 && (
+        <div className="space-y-4 pt-6">
+          <h3 className="text-sm font-medium text-muted-foreground">{t('terms.otherLanguages', 'In other languages')}</h3>
+          {otherLanguages.map(renderTerm)}
+        </div>
+      )}
     </div>
   );
 }

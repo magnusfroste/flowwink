@@ -39,6 +39,26 @@ async function run(s: Scenario): Promise<void> {
   const listed = await s.must('the template is discoverable', 'list_contract_templates', { contract_type: 'service' });
   s.check('list_contract_templates returns it', JSON.stringify(listed).includes(templateId), JSON.stringify(listed).slice(0, 200));
 
+  // ── The terms page ────────────────────────────────────────────────────────
+  // is_public decides what the website shows; an agent could not set it until 2026-12-15 (optic).
+  const onTermsPage = async (id: string) => !!(await s.one<{ id: string }>('select id from public.get_public_terms() where id = $1', [id]));
+  const publicTerms = (name: string, text: string) => ({ action: 'create', name: `${name} ${s.tag}`, contract_type: 'other', language: 'sv',
+    description: 'internal note', body_markdown: `# ${name}\n\n${text}`, is_public: true });
+  await s.mustRefuse('terms with an undecided value are not published', 'manage_contract_template',
+    publicTerms('Battery utkast', 'Fel avhjälps inom [X dagar].'), /\[X dagar\]/);
+  const termsIds: string[] = [];
+  for (const name of ['Battery villkor', 'Battery produktspecifikation']) {
+    const doc = await s.must(`${name} is published`, 'manage_contract_template', publicTerms(name, 'Fel avhjälps inom 5 dagar. Se [villkoren](https://example.test).'));
+    termsIds.push(s.idOf(doc, 'template'));
+  }
+  s.check('both documents of the same type are on the terms page', (await onTermsPage(termsIds[0])) && (await onTermsPage(termsIds[1])), termsIds.join(', '));
+  s.check('the internal description is not handed to visitors',
+    (await s.one<{ description: string | null }>('select description from public.get_public_terms() where id = $1', [termsIds[0]]))?.description === null, 'description');
+  await s.mustRefuse('a published text is not given an undecided value', 'manage_contract_template',
+    { action: 'update', template: termsIds[0], body_markdown: 'Fel avhjälps inom [X dagar].' }, /\[X dagar\]/);
+  for (const id of termsIds) await s.must('it is taken off the page', 'manage_contract_template', { action: 'update', template: id, is_public: false });
+  s.check('and is gone from it', !(await onTermsPage(termsIds[0])) && !(await onTermsPage(termsIds[1])), termsIds.join(', '));
+
   // ── Quote → contract ──────────────────────────────────────────────────────
   const quote = await s.must('a quote carries the agreed line', 'manage_quote', {
     action: 'create', customer_name: customerName, customer_email: customerEmail, title: `Fiber ${s.tag}`,

@@ -16248,7 +16248,7 @@ async function executeDbAction(
       if (skillName === 'list_contract_templates') {
         const { contract_type, language } = args as any;
         let q = supabase.from('contract_templates')
-          .select('id, name, description, contract_type, language, default_currency, default_renewal_type, default_renewal_notice_days, is_default')
+          .select('id, name, description, contract_type, language, default_currency, default_renewal_type, default_renewal_notice_days, is_default, is_public')
           .eq('is_active', true)
           .order('is_default', { ascending: false })
           .order('contract_type', { ascending: true })

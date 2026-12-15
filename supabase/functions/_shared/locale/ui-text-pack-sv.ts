@@ -1372,6 +1372,7 @@ export const UI_TEXT_SV: Record<string, string> = {
   "survey.unavailable": "Enkäten kunde inte laddas.",
   "survey.veryLikely": "Mycket troligt",
   "terms.empty": "Inga villkor har publicerats än.",
+  "terms.otherLanguages": "På andra språk",
   "terms.printedMeta": "senast uppdaterade {updated}, utskrivna {printed} från den publicerade versionen",
   "terms.savePdf": "Spara som PDF",
   "terms.updated": "Uppdaterade",
