@@ -83,6 +83,6 @@ describe('two panels and a name menu, as a contact', () => {
 
   it("the agents' work on an order is found by its own index", () => {
     expect(read('src/components/admin/crm/RecordAgentWork.tsx')).toMatch(/\['order_id', scope\.orderId\]/);
-    expect(read('supabase/migrations/20261215150000_agentens-arbete-pa-en-order.sql')).toMatch(/agent_activity_input_order_id_idx[\s\S]*input->>'order_id'/);
+    expect(read('supabase/migrations/20261215160001_agentens-arbete-pa-en-order.sql')).toMatch(/agent_activity_input_order_id_idx[\s\S]*input->>'order_id'/);
   });
 });
