@@ -163,6 +163,7 @@ const AttributionReportPage = lazy(() => import("./pages/admin/AttributionReport
 const SocialPostsPage = lazy(() => import("./pages/admin/SocialPostsPage"));
 
 const TicketsPage = lazy(() => import("./pages/admin/TicketsPage"));
+const TicketDetailPage = lazy(() => import("./pages/admin/TicketDetailPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
@@ -472,6 +473,7 @@ const router = createBrowserRouter([
       { path: "/admin/growth/social", element: <SocialPostsPage /> },
       
       { path: "/admin/tickets", element: <TicketsPage /> },
+      { path: "/admin/tickets/:id", element: <TicketDetailPage /> },
       { path: "/admin/feedback", element: <FeedbackPage /> },
       { path: "/admin/reports", element: <ReportsPage /> },
       { path: "/admin/reports/:slug", element: <ReportsPage /> },

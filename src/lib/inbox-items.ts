@@ -312,7 +312,7 @@ export function ticketItems(rows: TicketRow[]): InboxItem[] {
       who: t.contact_name || t.contact_email || '—',
       subject: `${t.ticket_number ? `#${t.ticket_number} ` : ''}${t.subject}`,
       at: t.updated_at,
-      href: `/admin/tickets?ticket=${t.id}`,
+      href: `/admin/tickets/${t.id}`,
       priority: t.priority,
       assignedTo: t.assigned_to,
       matchIds: [t.id],

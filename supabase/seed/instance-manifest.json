@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215130000",
-      "migrations_count": 805,
+      "migration_head": "20261215140000",
+      "migrations_count": 806,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3225,6 +3225,10 @@
         {
           "version": "20261215130000",
           "name": "villkorssidan-far-sin-strombrytare"
+        },
+        {
+          "version": "20261215140000",
+          "name": "agentens-arbete-pa-ett-arende"
         }
       ]
     },
