@@ -107,7 +107,7 @@ export default function ShippingPage() {
                     <TableRow key={s.id}>
                       <TableCell>
                         <Button asChild variant="link" size="sm" className="h-auto p-0 font-mono text-xs">
-                          <Link to={`/admin/orders?order=${s.order_id}`}>{s.order_id.slice(0, 8)}</Link>
+                          <Link to={`/admin/orders/${s.order_id}`}>{s.order_id.slice(0, 8)}</Link>
                         </Button>
                       </TableCell>
                       <TableCell>{s.carrier_code ?? '—'}</TableCell>
