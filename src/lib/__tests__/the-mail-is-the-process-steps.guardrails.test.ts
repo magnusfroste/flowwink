@@ -153,7 +153,7 @@ describe('the invoice says who is asking and how to pay — and reaches the cust
   });
 
   it('the invoice is a step on the customer path', () => {
-    expect(read('scripts/customer-path/index.ts')).toMatch(/\[quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas\]/);
+    expect(read('scripts/customer-path/index.ts')).toMatch(/\[quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas, orderInItsLanguage\('sv'\), orderInItsLanguage\('en'\)\]/);
   });
 });
 

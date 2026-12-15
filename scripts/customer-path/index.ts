@@ -188,6 +188,131 @@ async function contractSigned(s: Scenario, browser: Browser, base: string): Prom
   return step.result();
 }
 
+/**
+ * A quote becomes an order with its terms, and the customer signs it — in the
+ * order's language, whatever the site speaks (optic, 2026-12-15: a Swedish site
+ * that sells to English-speaking customers). The whole chain as the customer
+ * meets it: accept the quote, get the mail, read and sign the order, get the
+ * receipt and the way into the portal, open the certificate.
+ */
+const ORDER_WORDS = {
+  sv: {
+    order: 'Order', terms: 'Allmänna villkor', parent: '*Bilaga till Order nr [HUVUDAVTALETS NUMMER]*', termsText: 'Fel avhjälps inom fem arbetsdagar.',
+    contact: 'Kontaktperson', fees: 'Avgifter', month: /per månad/, mail: /klart att signera/, status: 'väntar på signatur', covered: 'Bilagorna ingår i avtalet',
+    accept: 'Godkänn och signera', binding: /bindande elektronisk signatur/, signed: 'signerat', portal: 'Kom åt din tjänst', certificate: 'Signeringsintyg',
+    foreign: /Accept & Sign|awaiting signature|covered by your signature|Your full name|Cancel/,
+  },
+  en: {
+    order: 'Order', terms: 'General Terms', parent: '*Annex to Order no. [HUVUDAVTALETS NUMMER]*', termsText: 'Faults are repaired within five working days.',
+    contact: 'Contact person', fees: 'Fees', month: /per month/, mail: /ready to sign/, status: 'awaiting signature', covered: 'covered by your signature',
+    accept: 'Accept & Sign', binding: /binding electronic signature/, signed: 'signed', portal: 'Access your service', certificate: 'Signature certificate',
+    foreign: /Godkänn|väntar på signatur|Bilagorna|Avbryt|Ditt namn/,
+  },
+} as const;
+
+const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, browser: Browser, base: string): Promise<StepResult> {
+  const w = ORDER_WORDS[lang];
+  const step = new Step(`order (${lang}): quote → order with its terms → signature, in the order's language`);
+  const tag = `${lang} ${s.tag}`;
+  const email = `kund-order-${lang}-${s.tag}@example.test`;
+  const company = `Kundväg Order ${tag}`;
+  const person = `Kim Kontakt ${tag}`;
+  const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const r = await s.skill(skill, args);
+    return step.check(name, r.ok, r.error) ? r.data : null;
+  };
+
+  // The organisation's side: the terms, the order that brings them, the customer's person.
+  if (!await must('the customer has a contact person', 'add_lead', { email, name: person })) return step.result();
+  if (!await must('the terms are a template', 'manage_contract_template', { action: 'create', name: `${w.terms} ${tag}`, contract_type: 'other', language: lang,
+    body_markdown: `# ${w.terms}\n\n${w.parent}\n\n${w.termsText}` })) return step.result();
+  const template = await must('the order template brings them', 'manage_contract_template', { action: 'create', name: `${w.order} mall ${tag}`, contract_type: 'service', language: lang,
+    attached_templates: [`${w.terms} ${tag}`],
+    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}` });
+  if (!template) return step.result();
+  const product = await must('a service is sold by the month', 'manage_product', { action: 'create', name: `Internet ${tag}`, price_cents: 300_000, type: 'recurring' });
+  if (!product) return step.result();
+  const quote = await must('the quote has a one-off fee and a monthly one', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`,
+    items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
+      { product_id: s.idOf(product, 'product'), description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 }] });
+  if (!quote) return step.result();
+  const quoteId = s.idOf(quote, 'quote');
+  if (!await must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId })) return step.result();
+
+  // The customer accepts the quote.
+  const quoteLink = (await s.mail(email))?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
+  if (!step.check('the customer is mailed the quote', !!quoteLink, `no quote link in the rail for ${email}`)) return step.result();
+  const q = await visit(browser, onThisStack(quoteLink!, base), /accept quote|approve quote|acceptera|godkänn/i);
+  try {
+    if (!step.check('the quote page opens', q.rendered, q.errors.join(' | ') || 'the accept button never showed')) { await snap(q.page, `order-${lang}-quote`); return step.result(); }
+    await q.page.getByRole('button', { name: /accept quote|approve quote|acceptera|godkänn/i }).first().click();
+    await signAs(q.page, person, email, /accept & sign|approve quote|acceptera|godkänn/i);
+    const accepted = async () => (await s.one<{ status: string }>('select status from quotes where id = $1', [quoteId]))?.status === 'accepted';
+    let ok = false;
+    for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
+    if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return step.result();
+  } finally {
+    await q.page.context().close();
+  }
+
+  // The order is drafted from it and sent.
+  const start = new Date().toISOString().slice(0, 10);
+  const drafted = await must('the order is drafted from the quote', 'manage_contract', { action: 'create', template_id: s.idOf(template, 'template'), quote_id: quoteId,
+    counterparty_name: company, counterparty_email: email, title: `Internet order ${tag}`, start_date: start, end_date: `${Number(start.slice(0, 4)) + 2}-06-30` });
+  if (!drafted) return step.result();
+  const contractId = s.idOf(drafted, 'contract');
+  const number = (await s.one<{ n: string }>('select contract_number as n from contracts where id = $1', [contractId]))?.n ?? '#';
+  const sent = await s.skill('send_contract_for_signature', { contract_id: contractId });
+  if (!step.check('the order is sent and the customer mailed', sent.ok && sent.data.email_sent === true, sent.error || String(sent.data.email_error ?? ''))) return step.result();
+  const mail = await s.mail(email, number);
+  step.check('the mail is in the order\'s language', !!mail && w.mail.test(mail.subject), `subject: ${mail?.subject ?? 'no mail'}`);
+  const link = mail?.links.find((l) => /\/contract\/[^/]+$/.test(new URL(l).pathname));
+  if (!step.check('the mail carries the signing link', !!link, JSON.stringify(mail?.links ?? []))) return step.result();
+  step.link = link;
+
+  const { page, errors, rendered } = await visit(browser, onThisStack(link!, base), new RegExp(`^\\s*${esc(w.accept)}`));
+  try {
+    const onPage = async (text: string | RegExp) => page.getByText(text).first().waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
+    if (!step.check('the signing page opens with its button in the order\'s language', rendered, `no "${w.accept}" button; page errors: ${errors.join(' | ') || 'none'}`)) { await snap(page, `order-${lang}-not-rendered`); return step.result(); }
+    await snap(page, `order-${lang}-to-sign`);
+    const text = await page.locator('body').innerText();
+    step.check('the page says it awaits the signature', text.includes(w.status), `"${w.status}" is not on the page`);
+    step.check('the order names the customer\'s person', text.includes(person), `"${person}" is not on the page`);
+    step.check('it carries the quote\'s prices, the monthly one as monthly', text.includes('Installation') && text.includes('Internet 1 Gbit/s') && w.month.test(text), text.slice(0, 800));
+    step.check('the terms are on the page, and they name this order', text.includes(w.termsText) && text.includes(w.covered) && text.split(number).length > 2, `terms, "${w.covered}" or a second "${number}" is missing`);
+    step.check('nothing is left undecided or unfilled', !/HUVUDAVTALETS|\{\{/.test(text), (text.match(/.{0,40}(HUVUDAVTALETS|\{\{).{0,40}/) ?? [''])[0]);
+    await page.getByRole('button', { name: w.accept }).first().click();
+    step.check('the form says what signing means, in the same language', await onPage(w.binding), `${w.binding} is not on the page`);
+    await snap(page, `order-${lang}-form`);
+    const form = await page.locator('body').innerText();
+    step.check('no word of the other language is around it', !w.foreign.test(form), (form.match(w.foreign) ?? [''])[0]);
+    await signAs(page, person, email, new RegExp(esc(w.accept)));
+    const signed = async () => (await s.one<{ status: string }>('select status from contracts where id = $1', [contractId]))?.status === 'active';
+    let ok = false;
+    for (let i = 0; i < 30 && !(ok = await signed()); i++) await page.waitForTimeout(500);
+    if (!step.check('the signature lands on the order', ok, 'the order is not active')) { await snap(page, `order-${lang}-not-signed`); return step.result(); }
+
+    // The signature is answered before the mails are sent: wait for them.
+    let receipt: Awaited<ReturnType<typeof s.mail>>; let portal: Awaited<ReturnType<typeof s.mail>>;
+    for (let i = 0; i < 30 && !(receipt && portal); i++) {
+      receipt = await s.mail(email, `${w.signed} — Internet order`); portal = await s.mail(email, w.portal);
+      if (!(receipt && portal)) await page.waitForTimeout(500);
+    }
+    const subjects = (await s.sql<{ subject: string }>(`select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%' order by created_at`, [email])).map((r) => r.subject).join(' | ');
+    step.check('the receipt is in the order\'s language', !!receipt, `subjects: ${subjects}`);
+    step.check('the way into the portal is too', !!portal, `subjects: ${subjects}`);
+
+    await page.goto(`${onThisStack(link!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
+    step.check('the certificate is too', await onPage(new RegExp(w.certificate, 'i')) && await onPage(person), `"${w.certificate}" is not on the certificate`);
+    await snap(page, `order-${lang}-certificate`);
+    step.check('its status is a word for the reader', !/\bactive\b/.test(await page.locator('body').innerText()), 'the certificate says "active"');
+    step.check('the pages raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    await page.context().close();
+  }
+  return step.result();
+};
+
 /** The business issues an invoice; the customer opens the mail's link, sees who to pay and how, and the payment shows. */
 async function invoicePaid(s: Scenario, browser: Browser, base: string): Promise<StepResult> {
   const step = new Step('invoice: the customer sees who is asking and how to pay');
@@ -553,7 +678,7 @@ try {
   // The same browser the view sweep and the public blocks use: the runner's Chrome, or the one named.
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas]) {
+  for (const run of [quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas, orderInItsLanguage('sv'), orderInItsLanguage('en')]) {
     try {
       results.push(await run(s, browser, base));
     } catch (e) {

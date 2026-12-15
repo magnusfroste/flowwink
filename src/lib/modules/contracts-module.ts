@@ -168,7 +168,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             name: { type: 'string', description: 'REQUIRED for create. On update, renames the template.' },
             description: { type: 'string', description: 'One line on when to use this template — this is what a salesperson reads in the picker.' },
             contract_type: { type: 'string', enum: ['service', 'nda', 'employment', 'lease', 'other'], description: 'Defaults to service on create.' },
-            language: { type: 'string', description: 'ISO 639-1. Defaults to sv.' },
+            language: { type: 'string', description: 'ISO 639-1, the language body_markdown is written in. Defaults to the site language. The signing page, the mails and the price table follow it.' },
             body_markdown: { type: 'string', description: 'REQUIRED for create — the full agreement text in Markdown. On update, omit to leave unchanged; an empty string is rejected rather than blanking the template.' },
             currency: { type: 'string', description: 'ISO 4217. Defaults to the business currency (get_business_home)' },
             renewal_type: { type: 'string', enum: ['none', 'auto', 'manual'] },
@@ -301,7 +301,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
   },
   {
     name: 'send_contract_for_signature',
-    description: 'Send a contract for signature: mark it pending_signature, issue the public signing link and E-MAIL it to the counterparty (counterparty_email) in their language — the answer says email_sent and, when nothing went out, why (email_error). Use when: admin or operator wants to send a finished contract to the counterparty for signing. Snapshots the current version, returns a /contract/:token URL the counterparty can visit to accept/reject without logging in. Refused while the agreement or an appendix still carries an unrendered {{token}} or an unresolved [BRACKET] — the error lists each one per part; fill them in and send again. An appendix the text names but nothing carries comes back as a warning. NOT for: creating contracts (use manage_contract) or signing on behalf of someone (signing must be done by the actual signer).',
+    description: 'Send a contract for signature: mark it pending_signature, issue the public signing link and E-MAIL it to the counterparty (counterparty_email) in the agreement\'s language — the answer says email_sent and, when nothing went out, why (email_error). Use when: admin or operator wants to send a finished contract to the counterparty for signing. Snapshots the current version, returns a /contract/:token URL the counterparty can visit to accept/reject without logging in. Refused while the agreement or an appendix still carries an unrendered {{token}} or an unresolved [BRACKET] — the error lists each one per part; fill them in and send again. An appendix the text names but nothing carries comes back as a warning. NOT for: creating contracts (use manage_contract) or signing on behalf of someone (signing must be done by the actual signer).',
     category: 'commerce',
     handler: 'db:contracts',
     scope: 'internal',

@@ -52,6 +52,11 @@ on:
         value: ${{ jobs.fresh-install.outputs.proven_sha }}
   workflow_dispatch:
     inputs:
+      # By hand for a branch: the browser steps (customer path, staff path) run
+      # nowhere else before the merge — a pull request's own run leaves them out.
+      ref:
+        description: Branch or commit to install and prove (never stamped unless main)
+        default: main
       template:
         description: Template to install
         default: flowwink-platform
