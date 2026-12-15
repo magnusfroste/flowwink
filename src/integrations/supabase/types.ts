@@ -15219,6 +15219,7 @@ export type Database = {
           unit: string | null
           unit_price_cents: number
           updated_at: string
+          variant_id: string | null
         }
         Insert: {
           created_at?: string
@@ -15238,6 +15239,7 @@ export type Database = {
           unit?: string | null
           unit_price_cents?: number
           updated_at?: string
+          variant_id?: string | null
         }
         Update: {
           created_at?: string
@@ -15257,6 +15259,7 @@ export type Database = {
           unit?: string | null
           unit_price_cents?: number
           updated_at?: string
+          variant_id?: string | null
         }
         Relationships: [
           {
@@ -18745,6 +18748,7 @@ export type Database = {
           commitment_months: number | null
           commitment_start: string | null
           contract_id: string | null
+          contract_line: number
           created_at: string
           currency: string
           current_period_end: string | null
@@ -18775,6 +18779,7 @@ export type Database = {
           unit_amount_cents: number
           updated_at: string
           user_id: string | null
+          variant_id: string | null
         }
         Insert: {
           at_risk?: boolean
@@ -18790,6 +18795,7 @@ export type Database = {
           commitment_months?: number | null
           commitment_start?: string | null
           contract_id?: string | null
+          contract_line?: number
           created_at?: string
           currency?: string
           current_period_end?: string | null
@@ -18820,6 +18826,7 @@ export type Database = {
           unit_amount_cents?: number
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
         }
         Update: {
           at_risk?: boolean
@@ -18835,6 +18842,7 @@ export type Database = {
           commitment_months?: number | null
           commitment_start?: string | null
           contract_id?: string | null
+          contract_line?: number
           created_at?: string
           currency?: string
           current_period_end?: string | null
@@ -18865,6 +18873,7 @@ export type Database = {
           unit_amount_cents?: number
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
         }
         Relationships: [
           {

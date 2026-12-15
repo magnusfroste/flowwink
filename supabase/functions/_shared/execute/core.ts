@@ -6,6 +6,7 @@
 // in-process. The HTTP function (agent-execute/index.ts) is a thin wrapper:
 // parse the auth header → this → wrap in a Response. The JSON bundles stay in
 // agent-execute/ (scripts/generated-artifacts.ts writes them there).
+import { readVariantLine } from '../quotes/variant-line.ts';
 import { describeSettings, judgeSettingWrite, redactSetting, SETTINGS_CATALOG } from '../settings/catalog.ts';
 import { shapeBlogList, shapeKnowledgeHits, auditPostList, shapeAdminBlogList } from '../skills/lean-answers.ts';
 import { KNOWLEDGE_SOURCE_MODULE, narrowKnowledgeSources } from '../skills/knowledge-reach.ts';
@@ -14607,7 +14608,7 @@ async function executeDbAction(
       // Strip them from the quote payload; create/update fold them into an implicit line.
       const QUOTE_LINE_ONLY = new Set([
         'description', 'quantity', 'qty', 'unit', 'unit_price_cents', 'unit_price',
-        'discount_pct', 'tax_rate_pct', 'product_id', 'name', 'position',
+        'discount_pct', 'tax_rate_pct', 'product_id', 'variant_id', 'name', 'position',
       ]);
       const stripQuoteInternal = (obj: Record<string, unknown>): Record<string, unknown> => {
         const out: Record<string, unknown> = {};
@@ -14628,7 +14629,7 @@ async function executeDbAction(
         return [{
           description: a.description, quantity: a.quantity, unit: a.unit,
           unit_price_cents: a.unit_price_cents, unit_price: a.unit_price,
-          tax_rate_pct: a.tax_rate_pct, discount_pct: a.discount_pct, product_id: a.product_id,
+          tax_rate_pct: a.tax_rate_pct, discount_pct: a.discount_pct, product_id: a.product_id, variant_id: a.variant_id,
         }];
       };
 
@@ -14673,12 +14674,18 @@ async function executeDbAction(
             product = data as any;
           }
 
-          const description = String(it.description ?? it.name ?? product?.name ?? '').trim();
+          // A variant names its product, and adds what it costs beside it.
+          const variantId = it.variant_id ?? it.variantId ?? null;
+          const variant = variantId ? await readVariantLine(supabase, where, String(variantId), product) : null;
+          product = product ?? variant?.product ?? null;
+
+          const description = String(it.description ?? it.name
+            ?? (product ? [product.name, variant?.label].filter(Boolean).join(' – ') : '')).trim();
           const rawPrice = it.unit_price_cents ?? it.unitPriceCents ?? it.price_cents
             ?? (it.unit_price != null ? Math.round(Number(it.unit_price) * 100) : undefined);
           const unitPriceCents = rawPrice !== undefined && rawPrice !== null
             ? Number(rawPrice)
-            : (product ? Number(product.price_cents ?? NaN) : NaN);
+            : (product ? Number(product.price_cents ?? NaN) + (variant?.priceDeltaCents ?? 0) : NaN);
           const quantity = Number(it.quantity ?? it.qty ?? 1);
 
           if (!description) {
@@ -14701,6 +14708,7 @@ async function executeDbAction(
             tax_rate_pct: it.tax_rate_pct ?? 25,
             discount_pct: it.discount_pct ?? 0,
             product_id: product?.id ?? null,
+            variant_id: variant?.id ?? null,
           });
         }
         return rows;
@@ -14812,7 +14820,7 @@ async function executeDbAction(
           description: a.description, quantity: a.quantity, unit: a.unit,
           unit_price_cents: a.unit_price_cents, tax_rate_pct: a.tax_rate_pct,
           discount_pct: a.discount_pct,
-          product_id: a.product_id,
+          product_id: a.product_id, variant_id: a.variant_id,
         }]);
         return { added: true, quote_id: qid, items_inserted: inserted };
       }
@@ -15100,6 +15108,7 @@ async function executeDbAction(
         const orderItems = qItems.map((it: any) => ({
           order_id: order.id,
           product_id: it.product_id ?? null,
+          variant_id: it.variant_id ?? null,
           product_name: it.description,
           quantity: Number(it.quantity) || 1,
           price_cents: Number(it.unit_price_cents) || 0,

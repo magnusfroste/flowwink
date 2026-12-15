@@ -232,9 +232,12 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
   if (!template) return step.result();
   const product = await must('a service is sold by the month', 'manage_product', { action: 'create', name: `Internet ${tag}`, price_cents: 300_000, type: 'recurring' });
   if (!product) return step.result();
-  const quote = await must('the quote has a one-off fee and a monthly one', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`,
+  const second = await must('and another one', 'manage_product', { action: 'create', name: `Colocation ${tag}`, price_cents: 100_000, type: 'recurring' });
+  if (!second) return step.result();
+  const quote = await must('the quote has a one-off fee and two monthly services', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`,
     items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
-      { product_id: s.idOf(product, 'product'), description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 }] });
+      { product_id: s.idOf(product, 'product'), description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 },
+      { product_id: s.idOf(second, 'product'), description: 'Colocation 2U', quantity: 1, unit_price_cents: 100_000, tax_rate_pct: 25 }] });
   if (!quote) return step.result();
   const quoteId = s.idOf(quote, 'quote');
   if (!await must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId })) return step.result();
@@ -292,8 +295,9 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     for (let i = 0; i < 30 && !(ok = await signed()); i++) await page.waitForTimeout(500);
     if (!step.check('the signature lands on the order', ok, 'the order is not active')) { await snap(page, `order-${lang}-not-signed`); return step.result(); }
 
-    const born = await s.one<{ a: string; i: string }>('select unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1', [contractId]);
-    step.check('the service costs the monthly fee the customer signed', `${born?.a}/${born?.i}` === '300000/month', `the service is ${born?.a}/${born?.i}`);
+    const born = (await s.sql<{ n: string; a: string; i: string }>('select product_name as n, unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1 order by contract_line', [contractId]))
+      .map((b) => `${b.n}=${b.a}/${b.i}`).join('; ');
+    step.check('each service has its own name and the monthly fee the customer signed', born === 'Internet 1 Gbit/s=300000/month; Colocation 2U=100000/month', `the services are ${born || 'none'}`);
 
     // The signature is answered before the mails are sent: wait for them.
     let receipt: Awaited<ReturnType<typeof s.mail>>; let portal: Awaited<ReturnType<typeof s.mail>>;
@@ -304,6 +308,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     const subjects = (await s.sql<{ subject: string }>(`select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%' order by created_at`, [email])).map((r) => r.subject).join(' | ');
     step.check('the receipt is in the order\'s language', !!receipt, `subjects: ${subjects}`);
     step.check('the way into the portal is too', !!portal, `subjects: ${subjects}`);
+    step.check('two services, one invitation', subjects.split(w.portal).length === 2, `subjects: ${subjects}`);
 
     await page.goto(`${onThisStack(link!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
     step.check('the certificate is too', await onPage(new RegExp(w.certificate, 'i')) && await onPage(person), `"${w.certificate}" is not on the certificate`);

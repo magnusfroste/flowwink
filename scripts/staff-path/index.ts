@@ -423,6 +423,105 @@ async function ticketByHand(s: Scenario, browser: Browser, cfg: StackConfig, adm
   return step.result();
 }
 
+/**
+ * A service business by hand: a deal for a service → its quote, with the variant
+ * picked and the price typed → a second service → the agreement → the signature.
+ * Optic's chain, done by the person who sells. Two services come out.
+ */
+async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
+  const step = new Step('service: deal → quote with variants → agreement → one service per line');
+  const email = `hand-service-${s.tag}@example.test`;
+  const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const r = await s.skill(skill, args);
+    return step.check(name, r.ok, r.error) ? r.data : null;
+  };
+  const lead = await must('there is a lead', 'add_lead', { email, name: `Handväg Tjänst ${s.tag}`, source: 'form' });
+  // Without a price of its own, as a service sold by quote is.
+  const internet = await must('a service is sold by the month, without a list price', 'manage_product', { action: 'create', name: `Internet hand ${s.tag}`, price_cents: 0, type: 'recurring' });
+  const colo = await must('and another', 'manage_product', { action: 'create', name: `Colocation hand ${s.tag}`, price_cents: 0, type: 'recurring' });
+  if (!lead || !internet || !colo) return step.result();
+  const ids = { internet: s.idOf(internet, 'product'), colo: s.idOf(colo, 'product') };
+  if (!await must('the first comes in two variants', 'manage_variant', { p_action: 'generate', p_product_id: ids.internet, p_attributes: [{ name: `Typ ${s.tag}`, values: ['Open', 'Dedicated'] }] })) return step.result();
+  if (!await must('the second in one', 'manage_variant', { p_action: 'generate', p_product_id: ids.colo, p_attributes: [{ name: `Plats ${s.tag}`, values: ['Network'] }] })) return step.result();
+  if (!await must('there is an order template', 'manage_contract_template', { action: 'create', name: `Order hand ${s.tag}`, contract_type: 'service', language: 'sv',
+    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}} beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
+  const deal = await must('there is a deal', 'manage_deal', { action: 'create', lead_id: s.idOf(lead, 'lead'), title: `Internet ${s.tag}` });
+  if (!deal) return step.result();
+  const dealId = s.idOf(deal, 'deal');
+  await s.sql('update deals set product_id = $2 where id = $1', [dealId, ids.internet]);
+
+  const before = await s.one<{ value: Record<string, unknown> }>("select value from site_settings where key = 'quotes'");
+  const ctx = await signedIn(browser, cfg, admin);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
+  try {
+    await s.sql(`insert into site_settings (key, value) values ('quotes', '{"accept_behavior":"contract"}'::jsonb)
+      on conflict (key) do update set value = coalesce(site_settings.value, '{}'::jsonb) || excluded.value`);
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const create = page.getByRole('button', { name: /create quote/i }).first();
+    if (!step.check('the deal offers a quote', await create.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Create Quote" on the deal')) { await snap(page, 'service-deal'); return step.result(); }
+    await create.click();
+    await page.getByRole('dialog').getByRole('button', { name: /create draft/i }).click();
+    type Line = { description: string; unit_price_cents: number; recurrence?: string; product_id?: string; variant_id?: string };
+    const read = () => s.one<{ id: string; line_items: Line[]; total_cents: number }>('select id, line_items, total_cents from quotes where deal_id = $1', [dealId]);
+    const quote = await until(read, (q) => !!q.id);
+    // FINDING 2026-12-15: only the product's name came along, so a monthly service was quoted as a one-off.
+    if (!step.check('the quote\'s first line is the deal\'s service, by the month', quote?.line_items?.[0]?.product_id === ids.internet && quote.line_items[0].recurrence === 'month', JSON.stringify(quote?.line_items))) return step.result();
+
+    await page.goto(`${base}/admin/quotes/${quote!.id}`, { waitUntil: 'domcontentloaded' });
+    const variant = page.getByRole('combobox', { name: 'Variant' }).first();
+    if (!step.check('the line asks which variant', await variant.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), errors.join(' | ') || 'no variant choice on the line')) { await snap(page, 'service-quote'); return step.result(); }
+    await variant.click();
+    await page.getByRole('option', { name: 'Open', exact: true }).click();
+    await page.getByPlaceholder(/^Price/).first().fill('12500');
+    await page.getByText('Add from product…').click();
+    await page.getByRole('option', { name: new RegExp(`Colocation hand ${s.tag} – Network`) }).click();
+    await page.getByPlaceholder(/^Price/).nth(1).fill('4000');
+    await page.getByRole('button', { name: /save changes/i }).click();
+    // FINDING 2026-12-15: Save put the product's own price back — 0 kr for a service without one.
+    const saved = await until(read, (q) => q.line_items.length === 2 && q.line_items.every((l) => !!l.variant_id), 20);
+    await snap(page, 'service-quote');
+    if (!step.check('Save keeps both variants and the prices that were typed',
+      !!saved && saved.line_items.map((l) => `${l.description}=${l.unit_price_cents}/${l.recurrence}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/month; Colocation hand ${s.tag} – Network=400000/month`,
+      JSON.stringify((await read())?.line_items))) return step.result();
+
+    // The customer's acceptance has its own steps (customer path); here it is a fact.
+    await s.sql("update quotes set status = 'sent', sent_at = now() where id = $1", [quote!.id]);
+    await s.sql("update quotes set status = 'accepted', accepted_at = now() where id = $1", [quote!.id]);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const draft = page.getByRole('button', { name: /draft contract/i }).first();
+    if (!step.check('an accepted quote leads to the agreement', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft contract" on the accepted quote')) { await snap(page, 'service-accepted'); return step.result(); }
+    await draft.click();
+    // FINDING 2026-12-15: "Blank contract" was offered and always refused, and the dialog forgot the template when the page redrew.
+    await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: `Order hand ${s.tag}` }).click();
+    await snap(page, 'service-agreement');
+    await page.getByRole('dialog').getByRole('button', { name: /draft from template/i }).click();
+    const contract = await until(
+      () => s.one<{ id: string; a: string | null; i: string | null }>('select id, billing_amount_cents as a, billing_interval as i from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
+    if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract)}`)) return step.result();
+
+    const services = await s.asService<{ id: string }>('select public.create_subscription_from_contract($1) as id', [contract!.id]);
+    const born = await s.sql<{ n: string; a: number; v: string | null; s: string }>('select product_name as n, unit_amount_cents as a, variant_id as v, status::text as s from subscriptions where contract_id = $1 order by contract_line', [contract!.id]);
+    step.check('the customer gets one service per line, each with its name, price and variant',
+      services.length === 1 && born.map((b) => `${b.n}=${b.a}/${b.s}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/provisioning; Colocation hand ${s.tag} – Network=400000/provisioning` && born.every((b) => !!b.v),
+      JSON.stringify(born));
+
+    await page.goto(`${base}/admin/subscriptions`, { waitUntil: 'domcontentloaded' });
+    const row = page.getByRole('row').filter({ hasText: `Colocation hand ${s.tag}` }).first();
+    const listed = await row.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    step.check('the admin lists it as billed by its contract, not by Stripe', listed && /billed by its contract/.test(await row.innerText()), listed ? await row.innerText() : 'the service is not in the list');
+    await snap(page, 'service-list');
+    step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    if (before) await s.sql("update site_settings set value = $1::jsonb where key = 'quotes'", [JSON.stringify(before.value)]);
+    else await s.sql("delete from site_settings where key = 'quotes'");
+    await ctx.close();
+  }
+  return step.result();
+}
+
 // ── run ─────────────────────────────────────────────────────────────────────
 
 const cfg = readStackConfig();
@@ -445,7 +544,7 @@ try {
   const base = baseUrlArg ?? (vite = await startVite(cfg, await freePort(5196))).baseUrl;
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, ticketByHand]) {
+  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, ticketByHand, serviceFromDeal]) {
     try {
       results.push(await run(s, browser, cfg, admin, base));
     } catch (e) {

@@ -40,6 +40,8 @@ const quotesInputSchema = z.object({
   unit_price_cents: z.number().int().optional(),
   tax_rate_pct: z.number().optional(),
   discount_pct: z.number().min(0).max(100).optional(),
+  product_id: z.guid().optional(),
+  variant_id: z.guid().optional(),
   status: z.string().optional(),
 });
 
@@ -105,7 +107,7 @@ const QUOTES_SKILLS: SkillSeed[] = [
             customer_email: { type: 'string', description: 'Create: customer email. Satisfies the create requirement without a lead/deal.' },
             items: {
               type: 'array',
-              description: 'Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.',
+              description: 'Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?, variant_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; variant_id (manage_variant list) says which of the product\'s variants is sold and adds its price; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.',
               items: { type: 'object' },
             },
             template_id: { type: 'string', description: 'Optional template to seed the quote with' },
@@ -121,6 +123,8 @@ const QUOTES_SKILLS: SkillSeed[] = [
                 'Optional prepayment percentage (1-100) for the sign-and-pay flow: after the customer accepts online, "Pay now" charges only this share of the auto-created invoice as a deposit (invoice stays partially paid, balance open). Omit/null = Pay now charges the full amount. Settable on create and update.',
             },
             description: { type: 'string', description: 'For add_item' },
+            product_id: { type: 'string', description: 'For add_item — the catalogue product; description and price are read from it when omitted' },
+            variant_id: { type: 'string', description: 'For add_item — which of the product\'s variants is sold (manage_variant list). Its product is implied.' },
             quantity: { type: 'number', description: 'For add_item' },
             unit_price_cents: { type: 'number', description: 'For add_item' },
             tax_rate_pct: { type: 'number', description: 'For add_item — defaults to 25' },
@@ -337,6 +341,8 @@ export const quotesModule = defineModule<QuotesInput, QuotesOutput>({
               quote_id: (data as { id: string }).id,
               position: 0,
               description,
+              // Its product says the line is monthly; without it the service is sold once.
+              product_id: (deal as { product_id: string | null }).product_id,
               quantity: 1,
               unit_price_cents: (deal as { value_cents: number }).value_cents ?? 0,
               tax_rate_pct: 25,
@@ -365,6 +371,8 @@ export const quotesModule = defineModule<QuotesInput, QuotesOutput>({
           unit_price_cents: v.unit_price_cents ?? 0,
           tax_rate_pct: v.tax_rate_pct ?? 25,
           discount_pct: v.discount_pct ?? 0,
+          product_id: v.product_id ?? null,
+          variant_id: v.variant_id ?? null,
         } as never)
         .select('id');
       if (error) return { success: false, error: error.message };

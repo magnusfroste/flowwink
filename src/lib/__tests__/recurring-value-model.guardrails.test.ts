@@ -71,8 +71,7 @@ describe('step 4: the dimension travels quote → contract → subscription', ()
     expect(contractDialog).toMatch(/addMonthsYmd\(startStr, prefill\.term_months\)/);
   });
 
-  it('the dialog writes the billing terms onto the born agreement (both paths)', () => {
-    // Template path: post-create UPDATE. Blank path: insert payload.
+  it('the dialog writes the billing terms onto the born agreement', () => {
     expect(contractDialog).toMatch(/billing_amount_cents:\s*prefill\.billing\.billing_amount_cents/);
     expect(contractDialog).toMatch(/billing_interval:\s*prefill\.billing\.billing_interval/);
   });

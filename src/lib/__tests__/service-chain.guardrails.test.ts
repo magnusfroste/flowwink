@@ -42,9 +42,13 @@ describe('the one-invoicer rule holds structurally', () => {
   });
 });
 
-describe('a contract mints at most one service', () => {
-  it('a unique index enforces one subscription per contract', () => {
-    expect(migration).toMatch(/CREATE UNIQUE INDEX[\s\S]*subscriptions\(contract_id\)/i);
+describe('a contract mints its services once', () => {
+  it('a unique index enforces one subscription per line of the contract', () => {
+    // One per contract until 2026-12-15; an order with two services was one lump.
+    const perLine = readFileSync(resolve(__dirname, '../../../supabase/migrations/20261215210000_en-tjanst-per-orderrad.sql'), 'utf-8');
+    expect(perLine).toMatch(/CREATE UNIQUE INDEX[^;]*subscriptions\(contract_id, contract_line\)/i);
+    expect(perLine).toMatch(/WHERE id = p_contract_id FOR UPDATE/);
+    expect(perLine).toMatch(/IF v_sub_id IS NOT NULL THEN\s+RETURN v_sub_id/);
   });
 
   it('the birth function returns the existing service instead of a second', () => {

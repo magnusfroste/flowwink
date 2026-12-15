@@ -28,7 +28,7 @@ flowchart TD
     C --> D["Contract drafted from the quote<br/>§4 lines + §5 term carried over"]
     D --> E["Send for signature<br/>comms-send → contract_email"]
     E --> F["Customer signs on the public token page<br/>contract-sign"]
-    F --> G["Service is born<br/>create_subscription_from_contract"]
+    F --> G["One service per recurring line is born<br/>create_subscription_from_contract"]
     F --> H["Portal account invited<br/>provision-portal-account"]
     G --> I["My services (customer portal)"]
     H --> I
@@ -91,9 +91,15 @@ cron's filter ever widens or the birth function stops stamping `'contract'`.
 
 ### Idempotency & failure behaviour
 
+- One service per recurring line of the agreement's quote, with the line's name,
+  product, variant and price (`_quote_service_lines`, 2026-12-15), so a case is
+  about one of them and each is delivered on its own. The agreement bills the
+  sum; the services never invoice. When the agreement has no quote, or bills
+  another amount than several lines add up to, it is one service at the
+  agreement's price: there is no price per line to give.
 - `create_subscription_from_contract` is idempotent: a unique index on
-  `subscriptions(contract_id)` plus an existing-row return means a re-sign or a
-  double fire cannot mint a second service.
+  `subscriptions(contract_id, contract_line)`, a lock on the agreement and an
+  existing-row return mean a re-sign or a double fire cannot mint them again.
 - `contract-sign` logs but never throws on service/portal failure: a service
   that failed to appear is a follow-up, a signature that failed is a lost deal.
 - The portal invite is idempotent too — an existing account is granted the
@@ -145,7 +151,7 @@ among order history and wishlists.
 
 - ✅ The chain fires on signature; for a signed, active contract that has no
   service, an agent runs `create_service_from_contract` (idempotent, one
-  service per contract; refuses an unsigned or terminated one).
+  service per recurring line of its quote; refuses an unsigned or terminated one).
 - Service **changes** (add a line mid-term) still go through the contract, not
   through `change_subscription` — proration applies to `provider='manual'` rows.
 - Portal opens on an overview (what waits for the customer, what they hold) with

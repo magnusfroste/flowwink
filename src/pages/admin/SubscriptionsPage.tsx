@@ -288,7 +288,7 @@ function SubscriptionRow({
         <div className="text-xs text-muted-foreground">
           {sub.quantity > 1 ? `${sub.quantity} × ` : ''}
           {sub.billing_interval ? `per ${sub.billing_interval}` : ''}
-          {isManual ? ' · invoice-billed' : ' · Stripe'}
+          {isManual ? ' · invoice-billed' : sub.provider === 'contract' ? ' · billed by its contract' : ' · Stripe'}
         </div>
       </TableCell>
       <TableCell>{formatCurrency(sub.unit_amount_cents * sub.quantity, sub.currency, { maximumFractionDigits: 0 })}</TableCell>

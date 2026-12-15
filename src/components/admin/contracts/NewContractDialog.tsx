@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { businessToday, homeCurrency } from '@/lib/platform-fallbacks';
 import { useForm } from 'react-hook-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useCreateContract, useUpdateContract, type Contract } from '@/hooks/useContracts';
+import { useUpdateContract, type Contract } from '@/hooks/useContracts';
 import { addMonthsYmd } from '@/lib/calendar-date';
 
 interface Props {
@@ -31,6 +31,8 @@ interface Props {
     value_cents?: number;
     title?: string;
     quote_id?: string;
+    /** The quote's currency: its amounts mean nothing in another. */
+    currency?: string;
     /** Recurring-value model: what the agreement bills, inherited from the
      *  quote's recurring lines. Null/undefined for a pure one-time quote. */
     billing?: { billing_amount_cents: number; billing_interval: 'month' | 'year' } | null;
@@ -40,7 +42,6 @@ interface Props {
   };
 }
 
-const NO_TEMPLATE = '__blank__';
 
 interface FormValues {
   title: string;
@@ -58,7 +59,6 @@ interface FormValues {
 }
 
 export function NewContractDialog({ open, onOpenChange, contract, prefill }: Props) {
-  const createContract = useCreateContract();
   const updateContract = useUpdateContract();
   const qc = useQueryClient();
   const isEdit = !!contract;
@@ -67,7 +67,7 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
   // from here — a salesperson pressing "New contract" got a blank form and the
   // organisation's own agreement wordings stayed invisible to the people who
   // sell from them.
-  const [templateId, setTemplateId] = useState<string>(NO_TEMPLATE);
+  const [templateId, setTemplateId] = useState<string>('');
   const [creatingFromTemplate, setCreatingFromTemplate] = useState(false);
   const { data: templates = [] } = useQuery({
     queryKey: ['contract-templates', 'active'],
@@ -104,7 +104,15 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
     },
   });
 
+  // Filled in when the dialog opens, and only then. The page behind hands over a
+  // new `prefill` each time it draws, and that emptied the form and unpicked the
+  // template while a person was writing (2026-12-15).
+  const latest = useRef({ contract, prefill });
+  latest.current = { contract, prefill };
+  const contractId = contract?.id;
   useEffect(() => {
+    if (!open) return;
+    const { contract, prefill } = latest.current;
     if (contract) {
       reset({
         title: contract.title,
@@ -135,18 +143,19 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
         renewal_type: 'none',
         renewal_notice_days: 30,
         value_cents: (prefill?.value_cents ?? 0) / 100,
-        currency: homeCurrency(), notes: '',
+        currency: prefill?.currency || homeCurrency(), notes: '',
       });
-      setTemplateId(NO_TEMPLATE);
+      setTemplateId('');
     }
-  }, [contract, reset, prefill]);
+  }, [open, contractId, reset]);
 
   // Picking a template adopts its defaults so the form shows what will actually
   // be written, rather than leaving stale values the RPC then overrides.
   useEffect(() => {
     if (!selectedTemplate) return;
+    const { prefill } = latest.current;
     setValue('contract_type', selectedTemplate.contract_type);
-    setValue('currency', selectedTemplate.default_currency ?? undefined);
+    setValue('currency', prefill?.currency || (selectedTemplate.default_currency ?? undefined));
     setValue('renewal_type', selectedTemplate.default_renewal_type ?? 'none');
     if (selectedTemplate.default_renewal_notice_days != null) {
       setValue('renewal_notice_days', selectedTemplate.default_renewal_notice_days);
@@ -154,13 +163,14 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
     if (selectedTemplate.default_value_cents != null && !prefill?.value_cents) {
       setValue('value_cents', selectedTemplate.default_value_cents / 100);
     }
-  }, [selectedTemplate, setValue, prefill]);
+  }, [selectedTemplate, setValue]);
 
   const onSubmit = async (data: FormValues) => {
     // From a template, the body has to be rendered server-side — the same RPC
     // the agent path uses, so both surfaces produce byte-identical agreements
     // and there is only one place where token substitution can go wrong.
-    if (!isEdit && templateId !== NO_TEMPLATE) {
+    if (!isEdit) {
+      if (!selectedTemplate) return;
       if (!data.counterparty_name?.trim()) {
         toast.error('Counterparty is required when starting from a template');
         return;
@@ -208,29 +218,15 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
       return;
     }
 
-    const payload = {
+    updateContract.mutate({
+      id: contract!.id,
       ...data,
       value_cents: Math.round(data.value_cents * 100),
       start_date: data.start_date || null,
       end_date: data.end_date || null,
       counterparty_email: data.counterparty_email || null,
       notes: data.notes || null,
-      // Blank-contract path inherits the quote's recurring billing too.
-      ...(prefill?.billing && !isEdit ? {
-        billing_amount_cents: prefill.billing.billing_amount_cents,
-        billing_interval: prefill.billing.billing_interval,
-      } : {}),
-    } as Partial<Contract>;
-
-    if (isEdit) {
-      updateContract.mutate({ id: contract!.id, ...payload } as Contract & { id: string }, {
-        onSuccess: () => onOpenChange(false),
-      });
-    } else {
-      createContract.mutate(payload, {
-        onSuccess: () => onOpenChange(false),
-      });
-    }
+    } as Contract & { id: string }, { onSuccess: () => onOpenChange(false) });
   };
 
   return (
@@ -243,11 +239,10 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {!isEdit && (
             <div>
-              <Label>Start from template</Label>
+              <Label>Template</Label>
               <Select value={templateId} onValueChange={setTemplateId}>
-                <SelectTrigger><SelectValue placeholder="Blank contract" /></SelectTrigger>
+                <SelectTrigger aria-label="Template"><SelectValue placeholder="Choose a template…" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_TEMPLATE}>Blank contract</SelectItem>
                   {templates.map((t) => (
                     <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
@@ -257,8 +252,8 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
                 {selectedTemplate
                   ? selectedTemplate.description || 'The full agreement text is rendered from this template.'
                   : templates.length
-                    ? 'Pick a template to draft the full agreement text, or leave blank to write it yourself.'
-                    : 'No templates yet — create them under Contracts → Templates.'}
+                    ? 'The agreement gets its text from a template. You can edit the text afterwards.'
+                    : 'No templates yet. An agreement needs a text: create a template under Contracts → Templates first.'}
               </p>
               {brings.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">Attached with it: {brings.join(', ')}</p>
@@ -354,8 +349,8 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createContract.isPending || updateContract.isPending || creatingFromTemplate}>
-              {isEdit ? 'Save' : selectedTemplate ? 'Draft from template' : 'Create'}
+            <Button type="submit" disabled={updateContract.isPending || creatingFromTemplate || (!isEdit && !selectedTemplate)}>
+              {isEdit ? 'Save' : 'Draft from template'}
             </Button>
           </DialogFooter>
         </form>

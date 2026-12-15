@@ -10,9 +10,12 @@
  *  - Line items WITHOUT product_id pass through unchanged (free-text rows).
  *  - Line items WITH `unit_price_locked: true` pass through unchanged
  *    (manual override — sales rep set a custom price intentionally).
- *  - Otherwise we ask the RPC for the best price; on success we overwrite
- *    `unit_price_cents` and tag the row with `pricelist_id` / `price_source`
- *    for audit + UI display.
+ *  - Otherwise we ask the RPC for the best price; a PRICE LIST's price (plus
+ *    what the line's variant costs beside its product) replaces
+ *    `unit_price_cents`, tagged with `pricelist_id` / `price_source`.
+ *  - No price list (`product_base`) only fills in a missing price. It replaced
+ *    the line's own until 2026-12-15: a price typed on a product's line went
+ *    back to the product's at Save, 0 kr for a product without one.
  */
 
 import { supabase } from '@/integrations/supabase/client';
@@ -62,11 +65,13 @@ export async function applyPricelistToLineItems(
 
       const row = Array.isArray(data) ? data[0] : data;
       if (row && typeof row.price_cents === 'number') {
+        const source = (row.source as PricedLineItem['price_source']) ?? 'product_base';
+        const keepsItsPrice = source === 'product_base' && item.unit_price_cents != null;
         out.push({
           ...item,
-          unit_price_cents: row.price_cents,
+          unit_price_cents: keepsItsPrice ? item.unit_price_cents : row.price_cents + (item.variant_price_delta_cents ?? 0),
           pricelist_id: row.pricelist_id ?? null,
-          price_source: (row.source as PricedLineItem['price_source']) ?? 'product_base',
+          price_source: source,
         });
       } else {
         out.push(item);
