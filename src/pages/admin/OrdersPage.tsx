@@ -1,6 +1,4 @@
-import { logger } from '@/lib/logger';
-import { useState } from 'react';
-import { useSelectOnQueryParam } from '@/hooks/useSelectOnQueryParam';
+import { useEffect, useState } from 'react';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,12 +17,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -34,65 +26,19 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import { Package, Eye, RefreshCw, ShoppingBag, TrendingUp, Clock, CheckCircle, Mail, Loader2, UserSearch, X, FileText, ExternalLink } from 'lucide-react';
+import { Package, Eye, RefreshCw, ShoppingBag, TrendingUp, Clock, CheckCircle, Loader2, UserSearch, X, FileText, ExternalLink } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { Tables } from '@/integrations/supabase/types';
-import { FulfillmentStepper } from '@/components/admin/orders/FulfillmentStepper';
-import { FulfillmentActions } from '@/components/admin/orders/FulfillmentActions';
-import { OrderLineFulfillment } from '@/components/admin/orders/OrderLineFulfillment';
-import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimeline';
-import { OrderEventHistory } from '@/components/admin/orders/OrderEventHistory';
-import { EntityTags } from '@/components/admin/EntityTags';
-import { EntityFollowers } from '@/components/admin/EntityFollowers';
 import { SavedViewsMenu } from '@/components/admin/SavedViewsMenu';
 import { formatTotals, sumByCurrency } from '@/lib/currency-totals';
+import { ORDER_STATUS_LABELS, ORDER_PAYMENT_STATUS_OPTIONS, ORDER_FULFILLMENT_LABELS, orderNumber } from '@/lib/order-labels';
 
 type Order = Tables<'orders'>;
-type OrderItem = Tables<'order_items'>;
 
-/** Shipping columns added in migration 20260704130000 (not yet in the
- *  generated types — regenerate to drop this). */
-interface OrderShippingFields {
-  shipping_name: string | null;
-  shipping_address_line1: string | null;
-  shipping_address_line2: string | null;
-  shipping_postal_code: string | null;
-  shipping_city: string | null;
-  shipping_country: string | null;
-  shipping_phone: string | null;
-  shipping_method: string | null;
-  shipping_cost_cents: number | null;
-}
-
-/**
- * Rendering map for orders.status. 'shipped' is LEGACY here: until #249 a
- * shipment overwrote the payment axis with it, so old rows still carry the
- * value and must keep rendering. It is deliberately absent from
- * PAYMENT_STATUS_OPTIONS below — offering it in a status picker is offering a
- * human the same overwrite by hand.
- */
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending',
-  paid: 'Paid',
-  shipped: 'Shipped',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  refunded: 'Refunded',
-  failed: 'Failed',
-};
-
-/** The money/lifecycle axis — the only values a status picker may write. */
-const PAYMENT_STATUS_OPTIONS = (['pending', 'paid', 'completed', 'cancelled', 'refunded', 'failed'] as const)
-  .map((k) => [k, STATUS_LABELS[k]] as const);
-
-const FULFILLMENT_LABELS: Record<string, string> = {
-  unfulfilled: 'Unfulfilled',
-  picked: 'Picked',
-  packed: 'Packed',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-};
+const STATUS_LABELS = ORDER_STATUS_LABELS;
+const PAYMENT_STATUS_OPTIONS = ORDER_PAYMENT_STATUS_OPTIONS;
+const FULFILLMENT_LABELS = ORDER_FULFILLMENT_LABELS;
 
 const FULFILLMENT_COLORS: Record<string, string> = {
   unfulfilled: 'bg-muted text-muted-foreground',
@@ -123,7 +69,6 @@ export default function OrdersPage() {
   const { formatCurrency, formatDateTime } = usePlatformFormat();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -191,85 +136,14 @@ export default function OrdersPage() {
   // in it. Saying so beats a page that looks complete.
   const ordersAtLimit = (orders?.length ?? 0) >= ORDER_LIST_LIMIT;
 
-  // Deep link from SLA Monitor: /admin/orders?order=<id>. The row may be
-  // filtered out of the current list, so fall back to fetching it by id.
-  useSelectOnQueryParam(
-    'order',
-    (id) => {
-      const inList = orders?.find((o) => o.id === id);
-      if (inList) {
-        setSelectedOrder(inList);
-        return;
-      }
-      supabase
-        .from('orders')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data) setSelectedOrder(data as Order);
-          else toast.error('Order not found');
-        });
-    },
-    !!orders,
-  );
+  // The old address of an order (?order=<id>, in links and bookmarks) opens
+  // its page now — an order is a record with an address of its own.
+  const [searchParams] = useSearchParams();
+  const oldAddress = searchParams.get('order');
+  useEffect(() => {
+    if (oldAddress) navigate(`/admin/orders/${oldAddress}`, { replace: true });
+  }, [oldAddress, navigate]);
 
-
-  const { data: orderItems } = useQuery({
-    queryKey: ['order-items', selectedOrder?.id],
-    queryFn: async () => {
-      if (!selectedOrder) return [];
-      const { data, error } = await supabase
-        .from('order_items')
-        .select('*')
-        .eq('order_id', selectedOrder.id);
-      if (error) throw error;
-      return data as OrderItem[];
-    },
-    enabled: !!selectedOrder,
-  });
-
-  const updateStatusMutation = useMutation({
-    mutationFn: async ({ orderId, status, prevStatus }: { orderId: string; status: string; prevStatus: string }) => {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status })
-        .eq('id', orderId);
-      if (error) throw error;
-      const { data: userData } = await supabase.auth.getUser();
-      await supabase.from('audit_logs').insert({
-        entity_type: 'order',
-        entity_id: orderId,
-        action: 'order.status_changed',
-        user_id: userData.user?.id ?? null,
-        metadata: { from: prevStatus, to: status },
-      });
-    },
-    onSuccess: (_d, vars) => {
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['order-audit-logs', vars.orderId] });
-      toast.success('Order status updated');
-    },
-    onError: () => {
-      toast.error('Could not update status');
-    },
-  });
-
-  const sendConfirmationMutation = useMutation({
-    mutationFn: async (orderId: string) => {
-      const { error } = await supabase.functions.invoke('comms-send', { body: { kind: 'order_confirmation',  orderId },
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      toast.success('Order confirmation sent');
-    },
-    onError: (error) => {
-      logger.error('Failed to send confirmation:', error);
-      toast.error('Could not send order confirmation');
-    },
-  });
 
   // Map: order_id -> { id, invoice_number } for orders that already have invoices.
   //
@@ -534,7 +408,7 @@ export default function OrdersPage() {
                       />
                     </TableCell>
                     <TableCell className="font-mono text-sm">
-                      {order.id.slice(0, 8)}...
+                      <Link to={`/admin/orders/${order.id}`} className="hover:underline">{orderNumber(order.id)}</Link>
                     </TableCell>
                     <TableCell>
                       <div>
@@ -563,8 +437,8 @@ export default function OrdersPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setSelectedOrder(order)}
-                          title="View order"
+                          onClick={() => navigate(`/admin/orders/${order.id}`)}
+                          title="Open order"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -620,250 +494,6 @@ export default function OrdersPage() {
         </CardContent>
       </Card>
 
-      {/* Order Detail Dialog */}
-      <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Order Details</DialogTitle>
-          </DialogHeader>
-
-          {selectedOrder && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <EntityTags entityType="order" entityId={selectedOrder.id} scope="order" />
-                <EntityFollowers entityType="order" entityId={selectedOrder.id} compact />
-              </div>
-              {/* Order Info */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Order ID</p>
-                  <p className="font-mono text-sm">{selectedOrder.id}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Date</p>
-                  <p>{formatDateTime(selectedOrder.created_at)}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Customer</p>
-                  <p className="font-medium">{selectedOrder.customer_name || 'Unknown'}</p>
-                  <p className="text-sm text-muted-foreground">{selectedOrder.customer_email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Status</p>
-                  <Select
-                    value={selectedOrder.status}
-                    onValueChange={(status) => {
-                      updateStatusMutation.mutate({ orderId: selectedOrder.id, status, prevStatus: selectedOrder.status });
-                      setSelectedOrder({ ...selectedOrder, status });
-                    }}
-                  >
-                    <SelectTrigger className="w-40 mt-1">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PAYMENT_STATUS_OPTIONS.map(([k, v]) => (
-                        <SelectItem key={k} value={k}>{v}</SelectItem>
-                      ))}
-                      {/* A legacy row still on 'shipped' (#249) must remain
-                          selectable, or the picker renders blank and the
-                          operator cannot see — let alone correct — it. */}
-                      {!PAYMENT_STATUS_OPTIONS.some(([k]) => k === selectedOrder.status) && (
-                        <SelectItem value={selectedOrder.status}>
-                          {STATUS_LABELS[selectedOrder.status] || selectedOrder.status}
-                        </SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Delivery address + chosen method (only for shippable orders) */}
-              {(() => {
-                const so = selectedOrder as unknown as OrderShippingFields;
-                if (!so.shipping_address_line1 && !so.shipping_method) return null;
-                return (
-                  <>
-                    <Separator />
-                    <div>
-                      <h3 className="font-semibold mb-3">Delivery</h3>
-                      <div className="grid grid-cols-2 gap-4">
-                        {so.shipping_address_line1 && (
-                          <div className="text-sm">
-                            <p className="text-muted-foreground mb-1">Shipping address</p>
-                            <p className="font-medium">{so.shipping_name || selectedOrder.customer_name}</p>
-                            <p>{so.shipping_address_line1}</p>
-                            {so.shipping_address_line2 && <p>{so.shipping_address_line2}</p>}
-                            <p>
-                              {so.shipping_postal_code} {so.shipping_city}
-                            </p>
-                            <p>{so.shipping_country}</p>
-                            {so.shipping_phone && (
-                              <p className="text-muted-foreground mt-1">{so.shipping_phone}</p>
-                            )}
-                          </div>
-                        )}
-                        {so.shipping_method && (
-                          <div className="text-sm">
-                            <p className="text-muted-foreground mb-1">Delivery method</p>
-                            <p className="font-medium">{so.shipping_method}</p>
-                            {so.shipping_cost_cents != null && (
-                              <p className="text-muted-foreground">
-                                {formatCurrency(so.shipping_cost_cents, selectedOrder.currency)}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-
-              <Separator />
-
-              {/* Fulfillment Progress */}
-              <div>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="font-semibold">Fulfillment</h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1.5 text-muted-foreground"
-                    onClick={() => navigate('/admin/inventory?tab=pickpack')}
-                  >
-                    Pick &amp; Pack
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                <FulfillmentStepper
-                  status={(selectedOrder as any).fulfillment_status || 'unfulfilled'}
-                  pickedAt={(selectedOrder as any).picked_at}
-                  packedAt={(selectedOrder as any).packed_at}
-                  shippedAt={(selectedOrder as any).shipped_at}
-                  deliveredAt={(selectedOrder as any).delivered_at}
-                />
-                {(selectedOrder as any).tracking_number && (
-                  <div className="mt-3 text-sm">
-                    <span className="text-muted-foreground">Tracking: </span>
-                    {(selectedOrder as any).tracking_url ? (
-                      <a href={(selectedOrder as any).tracking_url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                        {(selectedOrder as any).tracking_number}
-                      </a>
-                    ) : (
-                      <span className="font-mono">{(selectedOrder as any).tracking_number}</span>
-                    )}
-                  </div>
-                )}
-                <div className="mt-4">
-                  <FulfillmentActions
-                    orderId={selectedOrder.id}
-                    currentStatus={(selectedOrder as any).fulfillment_status || 'unfulfilled'}
-                    trackingNumber={(selectedOrder as any).tracking_number}
-                    trackingUrl={(selectedOrder as any).tracking_url}
-                    fulfillmentNotes={(selectedOrder as any).fulfillment_notes}
-                    onUpdated={() => {
-                      // Refresh selected order in-place so the user sees updated stepper + history
-                      supabase
-                        .from('orders')
-                        .select('*')
-                        .eq('id', selectedOrder.id)
-                        .single()
-                        .then(({ data }) => {
-                          if (data) setSelectedOrder(data as Order);
-                        });
-                    }}
-                  />
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Order Items */}
-              <div>
-                <h3 className="font-semibold mb-3">Products</h3>
-                <div className="space-y-2">
-                  {orderItems?.map((item) => (
-                    <div key={item.id} className="flex justify-between items-center py-2 border-b last:border-0">
-                      <div>
-                        <p className="font-medium">{item.product_name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {item.quantity} st × {formatCurrency(item.price_cents, selectedOrder.currency)}
-                        </p>
-                      </div>
-                      <p className="font-medium">
-                        {formatCurrency(item.price_cents * item.quantity, selectedOrder.currency)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Per-line fulfillment */}
-              {orderItems && orderItems.length > 0 && (
-                <div>
-                  <h3 className="font-semibold mb-3">Line fulfillment</h3>
-                  <OrderLineFulfillment
-                    orderId={selectedOrder.id}
-                    lines={orderItems.map((i) => ({
-                      id: i.id,
-                      product_name: i.product_name,
-                      quantity: Number(i.quantity),
-                      qty_fulfilled: (i as any).qty_fulfilled ?? 0,
-                    }))}
-                  />
-                </div>
-              )}
-
-              <Separator />
-
-              {/* Total */}
-              <div className="flex justify-between items-center text-lg font-bold">
-                <span>Total</span>
-                <span>{formatCurrency(selectedOrder.total_cents, selectedOrder.currency)}</span>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => sendConfirmationMutation.mutate(selectedOrder.id)}
-                  disabled={sendConfirmationMutation.isPending}
-                >
-                  {sendConfirmationMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Mail className="h-4 w-4 mr-2" />
-                  )}
-                  Send Order Confirmation
-                </Button>
-              </div>
-
-              {/* Stripe Info */}
-              {selectedOrder.stripe_checkout_id && (
-                <div className="text-xs text-muted-foreground">
-                  <p>Stripe Checkout: {selectedOrder.stripe_checkout_id}</p>
-                  {selectedOrder.stripe_payment_intent && (
-                    <p>Payment Intent: {selectedOrder.stripe_payment_intent}</p>
-                  )}
-                </div>
-              )}
-
-              <Separator />
-
-              {/* Event history (system + audit) */}
-              <div>
-                <h3 className="font-semibold mb-3">Event History</h3>
-                <OrderEventHistory order={selectedOrder} />
-              </div>
-
-              <Separator />
-
-              {/* Universal activity timeline */}
-              <EntityActivityTimeline entityType="order" entityId={selectedOrder.id} title="Notes & Tasks" compact />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
       </AdminPageContainer>
     </AdminLayout>
   );
