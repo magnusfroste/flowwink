@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect, useCallback, Fragment } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isToday, isSameMonth, getDay } from 'date-fns';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Clock, User, Mail, Phone, Filter, LayoutGrid, List, Check, X, MoreHorizontal } from 'lucide-react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
@@ -14,28 +14,20 @@ import { useModules } from '@/hooks/useModules';
 import { useAuth } from '@/hooks/useAuth';
 import StaffCalendarsTab from '@/components/admin/booking/StaffCalendarsTab';
 import { StatCard } from '@/components/admin/StatCard';
-import { useBookings, useBookingServices, useAvailability, useBlockedDates, useUpdateBooking, useDeleteBooking, useBookingStats, type Booking, type BookingAvailability } from '@/hooks/useBookings';
+import { useBookings, useBookingServices, useAvailability, useBlockedDates, useUpdateBooking, useBookingStats, type Booking, type BookingAvailability } from '@/hooks/useBookings';
 import { useEmployees } from '@/hooks/useEmployees';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { CreateBookingDialog } from '@/components/admin/booking/CreateBookingDialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { BOOKING_STATUS_LABELS, canMarkNoShow } from '@/lib/booking-record';
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending',
-  confirmed: 'Confirmed',
-  cancelled: 'Cancelled',
-  completed: 'Completed',
-  no_show: 'No-show',
-};
+const STATUS_LABELS = BOOKING_STATUS_LABELS;
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-warning/10 text-warning dark:bg-warning/20',
@@ -45,18 +37,15 @@ const STATUS_COLORS: Record<string, string> = {
   no_show: 'bg-muted text-muted-foreground',
 };
 
-/** No-show only makes sense for a past, confirmed booking the customer never attended. */
-function canMarkNoShow(booking: Booking): boolean {
-  return booking.status === 'confirmed' && new Date(booking.start_time) < new Date();
-}
-
 export default function BookingsPage() {
   const { formatDate, formatDateTime, formatTime } = usePlatformFormat();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  // A booking opens as its own page (/admin/bookings/:id) — it has an address.
+  const navigate = useNavigate();
+  const openBooking = (booking: Booking) => navigate(`/admin/bookings/${booking.id}`);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const location = useLocation();
@@ -92,7 +81,6 @@ export default function BookingsPage() {
   const { data: blockedDates } = useBlockedDates();
   const { data: employees } = useEmployees();
   const updateBooking = useUpdateBooking();
-  const deleteBooking = useDeleteBooking();
 
   const employeeName = useCallback(
     (employeeId: string | null) => employees?.find((e) => e.id === employeeId)?.name,
@@ -172,19 +160,6 @@ export default function BookingsPage() {
       status: newStatus as Booking['status'],
       ...(newStatus === 'cancelled' ? { cancelled_at: new Date().toISOString() } : {}),
     });
-    setSelectedBooking(null);
-  };
-
-  const handleAssignStaff = async (booking: Booking, employeeId: string | null) => {
-    await updateBooking.mutateAsync({ id: booking.id, assigned_employee_id: employeeId });
-    setSelectedBooking({ ...booking, assigned_employee_id: employeeId });
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this booking?')) {
-      await deleteBooking.mutateAsync(id);
-      setSelectedBooking(null);
-    }
   };
 
   return (
@@ -394,7 +369,7 @@ export default function BookingsPage() {
                   <div
                     key={booking.id}
                     className="p-4 flex items-center gap-4 hover:bg-muted/50 cursor-pointer"
-                    onClick={() => setSelectedBooking(booking)}
+                    onClick={() => openBooking(booking)}
                   >
                     <div
                       className="w-1 h-12 rounded-full"
@@ -509,7 +484,7 @@ export default function BookingsPage() {
                       return (
                         <div
                           key={time}
-                          onClick={() => setSelectedBooking(booking)}
+                          onClick={() => openBooking(booking)}
                           className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer"
                         >
                           <div className="flex items-center justify-between">
@@ -564,141 +539,6 @@ export default function BookingsPage() {
         );
       })()}
 
-      {/* Booking detail dialog */}
-      <Dialog open={!!selectedBooking} onOpenChange={() => setSelectedBooking(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Booking Details</DialogTitle>
-          </DialogHeader>
-          {selectedBooking && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground">Customer</Label>
-                  <p className="font-medium">{selectedBooking.customer_name}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Status</Label>
-                  <Select
-                    value={selectedBooking.status}
-                    onValueChange={(v) => handleStatusChange(selectedBooking, v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="confirmed">Confirmed</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="cancelled">Cancelled</SelectItem>
-                      {(canMarkNoShow(selectedBooking) || selectedBooking.status === 'no_show') && (
-                        <SelectItem value="no_show">No-show</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Email</Label>
-                  <p>{selectedBooking.customer_email}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Phone</Label>
-                  <p>{selectedBooking.customer_phone || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Date</Label>
-                  <p>{formatDateTime(selectedBooking.start_time, { year: 'numeric', month: 'long', day: 'numeric', hour: undefined, minute: undefined })}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Time</Label>
-                  <p>
-                    {formatTime(selectedBooking.start_time)} - {formatTime(selectedBooking.end_time)}
-                  </p>
-                </div>
-                {selectedBooking.service && (
-                  <div>
-                    <Label className="text-muted-foreground">Service</Label>
-                    <p>{selectedBooking.service.name}</p>
-                  </div>
-                )}
-                {employees && employees.length > 0 && (
-                  <div>
-                    <Label className="text-muted-foreground">Staff</Label>
-                    <Select
-                      value={selectedBooking.assigned_employee_id || 'none'}
-                      onValueChange={(v) => handleAssignStaff(selectedBooking, v === 'none' ? null : v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Unassigned" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Unassigned</SelectItem>
-                        {employees.filter((e) => e.status === 'active').map((employee) => (
-                          <SelectItem key={employee.id} value={employee.id}>
-                            {employee.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-              {selectedBooking.meeting_url && (
-                <div data-booking-meeting-url>
-                  <Label className="text-muted-foreground">Meeting</Label>
-                  <p className="text-sm">
-                    <a href={selectedBooking.meeting_url} target="_blank" rel="noreferrer" className="underline break-all">
-                      {selectedBooking.meeting_url}
-                    </a>
-                  </p>
-                </div>
-              )}
-              {selectedBooking.intake_answers && Object.keys(selectedBooking.intake_answers).length > 0 && (
-                <div data-booking-intake>
-                  <Label className="text-muted-foreground">Answers before booking</Label>
-                  <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                    {Object.entries(selectedBooking.intake_answers).map(([k, v]) => (
-                      <Fragment key={k}>
-                        <dt className="text-muted-foreground">{services?.find((sv) => sv.id === selectedBooking.service_id)?.intake_fields?.find((f) => f.id === k)?.label ?? k}</dt>
-                        <dd>{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v ?? '')}</dd>
-                      </Fragment>
-                    ))}
-                  </dl>
-                </div>
-              )}
-              {selectedBooking.notes && (
-                <div>
-                  <Label className="text-muted-foreground">Customer Notes</Label>
-                  <p className="text-sm">{selectedBooking.notes}</p>
-                </div>
-              )}
-              <div>
-                <Label className="text-muted-foreground">Internal Notes</Label>
-                <Textarea
-                  placeholder="Add internal notes..."
-                  defaultValue={selectedBooking.internal_notes || ''}
-                  onBlur={(e) => {
-                    if (e.target.value !== selectedBooking.internal_notes) {
-                      updateBooking.mutate({
-                        id: selectedBooking.id,
-                        internal_notes: e.target.value,
-                      });
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button
-              variant="destructive"
-              onClick={() => selectedBooking && handleDelete(selectedBooking.id)}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Create booking dialog */}
       <CreateBookingDialog
