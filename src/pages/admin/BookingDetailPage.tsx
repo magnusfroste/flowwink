@@ -359,7 +359,7 @@ export default function BookingDetailPage() {
 
             {booking.meeting_url && (
               <section data-booking-meeting-url>
-                <h2 className="mb-2 text-sm font-medium">Meeting</h2>
+                <p className="mb-2 font-sans text-xs font-medium text-muted-foreground">Meeting</p>
                 <a href={booking.meeting_url} target="_blank" rel="noreferrer" className="break-all text-[15px] underline">
                   {booking.meeting_url}
                 </a>
@@ -368,7 +368,7 @@ export default function BookingDetailPage() {
 
             {intake && (
               <section data-booking-intake>
-                <h2 className="mb-3 text-sm font-medium">Answers before booking</h2>
+                <p className="mb-3 font-sans text-xs font-medium text-muted-foreground">Answers before booking</p>
                 <dl className="grid grid-cols-[minmax(0,auto)_1fr] gap-x-6 gap-y-2 text-[15px]">
                   {Object.entries(intake).map(([k, v]) => (
                     <Fragment key={k}>
@@ -382,7 +382,7 @@ export default function BookingDetailPage() {
 
             {booking.notes && (
               <section>
-                <h2 className="mb-2 text-sm font-medium">From the customer</h2>
+                <p className="mb-2 font-sans text-xs font-medium text-muted-foreground">From the customer</p>
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{booking.notes}</p>
               </section>
             )}

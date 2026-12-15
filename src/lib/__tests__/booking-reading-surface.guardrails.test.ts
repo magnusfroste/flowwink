@@ -53,7 +53,8 @@ describe('two panels and a name menu, as a contact', () => {
     expect(page).toMatch(/useSidePanelState\('booking-activity', 'history', true\)/);
     expect(page).toMatch(/useSidePanelState\('booking', 'booking'\)/);
     const activity = page.slice(page.indexOf('const activitySections'), page.indexOf('const sections'));
-    expect(activity).toContain('bookingHistory(booking)');
+    expect(page).toContain('const history = bookingHistory(booking)');
+    expect(activity).toContain('history.map(');
     expect(activity).toContain('<EntityActivityTimeline entityType="booking"');
     expect(activity).toContain('<AgentWorkList scope={{ bookingId: booking.id }}');
     const details = page.slice(page.indexOf('const sections'), page.indexOf('const ask'));
@@ -92,5 +93,11 @@ describe('what happened, read from the row', () => {
     expect(canMarkNoShow({ status: 'confirmed', start_time: '2026-12-15T09:00:00Z' }, now)).toBe(true);
     expect(canMarkNoShow({ status: 'confirmed', start_time: '2026-12-16T09:00:00Z' }, now)).toBe(false);
     expect(canMarkNoShow({ status: 'pending', start_time: '2026-12-15T09:00:00Z' }, now)).toBe(false);
+  });
+});
+
+describe('the index behind the Agents section', () => {
+  it('is partial on input->>booking_id', () => {
+    expect(read('supabase/migrations/20261215160002_agentens-arbete-pa-en-bokning.sql')).toMatch(/agent_activity_input_booking_id_idx[\s\S]*input->>'booking_id'/);
   });
 });

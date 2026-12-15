@@ -165,6 +165,7 @@ const SocialPostsPage = lazy(() => import("./pages/admin/SocialPostsPage"));
 const TicketsPage = lazy(() => import("./pages/admin/TicketsPage"));
 const TicketDetailPage = lazy(() => import("./pages/admin/TicketDetailPage"));
 const OrderDetailPage = lazy(() => import("./pages/admin/OrderDetailPage"));
+const BookingDetailPage = lazy(() => import("./pages/admin/BookingDetailPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
@@ -432,6 +433,7 @@ const router = createBrowserRouter([
       { path: "/admin/bookings/services", element: <BookingsPage /> },
       { path: "/admin/bookings/availability", element: <BookingsPage /> },
       { path: "/admin/bookings/polls", element: <BookingsPage /> },
+      { path: "/admin/bookings/:id", element: <BookingDetailPage /> },
       { path: "/admin/modules", element: <ModulesPage /> },
       { path: "/admin/automations", element: <AutomationsPage /> },
       { path: "/admin/visitor-intelligence", element: <VisitorIntelligencePage /> },
