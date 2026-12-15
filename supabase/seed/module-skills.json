@@ -6294,7 +6294,7 @@
         },
         {
           "name": "create_service_from_contract",
-          "description": "Create the service (subscription, provider \"contract\") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer's services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per contract, a second call returns the existing one.",
+          "description": "Create the service (subscription, provider \"contract\") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer's services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per recurring line of the contract's quote, made once; a second call returns the existing ones.",
           "category": "commerce",
           "handler": "rpc:create_service_from_signed_contract",
           "scope": "internal",
@@ -6303,7 +6303,7 @@
             "type": "function",
             "function": {
               "name": "create_service_from_contract",
-              "description": "Create the service a signed, active contract should have (idempotent, one per contract).",
+              "description": "Create the services a signed, active contract should have (idempotent, one per recurring line of its quote).",
               "parameters": {
                 "type": "object",
                 "properties": {
@@ -6318,7 +6318,7 @@
               }
             }
           },
-          "instructions": "Signing a contract creates its service automatically. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider \"contract\": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider \"manual\", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time."
+          "instructions": "Signing a contract creates its services automatically: one per recurring line of the quote it came from, with that line's product, variant and price — or one for the whole contract when it has no quote, or bills another amount than several lines add up to. The answer lists them under services. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider \"contract\": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider \"manual\", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time."
         },
         {
           "name": "generate_contract_invoice",
@@ -26204,7 +26204,7 @@
                   },
                   "items": {
                     "type": "array",
-                    "description": "Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.",
+                    "description": "Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?, variant_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; variant_id (manage_variant list) says which of the product's variants is sold and adds its price; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.",
                     "items": {
                       "type": "object"
                     }
@@ -26240,6 +26240,14 @@
                   "description": {
                     "type": "string",
                     "description": "For add_item"
+                  },
+                  "product_id": {
+                    "type": "string",
+                    "description": "For add_item — the catalogue product; description and price are read from it when omitted"
+                  },
+                  "variant_id": {
+                    "type": "string",
+                    "description": "For add_item — which of the product's variants is sold (manage_variant list). Its product is implied."
                   },
                   "quantity": {
                     "type": "number",
