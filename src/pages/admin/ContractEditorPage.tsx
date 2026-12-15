@@ -5,14 +5,18 @@
  * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
  * the agreement in the middle, with what belongs to it and is set up there —
  * appendices, obligations, billing and reminders, each a form too wide for a
- * 20rem panel — under it. What the page knows ABOUT the contract (signing
- * activity, versions, linked documents) is in the side panel, closed until
- * asked for. Sending for signature, Share and the panel keep their place top
- * right.
+ * 20rem panel — under it.
+ *
+ * Two panels, as a contact (2026-12-14): Activity — what happened (the
+ * timeline: created, sent, opened, signed or declined and by whom, ended),
+ * the versions and what agents changed — open by default; the details —
+ * linked documents and Ask — closed. Top right Send for signature, Share and
+ * the two panel toggles; the agreement's name in the breadcrumb is its menu
+ * (delete last, drafts only).
  */
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Clock, MoreHorizontal, PanelRight, Share } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Activity, PanelRight, Share } from 'lucide-react';
 import { TitleField } from '@/components/admin/TitleField';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Button } from '@/components/ui/button';
@@ -25,7 +29,11 @@ import { ContractObligationsPanel } from '@/components/admin/contracts/ContractO
 import { ContractBillingPanel } from '@/components/admin/contracts/ContractBillingPanel';
 import { DocumentsPanel } from '@/components/admin/documents/DocumentsPanel';
 import { ContractAppendicesPanel } from '@/components/admin/contracts/ContractAppendicesPanel';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
+import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
+import { ContractTimeline } from '@/components/admin/contracts/ContractTimeline';
+import type { ContractSignatureRow } from '@/lib/contract-timeline';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -34,10 +42,13 @@ import {
   useContract, useSendContract, useContractSignatures, useContractVersions,
   publicContractUrl,
 } from '@/hooks/useContractWorkflow';
-import { useUpdateContract } from '@/hooks/useContracts';
+import { useDeleteContract, useUpdateContract } from '@/hooks/useContracts';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+
+/** Below this window width one panel is open at a time. */
+const BOTH_FIT = 1600;
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',
@@ -56,7 +67,17 @@ export default function ContractEditorPage() {
   const { data: signatures = [] } = useContractSignatures(id);
   const { data: versions = [] } = useContractVersions(id);
   const { isWriter } = useAuth();
-  const panel = useSidePanelState('contract', 'signing');
+  const navigate = useNavigate();
+  const remove = useDeleteContract();
+  // Activity (what happened) open by default, details (what we keep beside
+  // it) closed — the details keep the old 'contract' key, so a choice holds.
+  const panel = useSidePanelState('contract-activity', 'timeline', true);
+  const detailsPanel = useSidePanelState('contract', 'documents');
+  // Both remembered open, then the window shrank: keep the Activity panel.
+  useEffect(() => {
+    if (panel.open && detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
 
@@ -87,45 +108,41 @@ export default function ContractEditorPage() {
     navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error(`Could not copy the ${what.toLowerCase()}`));
   };
 
-  const tabs: SidePanelTab[] = [
+  // Opening one panel closes the other unless the window holds both beside
+  // the agreement (BOTH_FIT); a sheet on a phone is one at a time anyway.
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [panel, detailsPanel] : [detailsPanel, panel];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showActivity = (section: string) => {
+    if (detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
+    panel.show(section);
+  };
+  const handleDelete = () => {
+    if (!confirm(`Delete the draft "${contract.title}"?`)) return;
+    remove.mutate(contract.id, { onSuccess: () => navigate('/admin/contracts') });
+  };
+
+  const sections: SidePanelSection[] = [
     {
-      id: 'signing',
-      label: `Signing${signatures.length ? ` · ${signatures.length}` : ''}`,
-      content: (
-        <div className="space-y-1 text-[13px]">
-          {signatures.length === 0 ? (
-            <p className="px-2 text-muted-foreground">No activity yet. Send the contract to capture views and signatures.</p>
-          ) : signatures.map((s) => {
-            const sig = s as { id: string; action: string; signer_name: string | null; signer_email: string | null; created_at: string; comment: string | null };
-            return (
-              <div key={sig.id} className="rounded-md px-2 py-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium capitalize">{sig.action}</span>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="h-3 w-3" />
-                    {formatDateTime(sig.created_at)}
-                  </span>
-                </div>
-                {sig.signer_name && <div className="text-muted-foreground">{sig.signer_name} {sig.signer_email && `· ${sig.signer_email}`}</div>}
-                {sig.comment && <div className="mt-1 text-xs italic">"{sig.comment}"</div>}
-              </div>
-            );
-          })}
-        </div>
-      ),
+      id: 'timeline',
+      label: 'Timeline',
+      content: <ContractTimeline contract={contract} signatures={signatures as ContractSignatureRow[]} />,
     },
     {
       id: 'versions',
       label: 'Versions',
+      count: versions.length || undefined,
       content: (
         <div className="space-y-1 text-[13px]">
           {versions.length === 0 ? (
-            <p className="px-2 text-muted-foreground">No versions yet — a snapshot is created each time the contract is sent or signed.</p>
+            <p className="text-muted-foreground">No versions yet — a snapshot is created each time the contract is sent or signed.</p>
           ) : versions.map((v) => {
             const ver = v as { id: string; version_number: number; reason: string | null; created_at: string };
             return (
-              <div key={ver.id} className="flex items-baseline justify-between gap-2 rounded-md px-2 py-1.5">
-                <span><span className="font-medium">v{ver.version_number}</span> · {ver.reason ?? 'snapshot'}</span>
+              <div key={ver.id} className="flex items-baseline justify-between gap-2 py-1">
+                <span><span className="font-medium">v{ver.version_number}</span> · {(ver.reason ?? 'snapshot').replace(/_/g, ' ')}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(ver.created_at)}</span>
               </div>
             );
@@ -134,8 +151,16 @@ export default function ContractEditorPage() {
       ),
     },
     {
+      id: 'agents',
+      label: 'Agents',
+      content: <AgentWorkList scope={{ contractId: contract.id }} empty="No agent has changed this agreement." />,
+    },
+  ];
+
+  const detailSections: SidePanelSection[] = [
+    {
       id: 'documents',
-      label: 'Documents',
+      label: 'Linked documents',
       content: (
         <DocumentsPanel
           entityType="contract"
@@ -145,23 +170,19 @@ export default function ContractEditorPage() {
         />
       ),
     },
-    {
-      id: 'ask',
-      label: 'Ask',
-      hidden: !isWriter,
-      content: (
-        <AskTab
-          subject={`the contract "${contract.title}" with ${contract.counterparty_name} (contract id ${contract.id})`}
-          intro="Ask FlowPilot about this contract. Your question opens in FlowChat, where it reads the agreement, its obligations and billing."
-          suggestions={[
-            'Summarise what this agreement commits us to',
-            'Which clauses are unusual or risky?',
-            'Draft a short cover email for sending it',
-          ]}
-        />
-      ),
-    },
   ];
+
+  const ask = isWriter ? (
+    <AskTab
+      subject={`the contract "${contract.title}" with ${contract.counterparty_name} (contract id ${contract.id})`}
+      intro="Ask FlowPilot about this contract. Your question opens in FlowChat, where it reads the agreement, its obligations and billing."
+      suggestions={[
+        'Summarise what this agreement commits us to',
+        'Which clauses are unusual or risky?',
+        'Draft a short cover email for sending it',
+      ]}
+    />
+  ) : undefined;
 
   return (
     <AdminLayout>
@@ -170,7 +191,21 @@ export default function ContractEditorPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <Link to="/admin/contracts" className="shrink-0 hover:text-foreground">Contracts</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{contract.title}</span>
+          {/* The agreement's name is its menu (RecordTitleMenu), as a contact's is. */}
+          <RecordTitleMenu name={contract.title} label={`${contract.title} — actions`}>
+            <DropdownMenuItem onSelect={() => copy(window.location.href, 'Link')}>Copy link</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => showActivity('timeline')}>Signing activity</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showActivity('versions')}>Version history</DropdownMenuItem>
+            {contract.status === 'draft' && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={handleDelete}>
+                  Delete draft
+                </DropdownMenuItem>
+              </>
+            )}
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {!isLocked && (
@@ -206,26 +241,24 @@ export default function ContractEditorPage() {
             variant="ghost"
             size="sm"
             className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
-            onClick={panel.toggle}
-            aria-label={panel.open ? 'Hide contract details' : 'Show contract details'}
+            onClick={() => togglePanel('activity')}
+            aria-label={panel.open ? 'Hide activity' : 'Show activity'}
             aria-pressed={panel.open}
-            title="Signing, versions, documents"
+            title="Activity — timeline, versions, agents"
+          >
+            <Activity className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(iconBtn, detailsPanel.open && 'bg-muted text-foreground')}
+            onClick={() => togglePanel('details')}
+            aria-label={detailsPanel.open ? 'Hide contract details' : 'Show contract details'}
+            aria-pressed={detailsPanel.open}
+            title="Details — linked documents, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => panel.show('signing')}>Signing activity</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => panel.show('versions')}>Version history</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => panel.show('documents')}>Linked documents</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -252,7 +285,7 @@ export default function ContractEditorPage() {
               <span aria-hidden="true">·</span>
               <span>{STATUS_LABELS[contract.status] ?? contract.status.replace('_', ' ')}</span>
               <span aria-hidden="true">·</span>
-              <button type="button" className="hover:text-foreground" onClick={() => panel.show('versions')}>Version {contract.version}</button>
+              <button type="button" className="hover:text-foreground" onClick={() => showActivity('versions')}>Version {contract.version}</button>
             </p>
           </header>
 
@@ -282,12 +315,23 @@ export default function ContractEditorPage() {
         </main>
 
         <SidePanel
-          label="Contract details"
-          tabs={tabs}
+          label="Contract activity"
+          title="Activity"
+          sections={sections}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}
           onOpenChange={panel.setOpen}
+        />
+        <SidePanel
+          label="Contract details"
+          title="Details"
+          sections={detailSections}
+          ask={ask}
+          active={detailsPanel.tab}
+          onActiveChange={detailsPanel.setTab}
+          open={detailsPanel.open}
+          onOpenChange={detailsPanel.setOpen}
         />
       </div>
     </AdminLayout>
