@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215140001",
-      "migrations_count": 807,
+      "migration_head": "20261215160000",
+      "migrations_count": 808,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3233,19 +3233,23 @@
         {
           "version": "20261215140001",
           "name": "ett-avtal-skickas-nar-allt-ar-bestamt"
+        },
+        {
+          "version": "20261215160000",
+          "name": "ordern-tar-med-sig-sina-villkor"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:66aa7b3b3f33553509e355b8e4f91d07b9d4b31f4c180263b1b85b7588ebce6a",
+      "seed_hash": "sha256:b512384b6e76240a4560ebe9543046e07e64c11dd3ec95620913d53385391729",
       "skill_count": 691,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:b5000001d3f673692fd17043338cb171459f5b5b931a59f607d92546dbde39db",
+      "shared_hash": "sha256:98d90cb1d516368226ea150df7185e5326e2d6d80d34e73fd1332d12a9c29815",
       "functions": {
-        "agent-execute": "sha256:63126bc40fe1e9d2baf4c960fd352f6ea033a3231964dcc3e9dace89a7c29a6e",
+        "agent-execute": "sha256:dcb8e8871108700576f827697403665ba916cfb5fd295741bec30fbc42a20308",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
