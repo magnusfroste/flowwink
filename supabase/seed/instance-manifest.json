@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215170000",
-      "migrations_count": 810,
+      "migration_head": "20261215180000",
+      "migrations_count": 811,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3245,6 +3245,10 @@
         {
           "version": "20261215170000",
           "name": "offertens-priser-i-ordern"
+        },
+        {
+          "version": "20261215180000",
+          "name": "villkorssidan-utan-orderraden"
         }
       ]
     },
@@ -3255,9 +3259,9 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:98d90cb1d516368226ea150df7185e5326e2d6d80d34e73fd1332d12a9c29815",
+      "shared_hash": "sha256:d771564b65b3e67c7eb10017f7889f31e2e3ab1f6e2fc0124c0ca0ad29feb668",
       "functions": {
-        "agent-execute": "sha256:39dab8140bc30d6e7b114312ac0ac13019418da4763d5e25fc98b25f27354834",
+        "agent-execute": "sha256:d61d6e35e58f04006a352ae6d293150acb5fd8432b4371d9d3c1feb3ee643481",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
