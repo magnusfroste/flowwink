@@ -56,6 +56,8 @@ export async function provisionPortalAccount(
     siteUrl?: string | null;
     /** What they now have — shapes the invite copy ("your service", "your order"). */
     subjectNoun?: string;
+    /** The language of what they signed or bought; the site's when absent. */
+    lang?: string | null;
   },
 ): Promise<ProvisionResult> {
   const email = (opts.email ?? "").trim().toLowerCase();
@@ -108,9 +110,10 @@ export async function provisionPortalAccount(
   const actionLink = (linkData.properties as { action_link?: string } | undefined)?.action_link;
   const shell = await loadEmailShell(admin);
   const org = shell.organizationName || "us";
-  // Whole sentences per kind, in the site's language: "Your ${noun} with" cannot be translated.
+  // Whole sentences per kind, in the customer's language: "Your ${noun} with" cannot be translated.
   const uiTexts = await loadUiText(admin);
-  const t = resolveUiText(uiTexts.map, uiTexts.siteLang, uiTexts.siteLang);
+  const lang = opts.lang || uiTexts.siteLang;
+  const t = resolveUiText(uiTexts.map, lang, uiTexts.siteLang);
   const aService = opts.subjectNoun === "service";
   const heading = (aService
     ? t('portal.invite.serviceReady', 'Your service with {business} is ready')
@@ -133,6 +136,7 @@ export async function provisionPortalAccount(
       to: email,
       subject,
       html,
+      locale: lang,
       source: "portal-invite",
       tags: { source: "portal-invite" },
     },

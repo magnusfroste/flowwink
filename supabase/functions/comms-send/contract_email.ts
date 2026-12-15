@@ -9,6 +9,7 @@
 // reply to.
 import { getServiceClient } from '../_shared/supabase-clients.ts';
 import { renderTemplate } from '../_shared/template-render.ts';
+import { agreementLanguage } from '../_shared/locale/load-ui-text.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,7 +58,7 @@ export async function handler(req: Request): Promise<Response> {
 
     const { data: contract, error: cErr } = await supabase
       .from('contracts')
-      .select('id, title, contract_number, counterparty_name, counterparty_email, accept_token, partner_id')
+      .select('id, title, contract_number, counterparty_name, counterparty_email, accept_token, partner_id, template_id')
       .eq('id', body.contract_id)
       .single();
     if (cErr || !contract) throw new Error(cErr?.message || 'Contract not found');
@@ -89,14 +90,10 @@ export async function handler(req: Request): Promise<Response> {
     if (!link) throw new Error('No signing link — contract has no token and no public_url given');
 
     // ── Mallen är sajtinnehåll, på mottagarens språk ─────────────────────
-    // Signeringsbegäran var hårdkodad engelska. Nu: mottagarens språk från
-    // parten, mallen via stegen, gamla HTML:en som Law 4-fallback.
-    let recipientLang: string | null = null;
-    if (contract.partner_id) {
-      const { data: langRow, error: langErr } = await supabase.rpc('partner_language', { p_partner_id: contract.partner_id });
-      if (langErr) console.warn('[contract-email] could not read the recipient language:', langErr.message);
-      recipientLang = (langRow as { lang?: string } | null)?.lang ?? null;
-    }
+    // Signeringsbegäran var hårdkodad engelska. Nu: avtalets eget språk (en
+    // engelsk order presenteras på engelska), annars partens, mallen via
+    // stegen, gamla HTML:en som Law 4-fallback.
+    const recipientLang = await agreementLanguage(supabase, contract);
     const templateKind = body.reminder ? 'contract_reminder' : 'contract_email';
     const { data: resolvedTpl, error: tplErr } = await supabase.rpc('resolve_email_template', {
       p_name: templateKind,
@@ -155,6 +152,7 @@ export async function handler(req: Request): Promise<Response> {
         to: contract.counterparty_email,
         subject,
         html,
+        ...((tpl?.ok && tpl.locale) ? { locale: tpl.locale } : {}),
         expects_reply: true,
         source: 'contract_email',
         tags: { kind: body.reminder ? 'contract_reminder' : 'contract', contract_id: contract.id },

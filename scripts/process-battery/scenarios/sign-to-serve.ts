@@ -39,6 +39,12 @@ async function run(s: Scenario): Promise<void> {
   const listed = await s.must('the template is discoverable', 'list_contract_templates', { contract_type: 'service' });
   s.check('list_contract_templates returns it', JSON.stringify(listed).includes(templateId), JSON.stringify(listed).slice(0, 200));
 
+  // An unsaid language was 'sv' on every site; the signing page and the mails now follow it.
+  const unsaid = await s.must('a template that does not say its language', 'manage_contract_template', {
+    action: 'create', name: `Battery utan språk ${s.tag}`, contract_type: 'other', body_markdown: '# Text' });
+  const siteLang = (await s.one<{ l: string | null }>(`select lower(split_part(value->>'default', '-', 1)) as l from site_settings where key = 'site_languages'`))?.l ?? 'en';
+  s.equal('is born in the site\'s language', unsaid.language, siteLang);
+
   // ── The terms page ────────────────────────────────────────────────────────
   // is_public decides what the website shows; an agent could not set it until 2026-12-15 (optic).
   const onTermsPage = async (id: string) => !!(await s.one<{ id: string }>('select id from public.get_public_terms() where id = $1', [id]));
@@ -348,6 +354,8 @@ async function run(s: Scenario): Promise<void> {
   const secondToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [second]))?.t ?? '';
   // FINDING 2026-12-15 (optic): the page around an English order had Swedish buttons — it only knew the site's language.
   await s.must('the English order is sent for signature', 'send_contract_for_signature', { contract_id: enOrder });
+  const enMail = await s.mail(contactEmail, 'ready to sign');
+  s.check('the mail with the link is in the order\'s language', !!enMail, `no "ready to sign" mail for ${contactEmail}: ${(await s.mail(contactEmail))?.subject ?? 'nothing'}`);
   const toldLanguage = async (id: string) => (await s.one<{ l: string }>(
     'select p.language as l from contracts c, public.get_public_contract(c.accept_token) p where c.id = $1', [id]))?.l;
   s.equal('each signing page is told its agreement\'s language', `${await toldLanguage(enOrder)}/${await toldLanguage(second)}`, 'en/sv');
