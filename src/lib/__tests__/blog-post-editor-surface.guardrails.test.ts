@@ -29,25 +29,30 @@ describe('the blog post editor', () => {
     expect(main).not.toContain('Author');
   });
 
-  it('the settings are a tab of the platform panel, closed by default', () => {
+  it('the settings are a section of the Details panel, closed by default', () => {
     expect(page).toMatch(/from "@\/components\/admin\/side-panel\/SidePanel"/);
     expect(page).toMatch(/useSidePanelState\("blog-post", "settings"\)/);
-    expect(page.slice(page.indexOf('const tabs'), page.indexOf('<main'))).toContain('Author');
+    const sections = page.slice(page.indexOf('const sections'), page.indexOf('<main'));
+    for (const m of ['id: "settings"', 'id: "seo"', 'Author']) expect(sections, m).toContain(m);
     expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+    expect(page).toMatch(/<SidePanel[\s\S]*?title="Details"[\s\S]*?sections=\{sections\}/);
   });
 
-  it('top right: Save · Share · panel · ··· — no filled button', () => {
-    const order = ['Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
-    expect(bar.indexOf('Save')).toBeGreaterThan(0);
-    expect(bar.indexOf('Save')).toBeLessThan(order[0]);
+  it('top right: Save · Share · panel — the post\u2019s name in the breadcrumb is its menu, no ···', () => {
+    const order = ['Share', 'panel.toggle'].map((m) => bar.indexOf(m));
+    const save = bar.indexOf('"Save"');
+    expect(save).toBeGreaterThan(0);
+    expect(save).toBeLessThan(order[0]);
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(bar).toMatch(/<RecordTitleMenu name=\{postName\}/);
+    expect(bar).not.toMatch(/More actions|MoreHorizontal/);
     expect(bar).not.toMatch(/<Button(?![^>]*variant=)[^>]*>/);
   });
 
-  it('Ask hands off to FlowChat through the shared tab — no AI call of its own', () => {
-    expect(page).toMatch(/<AskTab/);
-    expect(page).toMatch(/hidden: !isWriter/);
+  it('Ask hands off to FlowChat through the Details panel — no AI call of its own', () => {
+    expect(page).toMatch(/const ask = isWriter[^\n]*\?[\s\S]{0,40}<AskTab/);
+    expect(page).toMatch(/ask=\{ask\}/);
     expect(page).not.toMatch(/functions\.invoke\('chat-completion'|functions\/v1\/chat-completion/);
   });
 });

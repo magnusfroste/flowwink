@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams, Link as RouterLink } from "react-router-dom";
-import { Eye, EyeOff, Sparkles, Loader2, Bold, Italic, List, ListOrdered, Quote, Heading2, Heading3, Globe, Lock, MoreHorizontal, PanelRight, Share } from "lucide-react";
+import { Eye, EyeOff, Sparkles, Loader2, Bold, Italic, List, ListOrdered, Quote, Heading2, Heading3, Globe, Lock, Activity, PanelRight, Share } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { toast } from "sonner";
@@ -14,7 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SidePanel, type SidePanelTab } from "@/components/admin/side-panel/SidePanel";
+import { SidePanel, type SidePanelSection } from "@/components/admin/side-panel/SidePanel";
+import { RecordTitleMenu } from "@/components/admin/side-panel/RecordTitleMenu";
 import { ReadingColumn } from "@/components/admin/side-panel/ReadingColumn";
 import { AskTab } from "@/components/admin/side-panel/AskTab";
 import { useSidePanelState } from "@/hooks/useSidePanelState";
@@ -50,10 +51,16 @@ import { slugify } from '@/lib/slugify';
 
 /*
  * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
- * the question and its answer are the middle; where the article is filed, who
- * may read it, its address and its history are the side panel, closed until
- * asked for. Save, Share and the panel keep their place top right.
+ * the question and its answer are the middle. Two panels, as a contact and
+ * the wiki (2026-12-14): Activity holds the article's versions; the details
+ * hold where it is filed, who may read it and its address, with Ask in the
+ * head. Both closed until asked for; below BOTH_FIT one at a time. Top right
+ * Save, Share and the two panel toggles; the article's name in the
+ * breadcrumb is its menu.
  */
+
+/** Below this window width one panel is open at a time. */
+const BOTH_FIT = 1600;
 
 export default function KbArticleEditorPage() {
   const { id } = useParams();
@@ -71,6 +78,23 @@ export default function KbArticleEditorPage() {
   const updateArticle = useUpdateKbArticle();
   const { isWriter } = useAuth();
   const panel = useSidePanelState("kb-article", "settings");
+  const activity = useSidePanelState("kb-article-activity", "history");
+  // Both remembered open, then the window shrank: keep the details.
+  useEffect(() => {
+    if (panel.open && activity.open && window.innerWidth < BOTH_FIT) activity.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Opening one panel closes the other unless the window holds both.
+  const togglePanel = (which: "activity" | "details") => {
+    const [mine, other] = which === "activity" ? [activity, panel] : [panel, activity];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showPanel = (which: "activity" | "details", section: string) => {
+    const other = which === "activity" ? panel : activity;
+    if (other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    (which === "activity" ? activity : panel).show(section);
+  };
 
   const [formData, setFormData] = useState({
     title: "",
@@ -154,7 +178,7 @@ export default function KbArticleEditorPage() {
     
     if (!formData.category_id) {
       toast.error("Please select a category");
-      panel.show("settings");
+      showPanel("details", "settings");
       return;
     }
 
@@ -221,12 +245,12 @@ export default function KbArticleEditorPage() {
     navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error(`Could not copy the ${what.toLowerCase()}`));
   };
 
-  const tabs: SidePanelTab[] = [
+  const sections: SidePanelSection[] = [
     {
       id: "settings",
       label: "Settings",
       content: (
-        <div className="space-y-4 px-1 text-[13px]">
+        <div className="space-y-4 text-[13px]">
         <div>
           <Label>Category</Label>
           {categoriesLoading ? (
@@ -325,29 +349,30 @@ export default function KbArticleEditorPage() {
         </div>
       ),
     },
+  ];
+
+  const activitySections: SidePanelSection[] = [
     {
       id: "history",
-      label: "History",
+      label: "Versions",
       hidden: isNew || !id,
       content: id ? <KbVersionHistoryCard articleId={id} /> : null,
     },
-    {
-      id: "ask",
-      label: "Ask",
-      hidden: !isWriter || isNew,
-      content: (
-        <AskTab
-          subject={`the knowledge base article "${formData.title}" (slug ${formData.slug})`}
-          intro="Ask FlowPilot about this article. Your question opens in FlowChat, where it reads the article and what visitors ask."
-          suggestions={[
-            "Is this answer complete and correct?",
-            "Which visitor questions does it not answer yet?",
-            "Suggest a shorter, clearer answer",
-          ]}
-        />
-      ),
-    },
   ];
+
+  const ask = isWriter && !isNew ? (
+    <AskTab
+      subject={`the knowledge base article "${formData.title}" (slug ${formData.slug})`}
+      intro="Ask FlowPilot about this article. Your question opens in FlowChat, where it reads the article and what visitors ask."
+      suggestions={[
+        "Is this answer complete and correct?",
+        "Which visitor questions does it not answer yet?",
+        "Suggest a shorter, clearer answer",
+      ]}
+    />
+  ) : undefined;
+
+  const articleName = isNew ? "New article" : formData.title || "Untitled";
 
   return (
     <AdminLayout>
@@ -356,7 +381,16 @@ export default function KbArticleEditorPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <RouterLink to="/admin/knowledge-base" className="shrink-0 hover:text-foreground">Knowledge base</RouterLink>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{isNew ? "New article" : formData.title || "Untitled"}</span>
+          {/* The article's name is its menu (RecordTitleMenu), as a contact's is. */}
+          <RecordTitleMenu name={articleName} label={`${articleName} — actions`}>
+            <DropdownMenuItem onSelect={() => copy(window.location.href, "Link")}>Copy link</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showPanel("details", "settings")}>Settings</DropdownMenuItem>
+            {!isNew && (
+              <DropdownMenuItem onSelect={() => showPanel("activity", "history")}>Version history</DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <ReadingTextSize />
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" onClick={handleSave} disabled={isPending}>
@@ -382,35 +416,30 @@ export default function KbArticleEditorPage() {
             </DropdownMenuContent>
           </DropdownMenu>
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          {!isNew && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(iconBtn, activity.open && "bg-muted text-foreground")}
+              onClick={() => togglePanel("activity")}
+              aria-label={activity.open ? "Hide activity" : "Show activity"}
+              aria-pressed={activity.open}
+              title="Activity — the article's versions"
+            >
+              <Activity className="h-4 w-4" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
             className={cn(iconBtn, panel.open && "bg-muted text-foreground")}
-            onClick={panel.toggle}
+            onClick={() => togglePanel("details")}
             aria-label={panel.open ? "Hide article settings" : "Show article settings"}
             aria-pressed={panel.open}
-            title="Category, audience, address, history"
+            title="Details — category, audience, address, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => panel.show("settings")}>Settings</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <ReadingTextSize />
-              {!isNew && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => panel.show("history")}>Version history</DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -426,7 +455,7 @@ export default function KbArticleEditorPage() {
             />
             {/* ONE line: where it is filed, who may read it, whether it is live. */}
             <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
-              <button type="button" className="hover:text-foreground" onClick={() => panel.show("settings")}>
+              <button type="button" className="hover:text-foreground" onClick={() => showPanel("details", "settings")}>
                 {categoryName ? `In ${categoryName}` : "No category yet"}
               </button>
               <span aria-hidden="true">·</span>
@@ -536,9 +565,22 @@ export default function KbArticleEditorPage() {
           </ReadingColumn>
         </main>
 
+        {!isNew && (
+          <SidePanel
+            label="Article activity"
+            title="Activity"
+            sections={activitySections}
+            active={activity.tab}
+            onActiveChange={activity.setTab}
+            open={activity.open}
+            onOpenChange={activity.setOpen}
+          />
+        )}
         <SidePanel
           label="Article settings"
-          tabs={tabs}
+          title="Details"
+          sections={sections}
+          ask={ask}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}

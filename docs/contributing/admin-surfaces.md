@@ -104,7 +104,7 @@ category: general
   `hidden`. Typical sets:
   - wiki page, as a record (2026-12-14): Activity = Versions; details = Outline · Info · Links, and Ask in the head
   - agreement, as a record (2026-12-14): Activity = Timeline (sent, opened, signed or declined and by whom, ended) · Versions · Agents; details = linked documents, and Ask in the head
-  - document (KB, contract template): Outline · Info · History · Links · Ask
+  - editor or document, as a record (2026-12-15): KB article — Activity = Versions, details = Settings; uploaded document — Activity = Versions · Signatures, details = Share links; blog post — details only (Settings · SEO, it keeps no history); Ask in the head
   - person or company (contact, lead), as sections: Tasks · Log · Emails · Visits, and Ask (deals, process and details in the middle)
   - money (quote, invoice), as a record (2026-12-14): Activity = Timeline · (revisions | credit notes) · Agents; details = what we keep beside it (prepayment and notes, files | the e-invoice), and Ask in the head
 - **Ask** is always FlowPilot. It hands the question to FlowChat
@@ -176,9 +176,12 @@ section). Tabs stay in the middle — they are where you read, not what you
 do. A wiki page has both panels and the name menu, like a contact: its
 versions are its Activity, the outline, tags and links its details, both
 closed until asked for (it is read first), and below `BOTH_FIT` (1800 px —
-it has its page list too) one at a time. A page with too little happening
-for its own Activity panel (a document, an editor) takes only the name
-menu.
+it has its page list too) one at a time. **The editors follow (2026-12-15):**
+a KB article and an uploaded document have both panels the same way (their
+versions — and a document's signatures — are Activity, closed until asked
+for), and every editor's name in the breadcrumb is its menu. A page with
+nothing happening of its own (a blog post keeps no history) has only the
+details panel and the name menu — never an empty Activity panel.
 
 ### 4. The list on the left is for coming back; search is for finding
 

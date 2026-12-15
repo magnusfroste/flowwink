@@ -1,7 +1,7 @@
 import { logger } from '@/lib/logger';
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Star, StarOff, MoreHorizontal, PanelRight, Share } from "lucide-react";
+import { Star, StarOff, PanelRight, Share } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
 import { TitleField } from "@/components/admin/TitleField";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -19,7 +19,8 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SidePanel, type SidePanelTab } from "@/components/admin/side-panel/SidePanel";
+import { SidePanel, type SidePanelSection } from "@/components/admin/side-panel/SidePanel";
+import { RecordTitleMenu } from "@/components/admin/side-panel/RecordTitleMenu";
 import { ReadingColumn } from "@/components/admin/side-panel/ReadingColumn";
 import { AskTab } from "@/components/admin/side-panel/AskTab";
 import { useSidePanelState } from "@/hooks/useSidePanelState";
@@ -49,9 +50,12 @@ import { slugify } from '@/lib/slugify';
  * On the admin-surface rule (docs/contributing/admin-surfaces.md, 2026-12-13):
  * the post is the middle — title, one line, excerpt, picture, text. Its
  * address, author, reviewer, categories, tags, featured flag and SEO are the
- * side panel, closed until asked for (they were a sheet behind "Settings").
- * Save, the next step (publish / submit for review), Share and the panel keep
- * their place top right.
+ * side panel, closed until asked for (they were a sheet behind "Settings"),
+ * as sections — Settings, then SEO folded — with Ask in its head (2026-12-14,
+ * the contact's pattern). A post keeps no version history here, so there is
+ * no Activity panel. Save, the next step (publish / submit for review), Share
+ * and the panel keep their place top right; the post's name in the
+ * breadcrumb is its menu.
  */
 function generateSlug(title: string): string {
   return slugify(title);
@@ -266,12 +270,12 @@ export default function BlogPostEditorPage() {
   };
   const STATUS_WORDS: Record<string, string> = { draft: "Draft", reviewing: "In review", published: "Published", archived: "Archived" };
 
-  const tabs: SidePanelTab[] = [
+  const sections: SidePanelSection[] = [
     {
       id: "settings",
       label: "Settings",
       content: (
-        <div className="space-y-6 px-1">
+        <div className="space-y-6">
           <div className="space-y-2">
             <Label>Address</Label>
             <div className="flex items-center gap-2">
@@ -435,8 +439,9 @@ export default function BlogPostEditorPage() {
     {
       id: "seo",
       label: "SEO",
+      collapsed: true,
       content: (
-        <div className="space-y-4 px-1">
+        <div className="space-y-4">
           <div className="space-y-2">
             <Label className="text-sm">SEO Title</Label>
             <Input
@@ -501,23 +506,21 @@ export default function BlogPostEditorPage() {
         </div>
       ),
     },
-    {
-      id: "ask",
-      label: "Ask",
-      hidden: !isWriter || isNew,
-      content: (
-        <AskTab
-          subject={`the blog post "${title}" (slug ${slug})`}
-          intro="Ask FlowPilot about this post. Your question opens in FlowChat, where it reads the post, the site and the editorial plan."
-          suggestions={[
-            "Is this post ready to publish?",
-            "Suggest a sharper title and excerpt",
-            "Which earlier posts should it link to?",
-          ]}
-        />
-      ),
-    },
   ];
+
+  const ask = isWriter && !isNew ? (
+    <AskTab
+      subject={`the blog post "${title}" (slug ${slug})`}
+      intro="Ask FlowPilot about this post. Your question opens in FlowChat, where it reads the post, the site and the editorial plan."
+      suggestions={[
+        "Is this post ready to publish?",
+        "Suggest a sharper title and excerpt",
+        "Which earlier posts should it link to?",
+      ]}
+    />
+  ) : undefined;
+
+  const postName = isNew ? "New post" : title || "Untitled";
 
   return (
     <AdminLayout>
@@ -526,7 +529,14 @@ export default function BlogPostEditorPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
           <Link to="/admin/blog" className="shrink-0 hover:text-foreground">Blog</Link>
           <span aria-hidden="true">/</span>
-          <span className="truncate text-foreground">{isNew ? "New post" : title || "Untitled"}</span>
+          {/* The post's name is its menu (RecordTitleMenu), as a contact's is. */}
+          <RecordTitleMenu name={postName} label={`${postName} — actions`}>
+            <DropdownMenuItem onSelect={() => copy(window.location.href, "Link")}>Copy link</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => panel.show("settings")}>Post settings</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => panel.show("seo")}>SEO</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <ReadingTextSize />
+          </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
           {canEdit && (
@@ -596,24 +606,10 @@ export default function BlogPostEditorPage() {
             onClick={panel.toggle}
             aria-label={panel.open ? "Hide post settings" : "Show post settings"}
             aria-pressed={panel.open}
-            title="Address, author, categories, tags, SEO"
+            title="Details — address, author, categories, tags, SEO, Ask"
           >
             <PanelRight className="h-4 w-4" />
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => panel.show("settings")}>Post settings</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => panel.show("seo")}>SEO</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <ReadingTextSize />
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -703,7 +699,9 @@ export default function BlogPostEditorPage() {
 
         <SidePanel
           label="Post settings"
-          tabs={tabs}
+          title="Details"
+          sections={sections}
+          ask={ask}
           active={panel.tab}
           onActiveChange={panel.setTab}
           open={panel.open}
