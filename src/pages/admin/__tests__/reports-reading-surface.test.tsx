@@ -1,8 +1,9 @@
 /**
  * Reports is a reading surface (docs/contributing/admin-surfaces.md): the
- * report in the middle with one line of who and when, its details, versions
- * and Ask in the side panel — closed until opened — and the four actions top
- * right in their order, archive last behind ···.
+ * report in the middle with one line of who and when, and — since 2026-12-15,
+ * like a contact and a wiki page — two panels closed until opened: Activity
+ * (its versions) and Details (what it is, with Ask in the head). The
+ * report's name in the breadcrumb is its menu, archive last.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -65,24 +66,31 @@ describe('reports read like the wiki', () => {
     expect(within(article).queryByText('What we spent')).toBeNull();
   });
 
-  it('the panel is closed until opened, then shows Info, History and Ask', () => {
+  it('both panels are closed until opened: Details shows Info with Ask in its head, Activity the versions', () => {
     renderAt('/admin/reports/q3-costs');
     expect(screen.queryByRole('complementary', { name: 'Report details' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Report activity' })).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Show report details' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle);
     const panel = screen.getByRole('complementary', { name: 'Report details' });
-    expect(within(panel).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Info', 'History', 'Ask']);
+    expect(within(panel).getByRole('region', { name: 'Info' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /Ask/ })).toBeInTheDocument();
     expect(within(panel).getByText('Finance')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('side-panel:reports')!)).toMatchObject({ open: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show activity' }));
+    const activity = screen.getByRole('complementary', { name: 'Report activity' });
+    expect(within(activity).getByText('Version 2 · current')).toBeInTheDocument();
   });
 
-  it('the row under the report opens the matching tab', () => {
+  it('the row under the report opens the matching panel', () => {
     renderAt('/admin/reports/q3-costs');
     fireEvent.click(screen.getByRole('button', { name: '2 versions' }));
-    const panel = screen.getByRole('complementary', { name: 'Report details' });
-    expect(within(panel).getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(panel).getByText('Version 2 · current')).toBeInTheDocument();
+    const activity = screen.getByRole('complementary', { name: 'Report activity' });
+    expect(within(activity).getByText('Version 2 · current')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('complementary', { name: 'Report details' })).toBeInTheDocument();
   });
 
   it('each report is listed once, and the list can be put away', () => {
@@ -101,12 +109,13 @@ describe('the actions keep their place', () => {
   const page = readFileSync('src/pages/admin/ReportsPage.tsx', 'utf8');
   const bar = page.slice(page.indexOf('{/* The top bar'), page.indexOf('<div className="mt-4 flex gap-6">'));
 
-  it('primary, Share, the panel toggle, then ··· — archive last, after a separator', () => {
-    const order = ['Edit details', '> Share', 'aria-pressed={panel.open}', 'More actions'].map((s) => bar.indexOf(s));
+  it('primary, Share, the two panel toggles — the name is the menu, archive last after a separator', () => {
+    const order = ['Edit details', '> Share', 'aria-pressed={activity.open}', 'aria-pressed={panel.open}'].map((s) => bar.indexOf(s));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    const more = bar.slice(bar.indexOf('More actions'));
-    expect(more.indexOf('<DropdownMenuSeparator />')).toBeLessThan(more.indexOf("'Archive report'"));
+    const menu = bar.slice(bar.indexOf('<RecordTitleMenu'), bar.indexOf('</RecordTitleMenu>'));
+    expect(menu.lastIndexOf('<DropdownMenuSeparator />')).toBeLessThan(menu.indexOf("'Archive report'"));
+    expect(bar).not.toContain('More actions');
   });
 
   it('no badge above the report and no filled button on the reading screen', () => {

@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { FileBarChart, Loader2, Lock, MoreHorizontal, PanelLeft, PanelRight, Search, Share, Unlock, X } from 'lucide-react';
+import { Activity, FileBarChart, Loader2, Lock, PanelLeft, PanelRight, Search, Share, Unlock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { callSkill } from '@/lib/call-skill';
@@ -21,7 +21,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { SidePanel, type SidePanelTab } from '@/components/admin/side-panel/SidePanel';
+import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
+import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
@@ -46,6 +47,8 @@ const LIST_KEY = 'reports:list-open';
 const LIST_DOCKS_AT = 1024;
 const LIST_DOCKS_WITH_PANEL_AT = 1440;
 const ALL = '__all__';
+/** Both panels beside the report and the list: below this, one at a time. */
+const BOTH_FIT = 1800;
 
 /**
  * Reports — what agents worked out, as pages (src/lib/modules/reports-module.ts).
@@ -53,9 +56,12 @@ const ALL = '__all__';
  * version and renames — and what a person renames, agents keep.
  *
  * A reading surface (docs/contributing/admin-surfaces.md, 2026-12-13): the
- * report in the middle with one line of who and when; its details, versions
- * and Ask in the side panel, closed until opened; the list on the left shows
- * each report once, search first, and can be put away.
+ * report in the middle with one line of who and when; the list on the left
+ * shows each report once, search first, and can be put away. Since
+ * 2026-12-15 it has two panels, as a contact and a wiki page: Activity — its
+ * versions — and Details — what it is, with Ask in the head — both closed
+ * until opened (it is read first); the report's name in the breadcrumb is its
+ * menu, archive last.
  */
 export default function ReportsPage() {
   const { slug } = useParams<{ slug?: string }>();
@@ -71,7 +77,24 @@ export default function ReportsPage() {
   });
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const panel = useSidePanelState('reports', 'info');
-  const roomForList = useMinWidth(panel.open && !isMobile ? LIST_DOCKS_WITH_PANEL_AT : LIST_DOCKS_AT);
+  const activity = useSidePanelState('reports-activity', 'history');
+  // Both remembered open on a window too narrow for both: keep one.
+  useEffect(() => {
+    if (panel.open && activity.open && window.innerWidth < BOTH_FIT) activity.setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const togglePanel = (which: 'activity' | 'details') => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (!mine.open && other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.toggle();
+  };
+  const showPanel = (which: 'activity' | 'details', section: string) => {
+    const [mine, other] = which === 'activity' ? [activity, panel] : [panel, activity];
+    if (other.open && window.innerWidth < BOTH_FIT) other.setOpen(false);
+    mine.show(section);
+  };
+  const anyPanelOpen = panel.open || activity.open;
+  const roomForList = useMinWidth(anyPanelOpen && !isMobile ? LIST_DOCKS_WITH_PANEL_AT : LIST_DOCKS_AT);
   const listAsSheet = isMobile || !roomForList;
   const { data: reports = [], isLoading, isError } = useReports(showArchived);
 
@@ -149,11 +172,11 @@ export default function ReportsPage() {
     />
   );
 
-  const tabs: SidePanelTab[] = current ? [
-    { id: 'info', label: 'Info', content: <ReportInfo report={current} version={shownVersion} onEdit={() => setEditing(true)} /> },
+  const activitySections: SidePanelSection[] = current ? [
     {
       id: 'history',
-      label: 'History',
+      label: 'Versions',
+      count: versions.length || undefined,
       content: (
         <ReportHistory
           versions={versions}
@@ -163,18 +186,17 @@ export default function ReportsPage() {
         />
       ),
     },
-    {
-      id: 'ask',
-      label: 'Ask',
-      content: (
-        <AskTab
-          subject={`the report "${current.title}" (slug ${current.slug})`}
-          intro="Ask FlowPilot about this report. Your question opens in FlowChat, where it reads the report alongside the rest of what it knows."
-          suggestions={['Summarise this report in three points', 'What should we do about what it shows?', 'What changed since the previous version?']}
-        />
-      ),
-    },
   ] : [];
+  const sections: SidePanelSection[] = current ? [
+    { id: 'info', label: 'Info', content: <ReportInfo report={current} version={shownVersion} onEdit={() => setEditing(true)} /> },
+  ] : [];
+  const ask = current ? (
+    <AskTab
+      subject={`the report "${current.title}" (slug ${current.slug})`}
+      intro="Ask FlowPilot about this report. Your question opens in FlowChat, where it reads the report alongside the rest of what it knows."
+      suggestions={['Summarise this report in three points', 'What should we do about what it shows?', 'What changed since the previous version?']}
+    />
+  ) : undefined;
 
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
 
@@ -196,7 +218,26 @@ export default function ReportsPage() {
               {current && (
                 <>
                   <span aria-hidden="true">/</span>
-                  <span className="truncate text-foreground">{current.title}</span>
+                  {/* The report's name is its menu (RecordTitleMenu), as a contact's is. */}
+                  <RecordTitleMenu name={current.title} label={`${current.title} — actions`}>
+                    <DropdownMenuItem onSelect={() => copy(`${window.location.origin}/admin/reports/${current.slug}`, 'Link')}>Copy link</DropdownMenuItem>
+                    {shownVersion?.format === 'markdown' && (
+                      <DropdownMenuItem onSelect={() => copy(shownVersion.content, 'Text')}>Copy as Markdown</DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onSelect={() => setEditing(true)}>Edit details</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => showPanel('activity', 'history')}>Version history</DropdownMenuItem>
+                    {canCreateOverview && (
+                      <DropdownMenuItem disabled={createOverview.isPending} onSelect={() => createOverview.mutate()}>
+                        Create the overview dashboard
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <ReadingTextSize />
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem disabled={archive.isPending} onSelect={toggleArchived}>
+                      {current.status === 'archived' ? 'Restore from archive' : 'Archive report'}
+                    </DropdownMenuItem>
+                  </RecordTitleMenu>
                 </>
               )}
             </nav>
@@ -221,39 +262,26 @@ export default function ReportsPage() {
                 </DropdownMenu>
                 <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
                 <Button
-                  variant="ghost" size="sm" className={iconBtn} onClick={panel.toggle} title="Report details"
+                  variant="ghost" size="sm" className={cn(iconBtn, activity.open && 'bg-muted text-foreground')}
+                  onClick={() => togglePanel('activity')} title="Activity — versions"
+                  aria-label={activity.open ? 'Hide activity' : 'Show activity'} aria-pressed={activity.open}
+                >
+                  <Activity className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost" size="sm" className={cn(iconBtn, panel.open && 'bg-muted text-foreground')}
+                  onClick={() => togglePanel('details')} title="Details — info, Ask"
                   aria-label={panel.open ? 'Hide report details' : 'Show report details'} aria-pressed={panel.open}
                 >
                   <PanelRight className="h-4 w-4" />
                 </Button>
               </>
             )}
-            {(current || canCreateOverview) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className={iconBtn} aria-label="More actions">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {canCreateOverview && (
-                    <DropdownMenuItem disabled={createOverview.isPending} onSelect={() => createOverview.mutate()}>
-                      Create the overview dashboard
-                    </DropdownMenuItem>
-                  )}
-                  {current && <DropdownMenuItem onSelect={() => panel.show('history')}>Version history</DropdownMenuItem>}
-                  {current && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <ReadingTextSize />
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem disabled={archive.isPending} onSelect={toggleArchived}>
-                        {current.status === 'archived' ? 'Restore from archive' : 'Archive report'}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {/* Nothing picked and no overview yet: the one thing an admin can do here. */}
+            {!current && canCreateOverview && (
+              <Button variant="ghost" size="sm" disabled={createOverview.isPending} onClick={() => createOverview.mutate()}>
+                Create the overview dashboard
+              </Button>
             )}
           </div>
         </div>
@@ -268,7 +296,7 @@ export default function ReportsPage() {
                 loading={versionsLoading}
                 restoring={restore.isPending}
                 onRestore={(v) => restore.mutate({ p_slug: current.slug, p_version: v }, { onSuccess: () => setVersion(null) })}
-                onShow={panel.show}
+                onShow={(section) => showPanel(section === 'history' ? 'activity' : 'details', section)}
               />
             ) : slug && !isLoading ? (
               <p className="pt-8 text-sm text-muted-foreground">No report <code>{slug}</code> that your role may read.</p>
@@ -280,7 +308,16 @@ export default function ReportsPage() {
             )}
           </main>
           {current && (
-            <SidePanel label="Report details" tabs={tabs} active={panel.tab} onActiveChange={panel.setTab} open={panel.open} onOpenChange={panel.setOpen} />
+            <SidePanel
+              label="Report activity" title="Activity" sections={activitySections}
+              active={activity.tab} onActiveChange={activity.setTab} open={activity.open} onOpenChange={activity.setOpen}
+            />
+          )}
+          {current && (
+            <SidePanel
+              label="Report details" title="Details" sections={sections} ask={ask}
+              active={panel.tab} onActiveChange={panel.setTab} open={panel.open} onOpenChange={panel.setOpen}
+            />
           )}
         </div>
 
@@ -381,7 +418,7 @@ function ReportList({
 
 function ReportView({ report, version, loading, restoring, onRestore, onShow }: {
   report: ReportCard; version: ReportVersion | undefined; loading: boolean; restoring: boolean;
-  onRestore: (v: number) => void; onShow: (tab: string) => void;
+  onRestore: (v: number) => void; onShow: (section: 'history' | 'info') => void;
 }) {
   const { formatDateTime } = usePlatformFormat();
   const isOld = !!version && version.version !== report.current_version;
@@ -417,13 +454,12 @@ function ReportView({ report, version, loading, restoring, onRestore, onShow }: 
             : <p className="text-sm text-muted-foreground">This report has no content yet.</p>}
       </div>
 
-      {/* What leads elsewhere: one quiet row, each opening its tab of the panel. */}
+      {/* What leads elsewhere: one quiet row, each opening its panel. */}
       <div className="mt-12 flex flex-wrap gap-x-4 gap-y-1 border-t border-border/60 pt-4 text-[13px] text-muted-foreground">
         <button type="button" className={quiet} onClick={() => onShow('history')}>
           {report.current_version === 1 ? '1 version' : `${report.current_version} versions`}
         </button>
         <button type="button" className={quiet} onClick={() => onShow('info')}>Details</button>
-        <button type="button" className={quiet} onClick={() => onShow('ask')}>Ask FlowPilot</button>
       </div>
     </ReadingColumn>
   );
