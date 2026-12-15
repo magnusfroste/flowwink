@@ -177,7 +177,10 @@ Deno.serve(async (req: Request) => {
         const siteUrl = (general?.value as { siteUrl?: string } | null)?.siteUrl ?? '';
         const portal = await provisionPortalAccount(supabase, {
           email: contract.counterparty_email,
-          name: contract.counterparty_name,
+          // The account is a person's. The counterparty is the company when the
+          // customer is one, so the signer's own name is used when it is their address.
+          name: String(body.signer_email ?? '').trim().toLowerCase() === String(contract.counterparty_email ?? '').trim().toLowerCase()
+            ? (body.signer_name || contract.counterparty_name) : contract.counterparty_name,
           siteUrl,
           subjectNoun: 'service',
         });

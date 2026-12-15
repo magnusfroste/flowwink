@@ -16058,7 +16058,7 @@ async function executeDbAction(
           const unresolved = (Array.isArray(readiness.blocking) ? readiness.blocking : [])
             .map((b: { part?: string; items?: string[] }) => `${b.part}: ${(b.items ?? []).join(', ')}`).join('; ');
           return {
-            error: `Contract ${readiness.contract_number ?? contract.id} is not ready to send for signature — unresolved: ${unresolved}. Fill them in (manage_contract update body_markdown / manage_contract_appendix update), then send again.`,
+            error: `Contract ${readiness.contract_number ?? contract.id} is not ready to send for signature — unresolved: ${unresolved}. Fill them in (manage_contract update body_markdown / manage_contract_appendix update), attach what is missing (manage_contract_appendix create), then send again.`,
             blocking: readiness.blocking,
             warnings: readiness.warnings,
           };
@@ -16248,7 +16248,7 @@ async function executeDbAction(
       if (skillName === 'list_contract_templates') {
         const { contract_type, language } = args as any;
         let q = supabase.from('contract_templates')
-          .select('id, name, description, contract_type, language, default_currency, default_renewal_type, default_renewal_notice_days, is_default, is_public')
+          .select('id, name, description, contract_type, language, default_currency, default_renewal_type, default_renewal_notice_days, is_default, is_public, attached_template_ids')
           .eq('is_active', true)
           .order('is_default', { ascending: false })
           .order('contract_type', { ascending: true })

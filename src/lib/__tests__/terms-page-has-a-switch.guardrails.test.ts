@@ -30,7 +30,7 @@ describe('a document can be put on the terms page and taken off it', () => {
     const fn = latest('manage_contract_template');
     expect(fn).toMatch(/p_is_public boolean DEFAULT NULL/);
     expect(fn).toMatch(/is_public = COALESCE\(p_is_public, is_public\)/);
-    expect(read('supabase/functions/_shared/execute/core.ts')).toMatch(/is_default, is_public'\)/);
+    expect(read('supabase/functions/_shared/execute/core.ts')).toMatch(/is_default, is_public\b/);
   });
 
   it('an agent cannot publish a text with undecided values, on create or update', () => {

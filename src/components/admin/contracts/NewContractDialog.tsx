@@ -75,7 +75,7 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
     queryFn: async () => {
       const { data, error } = await supabase
         .from('contract_templates')
-        .select('id, name, description, contract_type, default_currency, default_renewal_type, default_renewal_notice_days, default_value_cents')
+        .select('id, name, description, contract_type, default_currency, default_renewal_type, default_renewal_notice_days, default_value_cents, attached_template_ids')
         .eq('is_active', true)
         .order('is_default', { ascending: false })
         .order('name');
@@ -84,6 +84,8 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
     },
   });
   const selectedTemplate = templates.find((t) => t.id === templateId);
+  const brings = (selectedTemplate?.attached_template_ids ?? [])
+    .map((id) => templates.find((t) => t.id === id)?.name).filter(Boolean);
 
   const { register, handleSubmit, reset, setValue, watch } = useForm<FormValues>({
     defaultValues: {
@@ -258,6 +260,9 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
                     ? 'Pick a template to draft the full agreement text, or leave blank to write it yourself.'
                     : 'No templates yet — create them under Contracts → Templates.'}
               </p>
+              {brings.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">Attached with it: {brings.join(', ')}</p>
+              )}
             </div>
           )}
 

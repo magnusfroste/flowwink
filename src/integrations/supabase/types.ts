@@ -4770,6 +4770,7 @@ export type Database = {
       }
       contract_templates: {
         Row: {
+          attached_template_ids: string[]
           body_markdown: string
           contract_type: Database["public"]["Enums"]["contract_type"]
           created_at: string
@@ -4788,6 +4789,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          attached_template_ids?: string[]
           body_markdown: string
           contract_type?: Database["public"]["Enums"]["contract_type"]
           created_at?: string
@@ -4806,6 +4808,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attached_template_ids?: string[]
           body_markdown?: string
           contract_type?: Database["public"]["Enums"]["contract_type"]
           created_at?: string
@@ -24345,6 +24348,7 @@ export type Database = {
       manage_contract_template: {
         Args: {
           p_action: string
+          p_attached_templates?: string[]
           p_body_markdown?: string
           p_contract_type?: string
           p_currency?: string
