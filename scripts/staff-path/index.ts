@@ -528,6 +528,7 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
     const generate = page.getByRole('button', { name: /generate invoice now/i });
     if (!step.check('the agreement shows its next invoice', await page.getByText(/^Next invoice/).first().waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Next invoice" on the agreement')) { await snap(page, 'service-invoice'); return step.result(); }
+    await generate.scrollIntoViewIfNeeded();
     await snap(page, 'service-invoice');
     await generate.click();
     const invoice = await until(() => s.one<{ id: string; invoice_number: string; line_items: Array<{ description: string; total_cents: number }> }>(

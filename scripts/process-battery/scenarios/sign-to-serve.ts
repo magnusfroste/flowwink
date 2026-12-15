@@ -433,8 +433,8 @@ async function run(s: Scenario): Promise<void> {
   await s.pulse('event-dispatcher', async () => !!(await s.mail(contactEmail, number)));
   const invoiceMail = await s.mail(contactEmail, number);
   s.check('the customer is e-mailed the invoice, with a link to it', !!invoiceMail?.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)), JSON.stringify(invoiceMail?.links ?? 'no mail'));
-  const twice = await s.must('asking for the mail again', 'send_contract_invoice', { invoice_id: firstInvoice.invoice_id });
-  s.equal('sends nothing', `${twice.skipped}/${(await s.mail(contactEmail, number))?.count}`, 'already_mailed/1');
+  const askedAgain = await s.must('asking for the mail again', 'send_contract_invoice', { invoice_id: firstInvoice.invoice_id });
+  s.equal('sends nothing', `${askedAgain.skipped}/${(await s.mail(contactEmail, number))?.count}`, 'already_mailed/1');
   const joined = await s.must('the second is delivered', 'mark_service_delivered', { p_subscription_id: services[1]?.id });
   s.equal('it joins the next invoice', `${joined.billing}/${joined.next_invoice_date}`, `joins/${firstInvoice.next_invoice_date}`);
   // The next period, a month early: the two services, the second also for the days it had already.
