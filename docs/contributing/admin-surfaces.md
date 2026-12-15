@@ -189,6 +189,9 @@ needs an address (`/admin/tickets/:id`). The middle is the conversation and
 the answer box; Activity the timeline, time and agents; the side panel
 status, owner, requester, tags, suggested articles and Ask. A record shown
 in a drawer over its list is a record without an address — make it a page.
+**An order follows (2026-12-15)**: what was bought, where it goes and the
+fulfillment in the middle; notes, history and agents in Activity; payment,
+customer, invoice, tags and followers in the side panel.
 
 ### 4. The list on the left is for coming back; search is for finding
 

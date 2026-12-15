@@ -190,7 +190,7 @@ describe('agent work', () => {
     // result.id belongs to the skill's own record, never to another kind.
     expect(objectOf('manage_invoice', { action: 'create' }, { id: U1 })?.href).toBe(`/admin/invoices/${U1}`);
     expect(objectOf('manage_expenses', { action: 'create' }, { id: U1 })).toBeNull();
-    expect(objectOf('manage_orders', { order_id: U2 })?.href).toBe(`/admin/orders?order=${U2}`);
+    expect(objectOf('manage_orders', { order_id: U2 })?.href).toBe(`/admin/orders/${U2}`);
     // A placeholder or a name is not an address.
     expect(objectOf('manage_deal', { deal_id: '<deal_id>' })).toBeNull();
     expect(objectOf('manage_deal', { deal_id: '../../settings' })).toBeNull();
