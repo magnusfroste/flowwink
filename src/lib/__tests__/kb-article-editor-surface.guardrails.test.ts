@@ -29,25 +29,32 @@ describe('the KB article editor', () => {
     expect(main).not.toContain('KbVersionHistoryCard');
   });
 
-  it('the settings are a tab of the platform panel, closed by default', () => {
+  it('two panels, as a contact: Activity holds the versions, Details the settings — both closed until asked for', () => {
     expect(page).toMatch(/from "@\/components\/admin\/side-panel\/SidePanel"/);
     expect(page).toMatch(/useSidePanelState\("kb-article", "settings"\)/);
-    expect(page.slice(page.indexOf('const tabs'), page.indexOf('<main'))).toContain('KbVersionHistoryCard');
-    expect(page).toMatch(/onClick=\{panel\.toggle\}/);
+    expect(page).toMatch(/useSidePanelState\("kb-article-activity", "history"\)/);
+    expect(page.slice(page.indexOf('const sections'), page.indexOf('const activitySections'))).toContain('id: "settings"');
+    expect(page.slice(page.indexOf('const activitySections'), page.indexOf('<main'))).toContain('KbVersionHistoryCard');
+    expect(page).toMatch(/const BOTH_FIT = \d+/);
+    expect(page).toMatch(/onClick=\{\(\) => togglePanel\("activity"\)\}/);
+    expect(page).toMatch(/onClick=\{\(\) => togglePanel\("details"\)\}/);
   });
 
-  it('top right: Save · Share · panel · ··· — no filled button', () => {
-    const order = ['Share', 'panel.toggle', 'More actions'].map((m) => bar.indexOf(m));
-    expect(bar.indexOf('Save')).toBeGreaterThan(0);
-    expect(bar.indexOf('Save')).toBeLessThan(order[0]);
+  it('top right: Save · Share · Activity · Details — the article\u2019s name in the breadcrumb is its menu, no ···', () => {
+    const order = ['Share', 'togglePanel("activity")', 'togglePanel("details")'].map((m) => bar.indexOf(m));
+    const save = bar.indexOf('"Save"');
+    expect(save).toBeGreaterThan(0);
+    expect(save).toBeLessThan(order[0]);
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(bar).toMatch(/<RecordTitleMenu name=\{articleName\}/);
+    expect(bar).not.toMatch(/More actions|MoreHorizontal/);
     expect(bar).not.toMatch(/<Button(?![^>]*variant=)[^>]*>/);
   });
 
-  it('Ask hands off to FlowChat through the shared tab — no AI call of its own', () => {
-    expect(page).toMatch(/<AskTab/);
-    expect(page).toMatch(/hidden: !isWriter/);
+  it('Ask hands off to FlowChat through the Details panel — no AI call of its own', () => {
+    expect(page).toMatch(/const ask = isWriter[^\n]*\?[\s\S]{0,40}<AskTab/);
+    expect(page).toMatch(/ask=\{ask\}/);
     expect(page).not.toMatch(/functions\.invoke\('chat-completion'|functions\/v1\/chat-completion/);
   });
 });
