@@ -145,6 +145,33 @@ async function run(s: Scenario): Promise<void> {
   s.equal('the refused send leaves it a draft',
     (await s.one<{ status: string }>('select status from contracts where id = $1', [probeId]))?.status, 'draft');
 
+  // ── Documents that always follow ──────────────────────────────────────────
+  // Optic's order (2026-12-15) says the general terms are part of it; nothing attached them, and nothing noticed.
+  const termsName = `Battery allmänna villkor 2026 ${s.tag}`;
+  await s.must('the general terms are a template', 'manage_contract_template', {
+    action: 'create', name: termsName, contract_type: 'other', language: 'sv', body_markdown: '# Villkor\n\nGäller order [HUVUDAVTALETS NUMMER] med {{counterparty.name}}.' });
+  await s.mustRefuse('a document nobody has cannot be attached', 'manage_contract_template',
+    { action: 'update', template: templateId, attached_templates: [`Finns inte ${s.tag}`] }, /no active template/i);
+  const orderTpl = await s.must('the order always brings them', 'manage_contract_template', {
+    action: 'create', name: `Battery order ${s.tag}`, contract_type: 'service', language: 'sv', attached_templates: [termsName],
+    body_markdown: '# Order\n\nOrdernr {{contract.number}} för {{counterparty.name}}. Allmänna villkoren ingår i avtalet.\n\n## Bilaga 1. Anläggningar\n\nEn anläggning, enligt överenskommelse.' });
+  const orderId = s.idOf(await s.must('an order is drafted', 'manage_contract', {
+    action: 'create', template_id: s.idOf(orderTpl, 'template'), counterparty_name: customerName, counterparty_email: customerEmail, title: `Order ${s.tag}` }), 'contract');
+  const brought = await s.sql<{ id: string; label: string; body_markdown: string }>(
+    'select id, label, body_markdown from contract_documents where contract_id = $1', [orderId]);
+  s.check('it is born with the terms, under their own name and with its own facts',
+    brought.length === 1 && brought[0].label === termsName && brought[0].body_markdown.includes(customerName) && !/\{\{|HUVUDAVTALETS/.test(brought[0].body_markdown),
+    JSON.stringify(brought).slice(0, 300));
+  const spec = await s.must('a product specification is added for this customer', 'manage_contract_appendix',
+    { action: 'create', contract_id: orderId, title: 'Produktspecifikation', body_markdown: 'Internet 1 Gbit/s.' });
+  s.equal('it takes the next free number: the order has a Bilaga 1 of its own', spec.label, 'Bilaga 2');
+  await s.mustRefuse('terms an order brings are not archived', 'manage_contract_template', { action: 'archive', template: termsName }, /attached to every agreement/i);
+  await s.must('somebody removes the terms from the order', 'manage_contract_appendix', { action: 'delete', appendix_id: brought[0]?.id });
+  await s.mustRefuse('the order is not sent without its terms', 'send_contract_for_signature', { contract_id: orderId }, /not ready to send[\s\S]*Battery allmänna villkor/i);
+  await s.must('they are put back', 'manage_contract_appendix', { action: 'create', contract_id: orderId, template: termsName });
+  s.equal('and the order is ready',
+    (await s.one<{ ready: string }>(`select public._contract_signing_readiness($1)->>'ready' as ready`, [orderId]))?.ready, 'true');
+
   await s.mustRefuse('an unsigned agreement cannot be invoiced', 'generate_contract_invoice', { contract_id: contractId }, /not active/i);
 
   // ── Send ──────────────────────────────────────────────────────────────────
