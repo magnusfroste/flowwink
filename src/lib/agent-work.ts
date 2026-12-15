@@ -364,7 +364,7 @@ export const OBJECT_ROUTES: ObjectRoute[] = [
   { param: 'ticket_id', entity: 'ticket', label: 'ticket', href: (id) => `/admin/tickets/${id}` },
   { param: 'quote_id', entity: 'quote', label: 'quote', href: (id) => `/admin/quotes/${id}` },
   { param: 'invoice_id', entity: 'invoice', label: 'invoice', href: (id) => `/admin/invoices/${id}` },
-  { param: 'order_id', entity: 'order', label: 'order', href: (id) => `/admin/orders?order=${id}` },
+  { param: 'order_id', entity: 'order', label: 'order', href: (id) => `/admin/orders/${id}` },
   { param: 'project_id', entity: 'project', label: 'project', href: (id) => `/admin/projects?project=${id}` },
   { param: 'page_id', entity: 'page', label: 'page', href: (id) => `/admin/pages/${id}` },
   { param: 'article_id', entity: 'article', label: 'article', href: (id) => `/admin/knowledge-base/${id}` },
