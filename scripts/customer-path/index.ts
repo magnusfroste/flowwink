@@ -197,12 +197,14 @@ async function contractSigned(s: Scenario, browser: Browser, base: string): Prom
  */
 const ORDER_WORDS = {
   sv: {
+    perMonth: '/ månad', once: 'engångsbelopp', onceTotal: 'Totalt engångsbelopp', monthTotal: 'Totalt per månad', term: 'Avtalstid', months: '36 månader', termTotal: 'Totalt under avtalstiden, inkl. moms', covers: 'faktureringsperiod', today: 'Offerten i dag', quoteForeign: /\b(Items|Tax|Total|Subtotal|Terms|Valid until|Quote|month|Contract term|Decline|Awaiting)\b/,
     order: 'Order', terms: 'Allmänna villkor', parent: '*Bilaga till Order nr [HUVUDAVTALETS NUMMER]*', termsText: 'Fel avhjälps inom fem arbetsdagar.',
     contact: 'Kontaktperson', fees: 'Avgifter', month: /per månad/, mail: /klart att signera/, status: 'väntar på signatur', covered: 'Bilagorna ingår i avtalet',
     accept: 'Godkänn och signera', binding: /bindande elektronisk signatur/, signed: 'signerat', portal: 'Kom åt din tjänst', certificate: 'Signeringsintyg',
     foreign: /Accept & Sign|awaiting signature|covered by your signature|Your full name|Cancel/,
   },
   en: {
+    perMonth: '/ month', once: 'one-time', onceTotal: 'One-time total', monthTotal: 'Total per month', term: 'Contract term', months: '36 months', termTotal: 'Total over the contract term, incl. VAT', covers: 'billing period', today: 'The quote today', quoteForeign: /\b(Moms|Totalt|Villkor|Offert|månad|Avtalstid|Avböj)\b/,
     order: 'Order', terms: 'General Terms', parent: '*Annex to Order no. [HUVUDAVTALETS NUMMER]*', termsText: 'Faults are repaired within five working days.',
     contact: 'Contact person', fees: 'Fees', month: /per month/, mail: /ready to sign/, status: 'awaiting signature', covered: 'covered by your signature',
     accept: 'Accept & Sign', binding: /binding electronic signature/, signed: 'signed', portal: 'Access your service', certificate: 'Signature certificate',
@@ -234,29 +236,99 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
   if (!product) return step.result();
   const second = await must('and another one', 'manage_product', { action: 'create', name: `Colocation ${tag}`, price_cents: 100_000, type: 'recurring' });
   if (!second) return step.result();
-  const quote = await must('the quote has a one-off fee and two monthly services', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`,
+  const quote = await must('the quote has a one-off fee and two monthly services', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`, default_term_months: 36,
     items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
       { product_id: s.idOf(product, 'product'), description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 },
       { product_id: s.idOf(second, 'product'), description: 'Colocation 2U', quantity: 1, unit_price_cents: 100_000, tax_rate_pct: 25 }] });
   if (!quote) return step.result();
   const quoteId = s.idOf(quote, 'quote');
-  if (!await must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId })) return step.result();
+  // The quote goes out, the customer reads what the price is, and accepts it.
+  const answerTheQuote = async (): Promise<boolean> => {
+    if (!await must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId })) return false;
 
-  // The customer accepts the quote.
-  const quoteLink = (await s.mail(email))?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
-  if (!step.check('the customer is mailed the quote', !!quoteLink, `no quote link in the rail for ${email}`)) return step.result();
-  const q = await visit(browser, onThisStack(quoteLink!, base), /accept quote|approve quote|acceptera|godkänn/i);
+    // FINDING 2026-12-16: 24 000 kr a month for 36 months was mailed and shown as "Total 24 000 kr".
+    const offer = await s.mail(email);
+    const plain = (offer?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ').replace(/\s+/g, ' ');
+    step.check('the mail has the lines, the monthly one as monthly', plain.includes('Internet 1 Gbit/s') && plain.includes('Installation') && plain.includes(w.perMonth), plain.slice(0, 900));
+    step.check('the mail says what is paid each month and what once', new RegExp(`5.000[,.]00[^/]{0,8}${w.perMonth}`).test(plain) && new RegExp(`6.250[,.]00.{0,8}${w.once}`).test(plain), plain.slice(0, 900));
+    step.check('…never the two added together', !/11.250[,.]00/.test(plain), 'the mail has a total of monthly and one-time');
+    step.check('…and for how long', plain.includes(w.term) && plain.includes(w.months), `"${w.months}" is not in the mail`);
+    // 5 000 × 36 + 6 250: what the customer says yes to is the whole deal.
+    const wholeDeal = (text: string) => text.includes(w.termTotal) && /186.250[,.]00/.test(text) && /149.000[,.]00/.test(text);
+    step.check('…and what the whole deal costs', wholeDeal(plain), plain.slice(0, 900));
+
+    // The customer accepts the quote.
+    const quoteLink = offer?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
+    if (!step.check('the customer is mailed the quote', !!quoteLink, `no quote link in the rail for ${email}`)) return false;
+    const q = await visit(browser, onThisStack(quoteLink!, base), /accept quote|approve quote|acceptera|godkänn/i);
+    try {
+      if (!step.check('the quote page opens', q.rendered, q.errors.join(' | ') || 'the accept button never showed')) { await snap(q.page, `order-${lang}-quote`); return false; }
+      await snap(q.page, `order-${lang}-quote`);
+      // The mail as the customer's mail client draws it.
+      const drawn = async (html: string, name: string) => {
+        const m = await q.page.context().newPage();
+        await m.setContent(html, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await snap(m, name);
+        await m.close();
+      };
+      await drawn(offer!.html, `order-${lang}-quote-mail`);
+      const read = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the quote page says which price is per month', read.includes(w.monthTotal) && /5.000[,.]00[^\n]*\/ /.test(read) && read.includes(w.perMonth), read.slice(0, 900));
+      step.check('…which is paid once, and never the two added together', read.includes(w.onceTotal) && /6.250[,.]00/.test(read) && !/11.250[,.]00/.test(read), read.slice(0, 900));
+      step.check('…and for how long', read.includes(w.term) && read.includes(w.months), `"${w.months}" is not on the page`);
+      step.check('…and what the whole deal costs', wholeDeal(read), read.slice(0, 900));
+      step.check('…all in the site\'s language', !w.quoteForeign.test(read.replaceAll(tag, '')), (read.match(w.quoteForeign) ?? [''])[0]);
+      await q.page.getByRole('button', { name: /accept quote|approve quote|acceptera|godkänn/i }).first().click();
+      await signAs(q.page, person, email, /accept & sign|approve quote|acceptera|godkänn/i);
+      const accepted = async () => (await s.one<{ status: string }>('select status from quotes where id = $1', [quoteId]))?.status === 'accepted';
+      let ok = false;
+      for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
+      if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return false;
+      const hash = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))?.h ?? '';
+      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24) || 'no hash');
+      // The receipt is mailed after the answer: wait for it.
+      let receipt = '';
+      let receiptHtml = '';
+      for (let i = 0; i < 30 && !receipt; i++) {
+        const m = await s.mail(email);
+        if (m && m.subject !== offer?.subject) receipt = (receiptHtml = m.html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
+        else await q.page.waitForTimeout(500);
+      }
+      if (receiptHtml) await drawn(receiptHtml, `order-${lang}-quote-receipt`);
+      step.check('the receipt says the price per month, the one-time fee and the term', receipt.includes(w.perMonth) && receipt.includes(w.once) && receipt.includes(w.months) && wholeDeal(receipt) && !/11.250[,.]00/.test(receipt), receipt.replace(/\s+/g, ' ').slice(0, 600) || 'no receipt in the rail');
+      // FINDING 2026-12-16: the certificate printed one unlabelled amount for a monthly price.
+      await q.page.goto(`${onThisStack(quoteLink!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
+      const signed = await q.page.getByText(w.termTotal).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      await snap(q.page, `order-${lang}-quote-certificate`);
+      const record = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the certificate says the price per period, the term and the whole deal', signed && wholeDeal(record) && record.includes(w.perMonth) && record.includes(w.once) && record.includes(w.months) && !/11.250[,.]00/.test(record), record.slice(0, 1200));
+      step.check('…and that the hash covers them', record.includes(w.covers), record.slice(0, 1500));
+      // A signature from before: the period and the term are the quote's today, never what was signed.
+      const { h } = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))!;
+      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v3:', 'quote-v2:') where quote_id = $1", [quoteId]);
+      await q.page.reload({ waitUntil: 'domcontentloaded' });
+      const older = await q.page.getByText(w.today).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      await snap(q.page, `order-${lang}-quote-certificate-older`);
+      step.check('an older signature says the period and the term only as the quote\'s today', older && !(await q.page.locator('body').innerText()).includes(w.covers + ','), `no "${w.today}"`);
+      await s.sql('update quote_signatures set content_hash = $2 where quote_id = $1', [quoteId, h]);
+      return true;
+    } finally {
+      await q.page.context().close();
+    }
+  };
+
+  // The quote speaks the site's language: say which one it is while the customer answers.
+  const languages = await s.one<{ value: Record<string, unknown> }>("select value from site_settings where key = 'site_languages'");
+  await s.sql(`insert into site_settings (key, value) values ('site_languages', jsonb_build_object('default', $1::text, 'enabled', jsonb_build_array('en', 'sv')))
+    on conflict (key) do update set value = coalesce(site_settings.value, '{}'::jsonb) || excluded.value`, [lang]);
+  let quoteAnswered = false;
   try {
-    if (!step.check('the quote page opens', q.rendered, q.errors.join(' | ') || 'the accept button never showed')) { await snap(q.page, `order-${lang}-quote`); return step.result(); }
-    await q.page.getByRole('button', { name: /accept quote|approve quote|acceptera|godkänn/i }).first().click();
-    await signAs(q.page, person, email, /accept & sign|approve quote|acceptera|godkänn/i);
-    const accepted = async () => (await s.one<{ status: string }>('select status from quotes where id = $1', [quoteId]))?.status === 'accepted';
-    let ok = false;
-    for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
-    if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return step.result();
+    quoteAnswered = await answerTheQuote();
   } finally {
-    await q.page.context().close();
+    if (languages) await s.sql("update site_settings set value = $1::jsonb where key = 'site_languages'", [JSON.stringify(languages.value)]);
+    else await s.sql("delete from site_settings where key = 'site_languages'");
   }
+  if (!quoteAnswered) return step.result();
 
   // The order is drafted from it and sent.
   const start = new Date().toISOString().slice(0, 10);

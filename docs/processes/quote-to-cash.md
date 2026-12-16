@@ -67,6 +67,9 @@ here and never restate them.*
 An admin (or the agent) drafts a quote: line items, a validity date, optionally
 a prepayment percentage. Above the approval threshold it first goes to a
 manager for sign-off. Sending mints a personal link and emails the customer.
+The mail and the page say what the price is: per month, per year or once, each
+with its own total, and the contract term (`default_term_months`)
+with what the whole deal costs over it.
 The customer opens the link (the quote flips to *viewed*), reads the offer, and
 signs — by drawing a signature or typing their name. Acceptance is stored with
 tamper evidence (signer, IP, a hash of exactly what was signed) on a printable

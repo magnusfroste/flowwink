@@ -7,6 +7,7 @@
 // parse the auth header → this → wrap in a Response. The JSON bundles stay in
 // agent-execute/ (scripts/generated-artifacts.ts writes them there).
 import { readVariantLine } from '../quotes/variant-line.ts';
+import { loadPriceSplit, termTotal } from '../quote-price.ts';
 import { describeSettings, judgeSettingWrite, redactSetting, SETTINGS_CATALOG } from '../settings/catalog.ts';
 import { shapeBlogList, shapeKnowledgeHits, auditPostList, shapeAdminBlogList } from '../skills/lean-answers.ts';
 import { KNOWLEDGE_SOURCE_MODULE, narrowKnowledgeSources } from '../skills/knowledge-reach.ts';
@@ -14739,13 +14740,16 @@ async function executeDbAction(
         const a = args as any;
         const qid = a.id || a.quote_id;
         if (!qid) throw new Error('id (or quote_id) is required');
-        const [quoteRes, itemsRes] = await Promise.all([
+        const [quoteRes, itemsRes, split] = await Promise.all([
           supabase.from('quotes').select('*').eq('id', qid).maybeSingle(),
           supabase.from('quote_items').select('*').eq('quote_id', qid).order('position'),
+          loadPriceSplit(supabase, qid),
         ]);
         if (quoteRes.error) throw new Error(`Get quote failed: ${quoteRes.error.message}`);
         if (!quoteRes.data) return { error: `Quote ${qid} not found` };
-        return { quote: quoteRes.data, items: itemsRes.data || [] };
+        // What the price is per month, per year and once: total_cents adds them together.
+        return { quote: quoteRes.data, items: itemsRes.data || [], price_split: split ?? [],
+          term_total: termTotal(split, quoteRes.data.default_term_months) };
       }
 
       if (action === 'create') {

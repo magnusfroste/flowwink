@@ -13,10 +13,13 @@ import { loadHome } from '../_shared/locale/load-home.ts';
 import { businessToday } from '../_shared/locale/load-home.ts';
 import {
   buildQuoteSignaturePayload,
+  QUOTE_ITEM_COLUMNS,
   invoiceLinesForSignedQuote,
   QUOTE_CONTENT_HASH_ALG,
   resolveSignedQuoteLines,
+  type QuoteItemRow,
 } from '../_shared/quote-lines.ts';
+import { loadPriceSplit, priceParts, termFacts, termText } from '../_shared/quote-price.ts';
 import { loadOrgName } from '../_shared/org-name.ts';
 import { sendAdminNotice } from '../_shared/notices/admin-notice-send.ts';
 import { resolveUiText } from '../_shared/locale/ui-text.ts';
@@ -121,13 +124,13 @@ Deno.serve(async (req: Request) => {
     // with, so the hash covers the document that was actually READ.
     const { data: itemRows, error: itemsErr } = await supabase
       .from('quote_items')
-      .select('description, quantity, unit, unit_price_cents, line_total_cents, position, is_optional, selected_by_customer')
+      .select(QUOTE_ITEM_COLUMNS)
       .eq('quote_id', quote.id)
       .order('position', { ascending: true });
 
     const resolved = resolveSignedQuoteLines({
       itemsReadOk: !itemsErr,
-      itemRows,
+      itemRows: itemRows as unknown as QuoteItemRow[] | null,
       jsonbLines: quote.line_items,
       totalCents: Number(quote.total_cents ?? 0),
     });
@@ -311,7 +314,12 @@ Deno.serve(async (req: Request) => {
       // everyone); the amount is written the business's way.
       const uiTexts = await loadUiText(supabase);
       const t = resolveUiText(uiTexts.map, uiTexts.siteLang, uiTexts.siteLang);
-      const total = homeFormat(await loadHome(supabase), uiTexts.siteLang).money(quote.total_cents ?? 0, quote.currency);
+      const fmt = homeFormat(await loadHome(supabase), uiTexts.siteLang);
+      // Per month and once are two prices, never one "Total" (2026-12-16).
+      const split = await loadPriceSplit(supabase, quote.id);
+      const totals = priceParts(split, 'total_cents', (c) => fmt.money(c, quote.currency), t, quote.total_cents ?? 0);
+      const term = termText(t, split, quote.default_term_months);
+      const overTerm = termFacts(split, quote.default_term_months, (c) => fmt.money(c, quote.currency), t);
 
       if (body.action === 'accept') {
         // Customer receipt
@@ -321,7 +329,8 @@ Deno.serve(async (req: Request) => {
     <p style="margin:0 0 16px;color:#4b5563">${escapeHtml(t('quote.mail.acceptedBody', 'Hi {name}, we have received your acceptance and our team has been notified.').replace('{name}', body.signer_name))}</p>
     <div style="background:#f9fafb;border:1px solid #e6e8ec;border-radius:8px;padding:16px;margin:16px 0">
       <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:#6b7280">${escapeHtml(t('quote.mail.quoteLabel', 'Quote'))}</span><strong>${escapeHtml(quote.quote_number)}</strong></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:#6b7280">${escapeHtml(t('quote.mail.totalLabel', 'Total'))}</span><strong>${total}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:#6b7280">${escapeHtml(t('quote.mail.totalLabel', 'Total'))}</span><strong style="text-align:right">${totals.map(escapeHtml).join('<br/>')}</strong></div>
+      ${overTerm.map((f) => `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:#6b7280">${escapeHtml(f.label)}</span><strong>${escapeHtml(f.value)}</strong></div>`).join('')}
       ${invoice ? `<div style="display:flex;justify-content:space-between"><span style="color:#6b7280">${escapeHtml(t('quote.mail.invoiceLabel', 'Invoice'))}</span><strong>${escapeHtml(invoice.invoice_number)}</strong></div>` : ''}
     </div>
     ${invoice ? `<p style="margin:16px 0 0;color:#4b5563">${escapeHtml(t('quote.mail.invoiceFollows', 'An invoice ({number}) will be issued shortly. You will receive it separately.').replace('{number}', invoice.invoice_number))}</p>` : ''}
@@ -348,7 +357,8 @@ Deno.serve(async (req: Request) => {
           accepted: body.action === 'accept',
           signer_name: body.signer_name,
           signer_email: body.signer_email,
-          total,
+          total: totals.join(' + '),
+          term,
           comment: body.comment ?? null,
           invoice_number: invoice?.invoice_number ?? null,
         },

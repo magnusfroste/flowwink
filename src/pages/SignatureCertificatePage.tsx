@@ -21,7 +21,8 @@ import { useQuoteProcessSettings } from '@/hooks/useSiteSettings';
 // The signing endpoint stamps this in front of every digest it writes. Imported
 // from the writer rather than retyped here, so the reader can never disagree
 // with what was actually stored (same pattern as src/lib/email-preview.ts).
-import { QUOTE_CONTENT_HASH_ALG } from '../../supabase/functions/_shared/quote-lines';
+import { quoteHashCoverage } from '../../supabase/functions/_shared/quote-lines';
+import { isRecurringPrice, priceParts, readPriceSplit, termFacts } from '../../supabase/functions/_shared/quote-price';
 import { useSetUiTextLang, useUiText } from '@/lib/ui-text';
 import { usePublicContract } from '@/hooks/useContractWorkflow';
 
@@ -54,6 +55,9 @@ interface CertificateData {
   status: string;
   version: number;
   total_cents?: number;
+  /** Quotes: what the price is per month, per year and once — and for how long. */
+  price_split?: unknown;
+  default_term_months?: number | null;
   value_cents?: number;
   currency: string;
   valid_until?: string | null;
@@ -156,7 +160,15 @@ export default function SignatureCertificatePage() {
   const hashSeparator = rawHash?.indexOf(':') ?? -1;
   const hashAlg = rawHash && hashSeparator > 0 ? rawHash.slice(0, hashSeparator) : null;
   const hashDigest = rawHash && hashSeparator > 0 ? rawHash.slice(hashSeparator + 1) : rawHash;
-  const hashCoversLines = cert.kind === 'contract' ? true : hashAlg === QUOTE_CONTENT_HASH_ALG;
+  // v2 covers the lines; v3 also their period and the contract term, which the
+  // page did not show before (quote-lines.ts).
+  const hashCoverage = cert.kind === 'contract' ? 'lines_and_term' : quoteHashCoverage(hashAlg);
+  const hashCoversLines = hashCoverage !== 'header_only';
+  const split = readPriceSplit(cert.price_split);
+  const overTerm = termFacts(split, cert.default_term_months, fmtAmount, t);
+  // Only a v3 hash evidences the period and the term. On an older signature they
+  // are what the quote says today, and are told as that.
+  const priceIsSigned = hashCoverage === 'lines_and_term';
   const paidCents = payment?.paid_amount_cents ?? 0;
   const fullyPaid = !!payment && paidCents >= payment.total_cents && payment.total_cents > 0;
   const partiallyPaid = !!payment && paidCents > 0 && !fullyPaid;
@@ -217,7 +229,19 @@ export default function SignatureCertificatePage() {
               <Row label={t('certificate.status', 'Status')}>{statusText}</Row>
               {cert.counterparty_name && <Row label={t('certificate.counterparty', 'Counterparty')}>{cert.counterparty_name}</Row>}
               {typeof amountCents === 'number' && amountCents > 0 && (
-                <Row label={t('certificate.amount', 'Amount')}>{fmtAmount(amountCents)}</Row>
+                <Row label={t('certificate.amount', 'Amount')}>
+                  {priceParts(priceIsSigned ? split : null, 'total_cents', fmtAmount, t, amountCents).map((part) => <span key={part} className="block">{part}</span>)}
+                </Row>
+              )}
+              {priceIsSigned && overTerm.map((f) => <Row key={f.label} label={f.label}>{f.value}</Row>)}
+              {!priceIsSigned && isRecurringPrice(split) && typeof amountCents === 'number' && (
+                <Row label={t('certificate.quoteToday', 'The quote today')}>
+                  {priceParts(split, 'total_cents', fmtAmount, t, amountCents).map((part) => <span key={part} className="block">{part}</span>)}
+                  {overTerm.map((f) => <span key={f.label} className="block">{f.label}: {f.value}</span>)}
+                  <span className="block text-xs text-muted-foreground mt-1">
+                    {t('certificate.quoteTodayNote', 'Read from the quote as it is now. The billing period and the contract term are not part of what this hash covers.')}
+                  </span>
+                </Row>
               )}
               {cert.valid_until && <Row label={t('certificate.validUntil', 'Valid until')}>{cert.valid_until}</Row>}
               {payment && paidCents > 0 && (
@@ -287,6 +311,8 @@ export default function SignatureCertificatePage() {
                     <Row label={t('certificate.hashCovers', 'Hash covers')}>
                       {cert.kind === 'contract' ? (
                         t('certificate.coversContract', 'The agreement text, its value, and every appendix attached at signing.')
+                      ) : hashCoverage === 'lines_and_term' ? (
+                        t('certificate.coversQuoteTerm', 'The quote number, title, every line item with its quantity, price and billing period, the totals, the contract term, the terms and the validity date.')
                       ) : hashCoversLines ? (
                         t('certificate.coversQuote', 'The quote number, title, every line item with its quantity and price, the totals, the terms and the validity date.')
                       ) : (

@@ -2081,6 +2081,11 @@
       "fallback": "The quote number, title, every line item with its quantity and price, the totals, the terms and the validity date."
     },
     {
+      "key": "certificate.coversQuoteTerm",
+      "group": "certificate",
+      "fallback": "The quote number, title, every line item with its quantity, price and billing period, the totals, the contract term, the terms and the validity date."
+    },
+    {
       "key": "certificate.declined",
       "group": "certificate",
       "fallback": "Declined"
@@ -2219,6 +2224,16 @@
       "key": "certificate.quote",
       "group": "certificate",
       "fallback": "Quote"
+    },
+    {
+      "key": "certificate.quoteToday",
+      "group": "certificate",
+      "fallback": "The quote today"
+    },
+    {
+      "key": "certificate.quoteTodayNote",
+      "group": "certificate",
+      "fallback": "Read from the quote as it is now. The billing period and the contract term are not part of what this hash covers."
     },
     {
       "key": "certificate.signatureLead",
@@ -5031,6 +5046,61 @@
       "fallback": "Estimate your price"
     },
     {
+      "key": "quote.accept",
+      "group": "quote",
+      "fallback": "Accept quote"
+    },
+    {
+      "key": "quote.accepted",
+      "group": "quote",
+      "fallback": "This quote has been accepted. Thank you!"
+    },
+    {
+      "key": "quote.agreementFollows",
+      "group": "quote",
+      "fallback": "We are preparing your agreement — it will be sent to you for signature."
+    },
+    {
+      "key": "quote.approvalNote",
+      "group": "quote",
+      "fallback": "By clicking Approve you confirm your order. The formal agreement follows for signature — that signature is the binding step."
+    },
+    {
+      "key": "quote.approve",
+      "group": "quote",
+      "fallback": "Approve quote"
+    },
+    {
+      "key": "quote.approved",
+      "group": "quote",
+      "fallback": "This quote has been approved. Thank you!"
+    },
+    {
+      "key": "quote.bindingAccept",
+      "group": "quote",
+      "fallback": "By signing and clicking Accept & Sign you create a binding electronic signature."
+    },
+    {
+      "key": "quote.bindingDecline",
+      "group": "quote",
+      "fallback": "By typing your name and clicking Decline you record that you turn this quote down."
+    },
+    {
+      "key": "quote.confirmAcceptance",
+      "group": "quote",
+      "fallback": "Confirm acceptance"
+    },
+    {
+      "key": "quote.confirmApproval",
+      "group": "quote",
+      "fallback": "Confirm approval"
+    },
+    {
+      "key": "quote.confirmDecline",
+      "group": "quote",
+      "fallback": "Decline this quote"
+    },
+    {
       "key": "quote.decline",
       "group": "quote",
       "fallback": "Decline"
@@ -5046,9 +5116,29 @@
       "fallback": "Deposit paid"
     },
     {
+      "key": "quote.depositReceived",
+      "group": "quote",
+      "fallback": "{paid} received — {remaining} remains on invoice {number}."
+    },
+    {
+      "key": "quote.expiredNotice",
+      "group": "quote",
+      "fallback": "This quote expired on {date} — contact us for a renewed offer."
+    },
+    {
       "key": "quote.from",
       "group": "quote",
       "fallback": "From"
+    },
+    {
+      "key": "quote.heading",
+      "group": "quote",
+      "fallback": "Quote {number}"
+    },
+    {
+      "key": "quote.invoicePaid",
+      "group": "quote",
+      "fallback": "Invoice {number} is paid in full"
     },
     {
       "key": "quote.linkInvalid",
@@ -5091,6 +5181,11 @@
       "fallback": "Total"
     },
     {
+      "key": "quote.months",
+      "group": "quote",
+      "fallback": "{months} months"
+    },
+    {
       "key": "quote.noItems",
       "group": "quote",
       "fallback": "No items"
@@ -5099,6 +5194,16 @@
       "key": "quote.notFound",
       "group": "quote",
       "fallback": "Quote not found"
+    },
+    {
+      "key": "quote.oneMonth",
+      "group": "quote",
+      "fallback": "1 month"
+    },
+    {
+      "key": "quote.oneTime",
+      "group": "quote",
+      "fallback": "one-time"
     },
     {
       "key": "quote.optional",
@@ -5121,14 +5226,114 @@
       "fallback": "Payment was cancelled — you can try again below whenever you are ready."
     },
     {
+      "key": "quote.paymentConfirming",
+      "group": "quote",
+      "fallback": "It may take a moment for the confirmation to appear below."
+    },
+    {
+      "key": "quote.paymentDone",
+      "group": "quote",
+      "fallback": "Payment completed — thank you!"
+    },
+    {
+      "key": "quote.payNow",
+      "group": "quote",
+      "fallback": "Pay now — {amount}"
+    },
+    {
+      "key": "quote.perMonth",
+      "group": "quote",
+      "fallback": "/ month"
+    },
+    {
+      "key": "quote.perYear",
+      "group": "quote",
+      "fallback": "/ year"
+    },
+    {
+      "key": "quote.prepaymentNote",
+      "group": "quote",
+      "fallback": "A {pct}% prepayment confirms your order — the remainder is invoiced separately (invoice {number})."
+    },
+    {
+      "key": "quote.printedAccepted",
+      "group": "quote",
+      "fallback": "accepted {date}"
+    },
+    {
+      "key": "quote.printedNote",
+      "group": "quote",
+      "fallback": "Printed {date} from the quote\\'s web page. The web page is the original, this PDF is a copy of it."
+    },
+    {
+      "key": "quote.printedValidUntil",
+      "group": "quote",
+      "fallback": "valid until {date}"
+    },
+    {
+      "key": "quote.redirecting",
+      "group": "quote",
+      "fallback": "Redirecting…"
+    },
+    {
+      "key": "quote.settleNow",
+      "group": "quote",
+      "fallback": "You can settle invoice {number} right away."
+    },
+    {
       "key": "quote.subtotal",
       "group": "quote",
       "fallback": "Subtotal"
     },
     {
+      "key": "quote.term",
+      "group": "quote",
+      "fallback": "Contract term"
+    },
+    {
+      "key": "quote.terms",
+      "group": "quote",
+      "fallback": "Terms"
+    },
+    {
+      "key": "quote.termTotalGross",
+      "group": "quote",
+      "fallback": "Total over the contract term, incl. VAT"
+    },
+    {
+      "key": "quote.termTotalNet",
+      "group": "quote",
+      "fallback": "Total over the contract term, excl. VAT"
+    },
+    {
       "key": "quote.to",
       "group": "quote",
       "fallback": "To"
+    },
+    {
+      "key": "quote.totalOnce",
+      "group": "quote",
+      "fallback": "One-time total"
+    },
+    {
+      "key": "quote.totalPerMonth",
+      "group": "quote",
+      "fallback": "Total per month"
+    },
+    {
+      "key": "quote.totalPerYear",
+      "group": "quote",
+      "fallback": "Total per year"
+    },
+    {
+      "key": "quote.validUntil",
+      "group": "quote",
+      "fallback": "Valid until {date}"
+    },
+    {
+      "key": "quote.viewAcceptance",
+      "group": "quote",
+      "fallback": "View acceptance record"
     },
     {
       "key": "room.closedBody",

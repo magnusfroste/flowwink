@@ -30,6 +30,44 @@ async function signQuote(token: string, action: 'accept' | 'reject', email: stri
   }
 }
 
+/**
+ * A monthly service beside a one-time fee: what the customer's page, the portal and
+ * the mail are handed. FINDING 2026-12-16: none of them carried the period or the
+ * term — 24 000 kr a month for 36 months was accepted as "Total 24 000 kr".
+ */
+async function priceIsSaid(s: Scenario): Promise<void> {
+  const email = `kund-manad-${s.tag}@example.test`;
+  const product = await s.must('a service is sold by the month', 'manage_product', { action: 'create', name: `Battery line ${s.tag}`, price_cents: 2_400_000, type: 'recurring' });
+  const quote = await s.must('a quote has it beside a one-time fee, for 36 months', 'manage_quote', {
+    action: 'create', customer_name: `Battery Kund ${s.tag}`, customer_email: email, title: `Battery monthly offer ${s.tag}`, default_term_months: 36,
+    items: [{ product_id: s.idOf(product, 'product'), description: 'Internet', quantity: 1, unit_price_cents: 240_000, tax_rate_pct: 25 },
+      { description: 'Installation', quantity: 1, unit_price_cents: 50_000, tax_rate_pct: 25 },
+      { description: 'Extra router', quantity: 1, unit_price_cents: 10_000, tax_rate_pct: 25, is_optional: true }],
+  });
+  const id = s.idOf(quote, 'quote');
+  await s.sql("update quote_items set is_optional = true, selected_by_customer = false where quote_id = $1 and description = 'Extra router'", [id]);
+  const sent = await s.must('it is sent', 'manage_quote', { action: 'send', id });
+  type Group = { recurrence: string; subtotal_cents: number; tax_cents: number; total_cents: number };
+  const say = (split?: Group[]) => (split ?? []).map((g) => `${g.recurrence}=${g.subtotal_cents}+${g.tax_cents}=${g.total_cents}`).join('; ');
+  const expected = 'month=240000+60000=300000; one_time=50000+12500=62500';
+  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] }; items: Array<{ description: string; recurrence: string }> } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
+  s.equal('the customer is told what is paid per month and what once, without the option not chosen', say(view?.quote.price_split), expected);
+  s.equal('and for how long', view?.quote.default_term_months, 36);
+  s.equal('each line says its period', view?.items.map((i) => `${i.description}=${i.recurrence}`).join('; '), 'Internet=month; Installation=one_time; Extra router=one_time');
+  const got = await s.must('an agent reads the quote', 'manage_quote', { action: 'get', id });
+  s.equal('and is told the same', say(got.price_split as Group[]), expected);
+  const whole = got.term_total as { net_cents: number; gross_cents: number } | null;
+  s.equal('with the price of the whole 36 months', `${whole?.net_cents}/${whole?.gross_cents}`, '8690000/10862500');
+  const mail = ((await s.mail(email))?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
+  s.check('the mail says it too', /3.000[,.]00[^/]{0,8}\/ (month|månad)/.test(mail) && /36 (months|månader)/.test(mail) && /108.625[,.]00/.test(mail), mail.replace(/\s+/g, ' ').slice(0, 500));
+  const answer = await signQuote(String(sent.accept_token), 'accept', email);
+  s.check('the customer accepts it', answer.status === 200, `HTTP ${answer.status}: ${JSON.stringify(answer.body).slice(0, 200)}`);
+  const hash = (await s.one<{ h: string }>('select content_hash as h from quote_signatures where quote_id = $1', [id]))?.h ?? '';
+  s.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24));
+  const cert = (await s.one<{ c: { price_split: Group[]; default_term_months: number } }>('select public.get_quote_certificate($1) as c', [String(sent.accept_token)]))?.c;
+  s.equal('the certificate states the accepted price per period', `${say(cert?.price_split)} / ${cert?.default_term_months}`, `${expected} / 36`);
+}
+
 async function run(s: Scenario): Promise<void> {
   // Where a person sees the outcome — proven to the screen by `npm run qa:process-views`.
   s.shows('the quote is in the quote list, under its customer', '/admin/quotes', `Battery Kund ${s.tag}`);
@@ -154,6 +192,7 @@ async function run(s: Scenario): Promise<void> {
     `select count(*) as n, count(content_hash) as hashed from quote_signatures where quote_id = $1`, [quoteId]);
   s.equal('one signature is stored', signature?.n, 1);
   s.equal('the signature carries a content hash', signature?.hashed, 1);
+  await priceIsSaid(s);
   s.check('acceptance created and linked an invoice', signedQuote?.invoice_id != null);
   const invoiceId = String(signedQuote?.invoice_id);
   const inv = await invoiceRow(s, invoiceId);

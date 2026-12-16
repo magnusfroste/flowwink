@@ -21,6 +21,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useQuoteProcessSettings } from '@/hooks/useSiteSettings';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { isRecurringPrice, perPeriod, readPriceSplit, termFacts } from '../../supabase/functions/_shared/quote-price';
 
 interface QuotePaymentStatus {
   invoice_number: string;
@@ -111,7 +112,7 @@ export default function PublicQuotePage() {
         return; // keep the button disabled while redirecting
       }
     } catch (e) {
-      setPayNotice(e instanceof Error ? e.message : 'Could not start payment');
+      setPayNotice(e instanceof Error ? e.message : t('quote.payFailed', 'Could not start the payment'));
     }
     setPayPending(false);
   };
@@ -122,6 +123,7 @@ export default function PublicQuotePage() {
   const items = ((quote as { _public_items?: unknown[] } | null)?._public_items ?? []) as {
     id: string; description: string; quantity: number; unit?: string;
     unit_price_cents: number; line_total_cents: number;
+    recurrence?: string; discount_pct?: number;
     is_optional?: boolean; selected_by_customer?: boolean;
   }[];
 
@@ -147,7 +149,7 @@ export default function PublicQuotePage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t('common.loading', 'Loading…')}</p>
       </div>
     );
   }
@@ -174,11 +176,29 @@ export default function PublicQuotePage() {
   const tax = (quote as { tax_cents: number }).tax_cents || 0;
   const validUntil = (quote as { valid_until: string | null }).valid_until;
   const fmt = (cents: number) => formatCurrency(cents, currency);
+  const number = (quote as { quote_number: string }).quote_number;
+
+  // What the price IS: per month, per year or once, as the database splits it.
+  // A monthly and a one-time sum are two prices and are never added together —
+  // the page used to show 24 000 kr a month for 36 months as "Total 24 000 kr".
+  const split = readPriceSplit((quote as { price_split?: unknown }).price_split);
+  const recurs = isRecurringPrice(split);
+  // With a term stated, also what the whole deal costs: that is what is accepted.
+  const overTerm = termFacts(split, (quote as { default_term_months?: number | null }).default_term_months, fmt, t);
+  const totalLabel = {
+    month: t('quote.totalPerMonth', 'Total per month'),
+    year: t('quote.totalPerYear', 'Total per year'),
+    one_time: t('quote.totalOnce', 'One-time total'),
+  };
 
   const isFinal = status === 'accepted' || status === 'rejected';
   // Expiry mirrors the server-side gate in quote-sign: valid through valid_until, expired after.
   const todayStr = businessToday();
   const isExpired = !isFinal && !!validUntil && validUntil < todayStr;
+  const statusText = status === 'accepted' ? t('account.quotes.status.accepted', 'Accepted')
+    : status === 'rejected' ? t('account.quotes.status.rejected', 'Declined')
+    : isExpired || status === 'expired' ? t('account.quotes.status.expired', 'Expired')
+    : t('account.quotes.status.open', 'Awaiting your answer');
 
   const handleSubmit = async () => {
     if (!signerName.trim() || !signerEmail.trim()) return;
@@ -199,7 +219,7 @@ export default function PublicQuotePage() {
   return (
     <div className="min-h-screen bg-muted/20 py-8 px-4">
       <Helmet>
-        <title>{`Quote ${(quote as { quote_number: string }).quote_number}`}</title>
+        <title>{t('quote.heading', 'Quote {number}').replace('{number}', number)}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <div className="max-w-3xl mx-auto space-y-6">
@@ -207,9 +227,9 @@ export default function PublicQuotePage() {
           <div className="rounded-md border border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-900 p-3 text-sm flex items-start gap-2">
             <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
-              Payment completed — thank you!
+              {t('quote.paymentDone', 'Payment completed — thank you!')}
               {payStatus && payStatus.remaining_cents > 0 && payStatus.paid_amount_cents === 0
-                ? ' It may take a moment for the confirmation to appear below.'
+                ? ` ${t('quote.paymentConfirming', 'It may take a moment for the confirmation to appear below.')}`
                 : ''}
             </span>
           </div>
@@ -227,7 +247,7 @@ export default function PublicQuotePage() {
                 <FileText className="h-6 w-6 text-primary" />
                 <div>
                   <CardTitle className="text-2xl">
-                    Quote {(quote as { quote_number: string }).quote_number}
+                    {t('quote.heading', 'Quote {number}').replace('{number}', number)}
                   </CardTitle>
                   {(quote as { title: string | null }).title && (
                     <p className="text-muted-foreground mt-1">{(quote as { title: string }).title}</p>
@@ -251,7 +271,7 @@ export default function PublicQuotePage() {
               <div className="flex items-center gap-2 print:hidden">
                 <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
                   <Download className="h-4 w-4" />{t('sign.savePdf', 'Save as PDF')}</Button>
-                <Badge variant={isFinal ? 'secondary' : 'default'}>{status}</Badge>
+                <Badge variant={isFinal ? 'secondary' : 'default'} className="shrink-0 whitespace-nowrap">{statusText}</Badge>
               </div>
             </div>
           </CardHeader>
@@ -261,7 +281,7 @@ export default function PublicQuotePage() {
             )}
 
             <div className="space-y-2">
-              <h3 className="font-medium">Items</h3>
+              <h3 className="font-medium">{t('invoice.items', 'Items')}</h3>
               <div className="border rounded-md divide-y">
                 {items.length === 0 ? (
                   <p className="p-4 text-sm text-muted-foreground">{t('quote.noItems', 'No items')}</p>
@@ -274,6 +294,8 @@ export default function PublicQuotePage() {
                       unit?: string;
                       unit_price_cents: number;
                       line_total_cents: number;
+                      recurrence?: string;
+                      discount_pct?: number;
                       is_optional?: boolean;
                       selected_by_customer?: boolean;
                     };
@@ -291,10 +313,11 @@ export default function PublicQuotePage() {
                             {isOptional && <Badge variant="outline" className="text-xs">{t('quote.optional', 'Optional')}</Badge>}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {item.quantity} {item.unit || ''} × {fmt(item.unit_price_cents)}
+                            {item.quantity} {item.unit || ''} × {fmt(item.unit_price_cents)}{perPeriod(t, item.recurrence)}
+                            {item.discount_pct ? ` · −${item.discount_pct} %` : ''}
                           </p>
                         </div>
-                        <p className={`font-mono text-sm ${dimmed ? 'line-through' : ''}`}>{fmt(item.line_total_cents)}</p>
+                        <p className={`font-mono text-sm ${dimmed ? 'line-through' : ''}`}>{fmt(item.line_total_cents)}{perPeriod(t, item.recurrence)}</p>
                       </div>
                     );
                   })
@@ -303,32 +326,52 @@ export default function PublicQuotePage() {
             </div>
 
             <div className="space-y-1 text-sm border-t pt-3">
-              <div className="flex justify-between"><span>{t('quote.subtotal', 'Subtotal')}</span><span className="font-mono">{fmt(subtotal)}</span></div>
-              <div className="flex justify-between"><span>Tax</span><span className="font-mono">{fmt(tax)}</span></div>
-              <div className="flex justify-between font-medium text-base border-t pt-1"><span>Total</span><span className="font-mono">{fmt(total)}</span></div>
+              {split && recurs ? (
+                <div className="space-y-4">
+                  {split.map((g) => (
+                    <div key={g.recurrence} className="space-y-1">
+                      <div className="flex justify-between"><span>{t('quote.subtotal', 'Subtotal')}</span><span className="font-mono">{fmt(g.subtotal_cents)}</span></div>
+                      <div className="flex justify-between"><span>{t('invoice.tax', 'Tax')}</span><span className="font-mono">{fmt(g.tax_cents)}</span></div>
+                      <div className="flex justify-between font-medium text-base border-t pt-1"><span>{totalLabel[g.recurrence]}</span><span className="font-mono">{fmt(g.total_cents)}{perPeriod(t, g.recurrence)}</span></div>
+                    </div>
+                  ))}
+                  {overTerm.length > 0 && (
+                    <div className="space-y-1 border-t pt-3 font-medium text-base" data-testid="quote-over-term">
+                      {overTerm.map((f) => (
+                        <div key={f.label} className="flex justify-between gap-4"><span>{f.label}</span><span className="font-mono text-right">{f.value}</span></div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between"><span>{t('quote.subtotal', 'Subtotal')}</span><span className="font-mono">{fmt(subtotal)}</span></div>
+                  <div className="flex justify-between"><span>{t('invoice.tax', 'Tax')}</span><span className="font-mono">{fmt(tax)}</span></div>
+                  <div className="flex justify-between font-medium text-base border-t pt-1"><span>{t('invoice.total', 'Total')}</span><span className="font-mono">{fmt(total)}</span></div>
+                </>
+              )}
 
               <div className="hidden print:block border-t pt-4 mt-4 text-xs text-muted-foreground">
                 <p>
-                  Quote {(quote as { quote_number: string }).quote_number} — status: {status}
+                  {t('quote.heading', 'Quote {number}').replace('{number}', number)} — {statusText}
                   {(quote as { accepted_at?: string | null }).accepted_at
-                    ? ` — accepted ${formatDateTime((quote as { accepted_at: string }).accepted_at)}`
+                    ? ` — ${t('quote.printedAccepted', 'accepted {date}').replace('{date}', formatDateTime((quote as { accepted_at: string }).accepted_at))}`
                     : ''}
-                  {validUntil ? ` — valid until ${validUntil}` : ''}
+                  {validUntil ? ` — ${t('quote.printedValidUntil', 'valid until {date}').replace('{date}', formatDate(validUntil))}` : ''}
                 </p>
                 <p>
-                  Rendered from the live quote on {formatDateTime(new Date())}. The web page
-                  is the authoritative copy; this PDF is a snapshot of it.
+                  {t('quote.printedNote', 'Printed {date} from the quote\'s web page. The web page is the original, this PDF is a copy of it.').replace('{date}', formatDateTime(new Date()))}
                 </p>
               </div>
             </div>
 
             {validUntil && (
-              <p className="text-xs text-muted-foreground">Valid until {formatDate(validUntil)}</p>
+              <p className="text-xs text-muted-foreground">{t('quote.validUntil', 'Valid until {date}').replace('{date}', formatDate(validUntil))}</p>
             )}
 
             {(quote as { terms_text: string | null }).terms_text && (
               <div className="border-t pt-4 space-y-1">
-                <h3 className="text-xs font-medium uppercase text-muted-foreground">Terms</h3>
+                <h3 className="text-xs font-medium uppercase text-muted-foreground">{t('quote.terms', 'Terms')}</h3>
                 <p className="text-xs whitespace-pre-wrap">{(quote as { terms_text: string }).terms_text}</p>
               </div>
             )}
@@ -338,7 +381,7 @@ export default function PublicQuotePage() {
               <div className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-900 p-3 text-sm flex items-start gap-2">
                 <Clock className="h-4 w-4 mt-0.5 shrink-0" />
                 <span>
-                  This quote expired on {formatDate(validUntil!)} — contact us for a renewed offer.
+                  {t('quote.expiredNotice', 'This quote expired on {date} — contact us for a renewed offer.').replace('{date}', formatDate(validUntil!))}
                 </span>
               </div>
             )}
@@ -347,7 +390,7 @@ export default function PublicQuotePage() {
             {!isFinal && mode === 'view' && (
               <div className="print:hidden border-t pt-4 flex flex-wrap gap-2">
                 <Button onClick={() => setMode('accept')} disabled={isExpired} className="gap-2">
-                  <CheckCircle2 className="h-4 w-4" /> {contractMode ? 'Approve Quote' : 'Accept Quote'}
+                  <CheckCircle2 className="h-4 w-4" /> {contractMode ? t('quote.approve', 'Approve quote') : t('quote.accept', 'Accept quote')}
                 </Button>
                 <Button onClick={() => setMode('reject')} variant="outline" className="gap-2">
                   <XCircle className="h-4 w-4" />{t('quote.decline', 'Decline')}</Button>
@@ -358,8 +401,8 @@ export default function PublicQuotePage() {
               <div className="print:hidden border-t pt-4 space-y-3">
                 <h3 className="font-medium">
                   {mode === 'accept'
-                    ? (contractMode ? 'Confirm approval' : 'Confirm acceptance')
-                    : 'Decline this quote'}
+                    ? (contractMode ? t('quote.confirmApproval', 'Confirm approval') : t('quote.confirmAcceptance', 'Confirm acceptance'))
+                    : t('quote.confirmDecline', 'Decline this quote')}
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -367,12 +410,12 @@ export default function PublicQuotePage() {
                     <Input value={signerName} onChange={(e) => setSignerName(e.target.value)} />
                   </div>
                   <div className="space-y-1">
-                    <Label>Email</Label>
+                    <Label>{t('sign.yourEmail', 'Your email')}</Label>
                     <Input type="email" value={signerEmail} onChange={(e) => setSignerEmail(e.target.value)} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label>Comment (optional)</Label>
+                  <Label>{t('sign.comment', 'Comment (optional)')}</Label>
                   <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} />
                 </div>
                 {/* The signature pad belongs only to invoice mode, where the
@@ -385,7 +428,7 @@ export default function PublicQuotePage() {
                     <Tabs defaultValue="type" onValueChange={(v) => { if (v === 'type') setSignatureImage(null); }}>
                       <TabsList>
                         <TabsTrigger value="type">{t('sign.typeName', 'Type name')}</TabsTrigger>
-                        <TabsTrigger value="draw">Draw</TabsTrigger>
+                        <TabsTrigger value="draw">{t('sign.draw', 'Draw')}</TabsTrigger>
                       </TabsList>
                       <TabsContent value="type">
                         <p className="font-serif italic text-2xl border rounded-md px-4 py-3 min-h-[3.5rem] text-foreground/80">
@@ -399,9 +442,11 @@ export default function PublicQuotePage() {
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {mode === 'accept' && contractMode
-                    ? 'By clicking Approve you confirm your order. The formal agreement follows for signature — that signature is the binding step.'
-                    : `By ${mode === 'accept' ? 'signing' : 'typing your name'} and clicking ${mode === 'accept' ? 'Accept' : 'Decline'} you create a binding electronic signature.`}
+                  {mode !== 'accept'
+                    ? t('quote.bindingDecline', 'By typing your name and clicking Decline you record that you turn this quote down.')
+                    : contractMode
+                      ? t('quote.approvalNote', 'By clicking Approve you confirm your order. The formal agreement follows for signature — that signature is the binding step.')
+                      : t('quote.bindingAccept', 'By signing and clicking Accept & Sign you create a binding electronic signature.')}
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -409,7 +454,7 @@ export default function PublicQuotePage() {
                     disabled={!signerName.trim() || !signerEmail.trim() || signQuote.isPending}
                     variant={mode === 'accept' ? 'default' : 'destructive'}
                   >
-                    {mode === 'accept' ? (contractMode ? 'Approve quote' : 'Accept & Sign') : 'Decline'}
+                    {mode === 'accept' ? (contractMode ? t('quote.approve', 'Approve quote') : t('contract.acceptSign', 'Accept & Sign')) : t('quote.decline', 'Decline')}
                   </Button>
                   <Button variant="ghost" onClick={() => setMode('view')}>{t('sign.cancel', 'Cancel')}</Button>
                 </div>
@@ -424,8 +469,8 @@ export default function PublicQuotePage() {
                       <CheckCircle2 className="h-5 w-5" />
                       <span className="font-medium">
                         {contractMode
-                          ? 'This quote has been approved. Thank you!'
-                          : 'This quote has been accepted. Thank you!'}
+                          ? t('quote.approved', 'This quote has been approved. Thank you!')
+                          : t('quote.accepted', 'This quote has been accepted. Thank you!')}
                       </span>
                     </div>
                     {contractMode && (
@@ -433,17 +478,16 @@ export default function PublicQuotePage() {
                       // arriving for signature reads as the plan, not a
                       // surprise second round of paperwork.
                       <p className="text-sm text-muted-foreground">
-                        We are preparing your agreement — it will be sent to you
-                        for signature.
+                        {t('quote.agreementFollows', 'We are preparing your agreement — it will be sent to you for signature.')}
                       </p>
                     )}
 
                     {/* Sign-and-pay: settle the auto-created invoice right here */}
                     {payStatus && payStatus.remaining_cents <= 0 && (
                       <div className="flex items-center gap-2 text-sm">
-                        <Badge>Paid</Badge>
+                        <Badge>{t('invoice.statusPaid', 'Paid')}</Badge>
                         <span className="text-muted-foreground">
-                          Invoice {payStatus.invoice_number} is paid in full
+                          {t('quote.invoicePaid', 'Invoice {number} is paid in full').replace('{number}', payStatus.invoice_number)}
                           {payStatus.quote_paid_at ? ` (${formatDateTime(payStatus.quote_paid_at)})` : ''}.
                         </span>
                       </div>
@@ -453,19 +497,19 @@ export default function PublicQuotePage() {
                         {payStatus.paid_amount_cents > 0 ? (
                           <p className="text-sm">
                             <Badge variant="secondary" className="mr-2">{t('quote.depositPaid', 'Deposit paid')}</Badge>
-                            {fmt(payStatus.paid_amount_cents)} received — remaining balance{' '}
-                            <span className="font-medium">{fmt(payStatus.remaining_cents)}</span> on invoice {payStatus.invoice_number}.
+                            {t('quote.depositReceived', '{paid} received — {remaining} remains on invoice {number}.')
+                              .replace('{paid}', fmt(payStatus.paid_amount_cents)).replace('{remaining}', fmt(payStatus.remaining_cents)).replace('{number}', payStatus.invoice_number)}
                           </p>
                         ) : (
                           <p className="text-sm text-muted-foreground">
                             {payStatus.prepayment_pct
-                              ? `A ${payStatus.prepayment_pct}% prepayment confirms your order — the remainder is invoiced separately (invoice ${payStatus.invoice_number}).`
-                              : `You can settle invoice ${payStatus.invoice_number} right away.`}
+                              ? t('quote.prepaymentNote', 'A {pct}% prepayment confirms your order — the remainder is invoiced separately (invoice {number}).').replace('{pct}', String(payStatus.prepayment_pct)).replace('{number}', payStatus.invoice_number)
+                              : t('quote.settleNow', 'You can settle invoice {number} right away.').replace('{number}', payStatus.invoice_number)}
                           </p>
                         )}
                         <Button onClick={handlePayNow} disabled={payPending} className="gap-2">
                           <CreditCard className="h-4 w-4" />
-                          {payPending ? 'Redirecting…' : `Pay now — ${fmt(payStatus.pay_now_cents)}`}
+                          {payPending ? t('quote.redirecting', 'Redirecting…') : t('quote.payNow', 'Pay now — {amount}').replace('{amount}', fmt(payStatus.pay_now_cents))}
                         </Button>
                         {payNotice && <p className="text-xs text-muted-foreground">{payNotice}</p>}
                       </div>
@@ -480,7 +524,7 @@ export default function PublicQuotePage() {
                 <Button variant="outline" size="sm" asChild>
                   <Link to={`/quote/${token}/certificate`}>
                     <ShieldCheck className="h-4 w-4 mr-1" />
-                    {contractMode ? 'View acceptance record' : 'View signature certificate'}
+                    {contractMode ? t('quote.viewAcceptance', 'View acceptance record') : t('contract.viewCertificate', 'View signature certificate')}
                   </Link>
                 </Button>
               </div>
