@@ -1,0 +1,126 @@
+/**
+ * A deal's lines and what they add up to (2026-12-16).
+ *
+ * A deal keeps what is being sold in `deals.line_items`, in the shape a quote
+ * keeps its lines, and the contract term in `deals.term_months`. While it has
+ * lines, `deals.value_cents` is derived by the row itself
+ * (`deal_value_follows_its_lines`): the order value. This file is the agent
+ * surface's side of that: it reads the lines an agent sends (refusing what
+ * cannot be counted, in words) and tells the figures back. The arithmetic is
+ * `computeRecurringRollup`'s (src/lib/recurring-value.ts) and the database's
+ * `deal_lines_value`; a test holds the three together.
+ *
+ * Pure. No imports.
+ */
+
+export type DealRecurrence = 'one_time' | 'month' | 'year';
+
+export interface DealLine {
+  description: string;
+  qty: number;
+  unit_price_cents: number;
+  discount_pct?: number;
+  recurrence: DealRecurrence;
+  product_id?: string;
+  unit_price_locked?: boolean;
+}
+
+export interface DealBreakdown {
+  /** What is paid once. */
+  one_time_cents: number;
+  /** What is paid every month (a yearly line counts a twelfth). */
+  monthly_cents: number;
+  /** The contract term; null when nothing recurs or it is not stated. */
+  term_months: number | null;
+  /** One-time + monthly × term (twelve months where no term is stated). */
+  order_value_cents: number;
+  /** True when the order value assumes twelve months. */
+  term_assumed: boolean;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const num = (v: unknown): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
+  return null;
+};
+
+/**
+ * The lines an agent sent, as the deal keeps them — or what is wrong with them.
+ * Accepts the names a quote line goes by (`qty` | `quantity`, `description` |
+ * `name`, `recurrence` | `billing_interval`).
+ */
+export function readDealLines(input: unknown): { lines: DealLine[] } | { error: string } {
+  if (!Array.isArray(input)) {
+    return { error: 'line_items is a list of lines: [{ description, qty, unit_price_cents, recurrence, product_id? }]' };
+  }
+  const lines: DealLine[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const raw = input[i] as Record<string, unknown> | null;
+    const at = `line_items[${i}]`;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: `${at} is not a line object` };
+    const qty = raw.qty ?? raw.quantity ?? 1;
+    const q = num(qty);
+    if (q == null || q < 0) return { error: `${at}.qty must be a number (got ${JSON.stringify(qty)})` };
+    const unit = num(raw.unit_price_cents);
+    if (unit == null) {
+      return { error: `${at}.unit_price_cents is required: the price of one unit in minor units (24 000 kr = 2400000), per period for a recurring line` };
+    }
+    const disc = raw.discount_pct == null ? 0 : num(raw.discount_pct);
+    if (disc == null || disc < 0 || disc > 100) return { error: `${at}.discount_pct must be between 0 and 100` };
+    const rec = raw.recurrence ?? raw.billing_interval ?? 'one_time';
+    if (rec !== 'one_time' && rec !== 'month' && rec !== 'year') {
+      return { error: `${at}.recurrence must be one_time, month or year (got ${JSON.stringify(rec)})` };
+    }
+    const productId = raw.product_id == null || raw.product_id === '' ? undefined : String(raw.product_id);
+    if (productId && !UUID.test(productId)) return { error: `${at}.product_id must be a product's id (a UUID)` };
+    const description = String(raw.description ?? raw.name ?? '').trim();
+    if (!description && !productId) return { error: `${at} needs a description or a product_id` };
+    lines.push({
+      description,
+      qty: q,
+      unit_price_cents: Math.round(unit),
+      ...(disc ? { discount_pct: disc } : {}),
+      recurrence: rec,
+      ...(productId ? { product_id: productId.toLowerCase() } : {}),
+      ...(raw.unit_price_locked === false ? {} : { unit_price_locked: true }),
+    });
+  }
+  return { lines };
+}
+
+/** qty × unit price × (1 − discount), in whole minor units. */
+const effective = (l: { qty?: unknown; quantity?: unknown; unit_price_cents?: unknown; discount_pct?: unknown }): number =>
+  Math.round((num(l.qty ?? l.quantity) ?? 1) * (num(l.unit_price_cents) ?? 0) * (1 - Math.min(100, Math.max(0, num(l.discount_pct) ?? 0)) / 100));
+
+/** What a deal's stored lines add up to. Lenient: it reads rows, it does not judge them. */
+export function dealBreakdown(lineItems: unknown, termMonths: unknown): DealBreakdown {
+  const lines = Array.isArray(lineItems) ? lineItems as Record<string, unknown>[] : [];
+  const stated = num(termMonths);
+  const term = stated != null && stated > 0 ? stated : null;
+  let oneTime = 0;
+  let monthly = 0;
+  let recurringTotal = 0;
+  let recurs = false;
+  for (const l of lines) {
+    if (!l || typeof l !== 'object') continue;
+    const eff = effective(l);
+    if (l.recurrence === 'month' || l.recurrence === 'year') {
+      recurs = true;
+      const perMonth = l.recurrence === 'year' ? Math.round(eff / 12) : eff;
+      monthly += perMonth;
+      const own = num(l.term_months);
+      recurringTotal += perMonth * (own != null && own > 0 ? own : term ?? 12);
+    } else {
+      oneTime += eff;
+    }
+  }
+  return {
+    one_time_cents: oneTime,
+    monthly_cents: monthly,
+    term_months: recurs ? term : null,
+    order_value_cents: oneTime + recurringTotal,
+    term_assumed: recurs && term == null,
+  };
+}

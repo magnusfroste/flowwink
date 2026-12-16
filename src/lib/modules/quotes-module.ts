@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
 import { defineModule } from '@/lib/module-def';
 import type { SkillSeed, AutomationSeed } from '@/lib/module-bootstrap';
+import { effectiveCents, type DealLine } from '@/lib/recurring-value';
 
 const quotesInputSchema = z.object({
   action: z.enum([
@@ -327,25 +328,41 @@ export const quotesModule = defineModule<QuotesInput, QuotesOutput>({
       if (!seededItems && v.deal_id) {
         const { data: deal } = await supabase
           .from('deals')
-          .select('value_cents, product_id, notes, products(name, description)')
+          .select('value_cents, line_items, term_months, notes')
           .eq('id', v.deal_id)
           .single();
-        if (deal && ((deal as { value_cents: number }).value_cents > 0 || (deal as { product_id: string | null }).product_id)) {
-          const product = (deal as { products?: { name?: string; description?: string } | null }).products;
-          const description =
-            product?.name ||
-            (deal as { notes?: string | null }).notes ||
-            'Service';
+        const dealLines = (Array.isArray(deal?.line_items) ? deal.line_items : []) as unknown as DealLine[];
+        if (deal && dealLines.length > 0) {
+          // The quote starts as the deal: every line with its period, at the
+          // price agreed on the deal, and the contract term (2026-12-16). The
+          // lines go where the admin keeps them — a line written by hand has a
+          // period only there.
+          const lines = dealLines.map((l) => ({ ...l, unit_price_locked: l.unit_price_cents > 0 }));
+          const subtotal = lines.reduce((sum, l) => sum + effectiveCents(l), 0);
+          const tax = Math.round(subtotal * 0.25);
+          const { error: seedErr } = await supabase
+            .from('quotes')
+            .update({
+              line_items: lines as never,
+              default_term_months: deal.term_months ?? null,
+              subtotal_cents: subtotal,
+              tax_cents: tax,
+              total_cents: subtotal + tax,
+            } as never)
+            .eq('id', (data as { id: string }).id);
+          if (seedErr) {
+            return { success: false, quote_id: data.id, quote_number: data.quote_number, error: `Draft quote ${data.quote_number} was created, but the deal's lines could not be added: ${seedErr.message}` };
+          }
+        } else if (deal && deal.value_cents > 0) {
+          // A deal that is only an estimate: one line to rewrite, at the figure.
           const { data: dealItemRows, error: dealItemErr } = await supabase
             .from('quote_items')
             .insert({
               quote_id: (data as { id: string }).id,
               position: 0,
-              description,
-              // Its product says the line is monthly; without it the service is sold once.
-              product_id: (deal as { product_id: string | null }).product_id,
+              description: deal.notes || 'Service',
               quantity: 1,
-              unit_price_cents: (deal as { value_cents: number }).value_cents ?? 0,
+              unit_price_cents: deal.value_cents,
               tax_rate_pct: 25,
             } as never)
             .select('id');

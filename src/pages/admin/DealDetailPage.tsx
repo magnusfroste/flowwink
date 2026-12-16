@@ -27,6 +27,8 @@ import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimelin
 import { EntityTags } from '@/components/admin/EntityTags';
 import { EntityFollowers } from '@/components/admin/EntityFollowers';
 import { DealQuotesCard } from '@/components/admin/deals/DealQuotesCard';
+import { DealValueCard } from '@/components/admin/deals/DealValueCard';
+import { dealProductsLabel, dealValue, dealValueContext } from '@/lib/recurring-value';
 import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
 import { DealHistoryTimeline } from '@/components/admin/deals/DealHistoryTimeline';
 import { LostReasonDialog, lostReasonLabel } from '@/components/admin/crm/LostReasonDialog';
@@ -106,10 +108,16 @@ export default function DealDetailPage() {
     );
   }
 
-  const formattedValue = formatCurrency(deal.value_cents, deal.currency, { minimumFractionDigits: 0 });
+  // The amount says what it is: the order value, with the price per month and
+  // the term beside it when something recurs; an estimate is called one.
+  const worth = dealValue(deal, 'tcv');
+  const money = (cents: number) => formatCurrency(cents, deal.currency, { minimumFractionDigits: 0 });
+  const formattedValue = money(worth.orderValueCents);
+  const valueKind = !worth.hasLines ? 'estimated' : worth.termAssumed ? 'order value over 12 months' : 'order value';
+  const valueContext = dealValueContext(worth, money);
   const convertedCents =
     deal.currency && deal.currency.toUpperCase() !== baseCurrency.toUpperCase()
-      ? convertAmount(deal.value_cents, deal.currency, baseCurrency, rates)
+      ? convertAmount(worth.orderValueCents, deal.currency, baseCurrency, rates)
       : null;
   const convertedLabel =
     convertedCents != null
@@ -144,7 +152,7 @@ export default function DealDetailPage() {
     });
   };
 
-  const title = deal.product?.name || 'Unnamed Deal';
+  const title = dealProductsLabel(deal, deal.product?.name) || 'Unnamed Deal';
   const contactName = lead?.name || lead?.email || null;
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
   // A timestamp as a short day ("3 dec") — the line under the title is a glance.
@@ -221,17 +229,18 @@ export default function DealDetailPage() {
       label: 'Deal',
       content: (
         <div className="space-y-2.5 text-[13px]">
-            {deal.product && (
+            {(deal.line_items?.length || deal.product) && (
               <div className="flex items-center gap-2.5">
                 <Package className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>{deal.product.name}</span>
+                <span>{dealProductsLabel(deal, deal.product?.name)}</span>
               </div>
             )}
-            <div className="flex items-center gap-2.5">
-              <DollarSign className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <div className="flex items-start gap-2.5">
+              <DollarSign className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="tabular-nums">
-                {formattedValue}
-                {convertedLabel && <span className="text-muted-foreground"> · ≈ {convertedLabel} ({baseCurrency})</span>}
+                {formattedValue} <span className="text-muted-foreground">{valueKind}</span>
+                {valueContext && <span className="block text-muted-foreground">{valueContext}</span>}
+                {convertedLabel && <span className="block text-muted-foreground">≈ {convertedLabel} ({baseCurrency})</span>}
               </span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -392,7 +401,9 @@ export default function DealDetailPage() {
                   <span aria-hidden="true">·</span>
                 </>
               )}
-              <span className="tabular-nums">{formattedValue}</span>
+              <span className="tabular-nums" data-testid="deal-header-value">
+                {formattedValue} {valueKind}{valueContext ? ` (${valueContext})` : ''}
+              </span>
               {deal.expected_close && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -430,6 +441,10 @@ export default function DealDetailPage() {
               <p className="mt-1 text-xs text-muted-foreground">Re-opening (moving to an active stage) clears the lost reason.</p>
             </section>
           )}
+
+          {/* What is being sold: lines, term, the calculation, and whether the
+              figures are the seller's estimate or a quote's. */}
+          <DealValueCard deal={deal} canEdit={isWriter} />
 
           {/* Quotes attached to this deal — part of the deal itself. Its
               tasks, log and notes are the Activity panel's. */}

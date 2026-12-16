@@ -916,6 +916,19 @@ beside its payload, so an operator branches instead of guessing:
   `resolveSignedQuoteLines`, never `quote_items` alone (a quote written in the
   admin was mailed without its lines). Whatever the page newly shows goes into
   the signature payload, with a new `QUOTE_CONTENT_HASH_ALG`.
+- **A deal carries its lines (2026-12-16).** `deals.line_items` (the quote's
+  line shape) and `term_months` are the facts; the row derives `value_cents`
+  from them (`deal_value_follows_its_lines`) and it means one thing, the order
+  value: one-time lines once, recurring lines for every month of the term
+  (twelve without one). A deal without lines is a typed estimate. Never print or
+  sum `deal.value_cents` as it stands: `dealValue(deal, basis)`
+  (`src/lib/recurring-value.ts`; `useDealValue()` adds the site's basis) is the
+  one reader, and a guard walks `src/` for any other. A quote made from a deal
+  starts with its lines and term; a sent quote makes the deal `value_source:
+  quoted` with the quote's lines (`deal_follows_its_quote`), and a rejected or
+  expired one makes it an `estimate` again. One dialog (`DealDialog`) makes and
+  changes a deal. `manage_deal` refuses `value_cents` on a deal that has lines,
+  and lines on a deal that is quoted. `signed` is reserved.
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

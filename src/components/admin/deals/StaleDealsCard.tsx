@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AlertTriangle, Clock, TrendingDown, Building2, Package } from 'lucide-react';
 import { useStaleDeals } from '@/hooks/useStaleDeals';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import { getDealStageInfo, type DealStage } from '@/hooks/useDeals';
+import { getDealStageInfo, useDealValue, type DealStage } from '@/hooks/useDeals';
 
 interface StaleDealsCardProps {
   daysThreshold?: number;
@@ -18,6 +18,9 @@ interface StaleDealsCardProps {
 export function StaleDealsCard({ daysThreshold = 14 }: StaleDealsCardProps) {
   const { formatCurrency } = usePlatformFormat();
   const { data, isLoading, error } = useStaleDeals(daysThreshold);
+  const valueOf = useDealValue();
+  // Counted as the pipeline counts it, not as the rows store it.
+  const atRisk = (data?.deals ?? []).reduce((sum, d) => sum + valueOf(d).cents, 0);
 
   return (
     <Card>
@@ -31,10 +34,10 @@ export function StaleDealsCard({ daysThreshold = 14 }: StaleDealsCardProps) {
         </CardTitle>
         <CardDescription>
           Deals with no activity for {daysThreshold}+ days
-          {data && data.total_value_at_risk_cents > 0 && (
+          {atRisk > 0 && (
             <span className="ml-2 inline-flex items-center gap-1 text-warning">
               <TrendingDown className="h-3 w-3" />
-              {formatCurrency(data.total_value_at_risk_cents, null, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} at risk
+              {formatCurrency(atRisk, null, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} at risk
             </span>
           )}
         </CardDescription>
@@ -93,7 +96,8 @@ export function StaleDealsCard({ daysThreshold = 14 }: StaleDealsCardProps) {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-semibold text-sm">
-                      {formatCurrency(d.value_cents, d.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                      {formatCurrency(valueOf(d).cents, d.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                      {valueOf(d).suffix && <span className="ml-1 text-xs font-normal text-muted-foreground">{valueOf(d).suffix}</span>}
                     </p>
                     <p className="text-xs text-warning flex items-center gap-1 justify-end">
                       <Clock className="h-3 w-3" />

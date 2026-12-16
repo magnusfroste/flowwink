@@ -1,7 +1,7 @@
 /**
- * Who a new quote or invoice is for (2026-11-19).
+ * Who a new quote, invoice or deal is for (2026-11-19).
  *
- * Both dialogs offered a list of existing contacts and nothing else: to
+ * The dialogs offered a list of existing contacts and nothing else: to
  * invoice someone new, a person had to leave, make the contact under
  * Contacts, come back and start over. The picker takes a new customer's name
  * and e-mail in place; `ensureCustomerLead` makes the contact (or finds the
@@ -18,9 +18,11 @@ interface Props {
   leads: InvoiceLead[];
   value: CustomerChoice;
   onChange: (next: CustomerChoice) => void;
+  /** What is being made for the customer, for the note under a new one ("the draft", "the deal"). */
+  made?: string;
 }
 
-export function CustomerPicker({ leads, value, onChange }: Props) {
+export function CustomerPicker({ leads, value, onChange, made = 'the draft' }: Props) {
   const selected = value.mode === 'existing' ? leads.find((l) => l.id === value.leadId) : undefined;
 
   if (value.mode === 'new') {
@@ -41,7 +43,7 @@ export function CustomerPicker({ leads, value, onChange }: Props) {
           <Input id="customer-email" type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} placeholder="anna@example.com" />
         </div>
         <p className="text-xs text-muted-foreground">
-          Saved as a contact when the draft is created. An address that already has a contact uses that contact.
+          Saved as a contact when {made} is created. An address that already has a contact uses that contact.
         </p>
       </div>
     );

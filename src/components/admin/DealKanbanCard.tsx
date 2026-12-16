@@ -4,9 +4,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Calendar, GripVertical, Building2, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import { useSalesPipelineSettings } from '@/hooks/useSiteSettings';
-import { dealHeadline } from '@/lib/recurring-value';
-import type { Deal } from '@/hooks/useDeals';
+import { dealProductsLabel, dealValueContext } from '@/lib/recurring-value';
+import { useDealValue, type Deal } from '@/hooks/useDeals';
 import { cn } from '@/lib/utils';
 import { NextStepChip } from './crm/NextStepChip';
 import { useOverdueActivityIndex } from '@/hooks/useOverdueActivityIndex';
@@ -19,8 +18,9 @@ interface DealKanbanCardProps {
 
 export function DealKanbanCard({ deal }: DealKanbanCardProps) {
   const { formatDate, formatCurrency } = usePlatformFormat();
-  const { data: pipelineSettings } = useSalesPipelineSettings();
-  const headline = dealHeadline(deal.product, deal.value_cents, pipelineSettings?.deal_value_basis ?? 'arr');
+  const headline = useDealValue()(deal);
+  const money = (cents: number) => formatCurrency(cents, deal.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const context = dealValueContext(headline, money);
   const {
     attributes,
     listeners,
@@ -37,7 +37,7 @@ export function DealKanbanCard({ deal }: DealKanbanCardProps) {
 
   const contactName = deal.lead?.name || deal.lead?.email || 'Unknown contact';
   const companyName = deal.lead?.company?.name;
-  const productName = deal.product?.name;
+  const productName = dealProductsLabel(deal, deal.product?.name);
 
   const { data: overdue } = useOverdueActivityIndex();
   const hasOverdue = overdue?.dealIds.has(deal.id) ?? false;
@@ -66,20 +66,16 @@ export function DealKanbanCard({ deal }: DealKanbanCardProps) {
               </p>
             )}
             {/* A price is (amount, cadence, term) — a recurring deal headlines
-                the configured basis (ARR by default) with the period price as
-                context; a one-time deal renders exactly as before. */}
+                the configured basis (a year of it by default) with the price
+                per period and the term as context; a one-time deal is the
+                plain amount. */}
             <p className="text-lg font-bold mt-1">
-              {formatCurrency(headline.cents, deal.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              {money(headline.cents)}
               {headline.suffix && (
                 <span className="text-xs font-medium text-muted-foreground ml-1">{headline.suffix}</span>
               )}
             </p>
-            {headline.secondaryCents != null && (
-              <p className="text-xs text-muted-foreground">
-                {formatCurrency(headline.secondaryCents, deal.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                {headline.secondarySuffix}
-              </p>
-            )}
+            {context && <p className="text-xs text-muted-foreground">{context}</p>}
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
             <button

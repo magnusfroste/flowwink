@@ -1,5 +1,5 @@
 {
-  "errors": 3037,
+  "errors": 3036,
   "warnings": 92,
   "files": {
     "scripts/agent-surface-sweep.ts": 2,
@@ -230,7 +230,7 @@
     "src/hooks/useQuoteAttachments.ts": 3,
     "src/hooks/useQuoteRevisions.ts": 10,
     "src/hooks/useQuoteWorkflow.ts": 1,
-    "src/hooks/useQuotes.ts": 14,
+    "src/hooks/useQuotes.ts": 13,
     "src/hooks/useReconciliation.ts": 1,
     "src/hooks/useReconciliationParity.ts": 8,
     "src/hooks/useReconciliationRules.ts": 9,

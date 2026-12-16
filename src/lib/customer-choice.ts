@@ -1,5 +1,5 @@
 /**
- * Who a new quote or invoice is for: a contact picked from the list, or a new
+ * Who a new quote, invoice or deal is for: a contact picked from the list, or a new
  * customer typed in place (2026-11-19). `ensureCustomerLead` makes the contact
  * — or finds the one that already has that address — when the draft is made.
  */
@@ -24,7 +24,10 @@ export function customerChosen(choice: CustomerChoice): boolean {
  * the contact that already carries the address, else a new one. Answers the
  * lead id and whether it was made now.
  */
-export async function ensureCustomerLead(choice: CustomerChoice): Promise<{ leadId: string; created: boolean }> {
+export async function ensureCustomerLead(
+  choice: CustomerChoice,
+  madeWith = 'a new quote or invoice',
+): Promise<{ leadId: string; created: boolean }> {
   if (choice.mode === 'existing') return { leadId: choice.leadId, created: false };
   const email = choice.email.trim().toLowerCase();
   const { data: existing, error: findErr } = await supabase.from('leads').select('id').eq('email', email).maybeSingle();
@@ -36,6 +39,6 @@ export async function ensureCustomerLead(choice: CustomerChoice): Promise<{ lead
     .select('id')
     .single();
   if (error) throw error;
-  await addLeadActivity({ leadId: lead.id, type: 'note', metadata: { note: 'Contact created with a new quote or invoice' } });
+  await addLeadActivity({ leadId: lead.id, type: 'note', metadata: { note: `Contact created with ${madeWith}` } });
   return { leadId: lead.id, created: true };
 }

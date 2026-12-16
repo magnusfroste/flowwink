@@ -341,18 +341,114 @@ async function contactToDeal(s: Scenario, browser: Browser, cfg: StackConfig, ad
     await snap(page, 'contact-made');
 
     await page.getByRole('button', { name: /^create deal$/i }).first().click();
-    const value = page.locator('#value');
-    if (!step.check('a deal can be opened from the contact', await value.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'the deal dialog did not open')) { await snap(page, 'deal-dialog'); return step.result(); }
-    await value.fill('25000');
-    await page.getByRole('dialog').getByRole('button', { name: /create deal/i }).click();
+    const dealDialog = page.getByTestId('deal-dialog');
+    if (!step.check('a deal can be opened from the contact', await dealDialog.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'the deal dialog did not open')) { await snap(page, 'deal-dialog-missing'); return step.result(); }
+    // The dialog opens on what is being sold; a deal that is only a figure is one click away.
+    await dealDialog.getByRole('button', { name: /only an estimated value/i }).click();
+    await dealDialog.locator('#deal-estimate').fill('25000');
+    await dealDialog.getByRole('button', { name: /create deal/i }).click();
     const deal = await until(
-      () => s.one<{ value_cents: number; stage: string }>('select d.value_cents, d.stage::text as stage from deals d where d.lead_id = $1', [made!.id]),
+      () => s.one<{ value_cents: number; stage: string }>('select d.value_cents::float8 as value_cents, d.stage::text as stage from deals d where d.lead_id = $1', [made!.id]),
       (d) => d.value_cents > 0,
     );
     await snap(page, 'deal-made');
     step.check('the deal carries what the person typed: 25 000 kr', deal?.value_cents === 2_500_000, `deals row: ${JSON.stringify(deal)}`);
     const moved = await until(lead, (l) => l.status === 'opportunity');
     step.check('the contact becomes an opportunity', !!moved, `leads.status is ${(await lead())?.status}`);
+    step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    await ctx.close();
+  }
+  return step.result();
+}
+
+/**
+ * A person prices a deal as it is sold: a service by the month, a one-off fee, a term.
+ * FINDING 2026-12-16: the dialog asked for "Value" and nothing else. 24 000 kr a month
+ * was typed as 24 000, the board showed twelve times that, and the months were first
+ * asked for on the quote. There were two dialogs, one on the contact and one here.
+ */
+async function dealByHand(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
+  const step = new Step('deal: a monthly service, a one-off fee and a term, priced in the dialog');
+  const email = `hand-deal-${s.tag}@example.test`;
+  const name = `Handväg Affär ${s.tag}`;
+  const productName = `Fibre hand ${s.tag}`;
+  const made = await s.skill('manage_product', { action: 'create', name: productName, price_cents: 2_400_000, type: 'recurring' });
+  if (!step.check('there is a service sold at 24 000 kr a month', made.ok, made.error)) return step.result();
+  const productId = s.idOf(made.data, 'product');
+  await s.sql('update products set default_term_months = 36 where id = $1', [productId]);
+  const ctx = await signedIn(browser, cfg, admin);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
+  type Row = { id: string; value_cents: number; term_months: number | null; value_source: string; product_id: string | null; lines: Array<{ description: string; unit_price_cents: number; recurrence?: string }>; leads: string };
+  const row = () => s.one<Row>(
+    `select d.id, d.value_cents::float8 as value_cents, d.term_months, d.value_source, d.product_id, d.line_items as lines,
+            (select count(*) from leads where email = $1)::text as leads
+       from deals d join leads l on l.id = d.lead_id where l.email = $1 order by d.created_at desc limit 1`, [email]);
+  const squeezed = (text: string) => text.replace(/[\u00a0\u202f\s]/g, '');
+  try {
+    await page.goto(`${base}/admin/deals`, { waitUntil: 'domcontentloaded' });
+    const newDeal = page.getByRole('button', { name: /new deal/i }).first();
+    if (!step.check('the deals page opens for the person', await newDeal.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), `no "New Deal" button; page errors: ${errors.join(' | ') || 'none'}`)) { await snap(page, 'deals-not-open'); return step.result(); }
+    await newDeal.click();
+    const dialog = page.getByTestId('deal-dialog');
+    if (!step.check('the deal dialog opens', await dialog.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'no deal dialog')) { await snap(page, 'deal-dialog-missing'); return step.result(); }
+    // The customer is chosen or made in place, as on a quote and an invoice.
+    await dialog.getByTestId('customer-new-toggle').click();
+    await dialog.locator('#customer-name').fill(name);
+    await dialog.locator('#customer-email').fill(email);
+
+    await dialog.getByTestId('deal-line-product').first().click();
+    await page.getByRole('option', { name: new RegExp(productName) }).click();
+    step.check('the price says it is per month', await dialog.getByText('Price per month', { exact: true }).first().waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false), 'no "Price per month" label after choosing a monthly service');
+    const term = dialog.getByTestId('deal-term');
+    step.check('the contract term is asked for, starting at the service\'s usual 36 months', await term.waitFor({ state: 'visible', timeout: 5_000 }).then(() => term.inputValue(), () => '') === '36', `term field: "${await term.inputValue().catch(() => 'absent')}"`);
+    const first = squeezed(await dialog.getByTestId('deal-calculation').innerText());
+    step.check('the dialog shows what 24 000 a month for 36 months comes to', /24[.,]?000\D*permonth×36months=\D*864[.,]?000/.test(first) && /288[.,]?000\D*peryear/.test(first), first);
+
+    await dialog.getByTestId('deal-add-line').click();
+    await dialog.getByTestId('deal-line-description').last().fill('Installation');
+    await dialog.getByTestId('deal-line-price').nth(1).fill('5000');
+    const both = squeezed(await dialog.getByTestId('deal-calculation').innerText());
+    step.check('a one-off fee is added to the order value, not to the month', /5[.,]?000\D*once/.test(both) && /Ordervalue\D*869[.,]?000/.test(both) && /288[.,]?000\D*peryear/.test(both), both);
+    await snap(page, 'deal-dialog');
+
+    await dialog.getByTestId('deal-save').click();
+    const born = await until(row, (r) => !!r.id);
+    if (!step.check('the deal is created, and the customer with it', !!born && born.leads === '1', `deals row: ${JSON.stringify(born ?? null)}`)) { await snap(page, 'deal-not-created'); return step.result(); }
+    step.check('the row carries both lines, the term and the order value: 24 000 × 36 + 5 000',
+      born!.value_cents === 86_900_000 && born!.term_months === 36 && born!.value_source === 'estimate' && born!.product_id === productId
+        && born!.lines.map((l) => `${l.description}=${l.unit_price_cents}/${l.recurrence ?? 'one_time'}`).join('; ') === `${productName}=2400000/month; Installation=500000/one_time`,
+      JSON.stringify(born));
+
+    await page.goto(`${base}/admin/deals/${born!.id}`, { waitUntil: 'domcontentloaded' });
+    const card = page.getByTestId('deal-value');
+    if (!step.check('the deal page shows what is being sold', await card.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "What is being sold" on the deal')) { await snap(page, 'deal-page-missing'); return step.result(); }
+    const shown = squeezed(await card.innerText());
+    step.check('with the lines, the term, the calculation and that it is an estimate',
+      shown.includes(squeezed(productName)) && shown.includes('Installation') && /Contractterm:36months/.test(shown) && /Ordervalue\D*869[.,]?000/.test(shown) && /Estimate/.test(shown), shown);
+    const header = squeezed(await page.getByTestId('deal-header-value').innerText().catch(() => ''));
+    step.check('the amount at the top says what it is', /869[.,]?000\D*ordervalue/.test(header) && /24[.,]?000\D*\/mo/.test(header) && /36months/.test(header), header);
+    await page.screenshot({ path: join(OUT_DIR, 'deal-page.png'), fullPage: true }).catch(() => {});
+
+    // The same dialog changes the deal.
+    await page.getByTestId('deal-edit').click();
+    const edit = page.getByTestId('deal-dialog');
+    const editTerm = edit.getByTestId('deal-term');
+    if (!step.check('Edit opens the same dialog with the deal in it', await editTerm.waitFor({ state: 'visible', timeout: 10_000 }).then(() => editTerm.inputValue(), () => '') === '36' && await edit.getByTestId('deal-line').count() === 2, `term "${await editTerm.inputValue().catch(() => 'absent')}", ${await edit.getByTestId('deal-line').count()} lines`)) { await snap(page, 'deal-edit'); return step.result(); }
+    await editTerm.fill('24');
+    await snap(page, 'deal-edit');
+    await edit.getByTestId('deal-save').click();
+    const changed = await until(row, (r) => r.term_months === 24);
+    step.check('24 months instead: the order value follows, 24 000 × 24 + 5 000', changed?.value_cents === 58_100_000 && changed.lines.length === 2, JSON.stringify(changed ?? await row()));
+
+    // The board says what the figure is.
+    await page.goto(`${base}/admin/deals`, { waitUntil: 'domcontentloaded' });
+    const mine = page.locator('a, div').filter({ hasText: name }).filter({ hasText: /\/mo/ }).last();
+    const onBoard = await mine.waitFor({ state: 'visible', timeout: 30_000 }).then(() => mine.innerText(), () => '');
+    step.check('the card on the board carries the price per month and the term', /24[.,]?000\D*\/mo/.test(squeezed(onBoard)) && /24months/.test(squeezed(onBoard)), squeezed(onBoard).slice(0, 300));
+    await snap(page, 'deal-board');
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();
@@ -596,7 +692,7 @@ try {
   const base = baseUrlArg ?? (vite = await startVite(cfg, await freePort(5196))).baseUrl;
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, ticketByHand, serviceFromDeal]) {
+  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, dealByHand, ticketByHand, serviceFromDeal]) {
     try {
       results.push(await run(s, browser, cfg, admin, base));
     } catch (e) {

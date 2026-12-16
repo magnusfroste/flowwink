@@ -544,6 +544,7 @@ import { loadHome } from '../locale/load-home.ts';
 import { loadUiText as loadUiTextForMail } from '../locale/load-ui-text.ts';
 import { resolveUiText as resolveUiTextForMail } from '../locale/ui-text.ts';
 import { isExtractable } from '../documents/extractable.ts';
+import { dealBreakdown, readDealLines } from '../deals/deal-lines.ts';
 
 // ─── Skill → owning module (rollsvepet #102) ─────────────────────────────
 // The auth gate below authorizes non-admin staff per the skill's OWNING
@@ -8605,6 +8606,45 @@ async function executeGlobalBlocksAction(
 // Deals module handlers
 // =============================================================================
 
+/** What `value_cents` on a deal is — told with every answer that carries one. */
+const DEAL_VALUE_IS = 'The order value excl. VAT: one-time lines once, recurring lines for every month of term_months (twelve where none is stated). The typed estimate for a deal without lines.';
+
+/** A deal row with what its lines add up to beside it. */
+function withDealValue(deal: Record<string, unknown>): Record<string, unknown> {
+  return { ...deal, value: dealBreakdown(deal.line_items, deal.term_months) };
+}
+
+/** The lines and the term an agent sent with manage_deal, or the refusal that says what is wrong with them. */
+function readGivenDealLines(args: Record<string, unknown>):
+  { lines?: unknown[]; term?: number | null } | { refusal: Record<string, unknown> } {
+  const out: { lines?: unknown[]; term?: number | null } = {};
+  if (args.line_items !== undefined && args.line_items !== null) {
+    const read = readDealLines(args.line_items);
+    if ('error' in read) {
+      return { refusal: {
+        error: read.error, code: 'INVALID_INPUT', retryable: true,
+        hint: 'A line: { description, qty, unit_price_cents, recurrence: one_time|month|year, product_id?, discount_pct? }. unit_price_cents is the price of ONE unit per period, excl. VAT, in minor units.',
+      } };
+    }
+    out.lines = read.lines;
+  }
+  if (args.term_months !== undefined) {
+    if (args.term_months === null || args.term_months === '') {
+      out.term = null;
+    } else {
+      const n = Number(args.term_months);
+      if (!Number.isInteger(n) || n <= 0) {
+        return { refusal: {
+          error: `term_months must be a whole number of months above zero (got ${JSON.stringify(args.term_months)})`,
+          code: 'INVALID_INPUT', retryable: true, hint: 'The contract term the recurring lines are sold for, e.g. 36. null clears it.',
+        } };
+      }
+      out.term = n;
+    }
+  }
+  return out;
+}
+
 async function executeDealsAction(
   supabase: SupabaseClient,
   skillName: string,
@@ -8623,7 +8663,7 @@ async function executeDealsAction(
 
     let staleQuery = supabase
       .from('deals')
-      .select('id, stage, value_cents, currency, lead_id, expected_close, updated_at, notes, product:products(name), lead:leads(id, name, email, company:companies(id, name))')
+      .select('id, stage, value_cents, line_items, term_months, value_source, currency, lead_id, expected_close, updated_at, notes, product:products(name), lead:leads(id, name, email, company:companies(id, name))')
       .not('stage', 'in', '(closed_won,closed_lost)')
       .lt('updated_at', cutoff.toISOString())
       .order('updated_at', { ascending: true })
@@ -8640,6 +8680,11 @@ async function executeDealsAction(
         deal_id: d.id,
         stage: d.stage,
         value_cents: d.value_cents,
+        // What the value is made of: the lines, the term and what they add up to.
+        line_items: d.line_items ?? [],
+        term_months: d.term_months ?? null,
+        value_source: d.value_source ?? 'estimate',
+        value: dealBreakdown(d.line_items, d.term_months),
         currency: d.currency,
         lead_id: d.lead_id,
         contact_name: d.lead?.name || d.lead?.email || null,
@@ -8712,13 +8757,13 @@ async function executeDealsAction(
   if (action === 'list') {
     const { stage, lead_id } = args as any;
     let query = supabase.from('deals')
-      .select('id, value_cents, currency, stage, lead_id, product_id, expected_close, notes, closed_at, lost_reason, lost_note, created_at, updated_at')
+      .select('id, value_cents, currency, stage, lead_id, product_id, line_items, term_months, value_source, value_quote_id, expected_close, notes, closed_at, lost_reason, lost_note, created_at, updated_at')
       .order('updated_at', { ascending: false }).limit(50);
     if (stage) query = query.eq('stage', stage);
     if (lead_id) query = query.eq('lead_id', lead_id);
     const { data, error } = await query;
     if (error) throw new Error(`List deals failed: ${error.message}`);
-    return { deals: data || [] };
+    return { deals: (data || []).map(withDealValue), value_cents_is: DEAL_VALUE_IS };
   }
 
   if (action === 'get') {
@@ -8730,11 +8775,14 @@ async function executeDealsAction(
     if (!data) {
       return { found: false, error: `Deal ${deal_id} not found` };
     }
-    return data;
+    return { ...withDealValue(data), value_cents_is: DEAL_VALUE_IS };
   }
 
   if (action === 'create') {
     const { value_cents = 0, currency, stage: requestedStage, product_id, expected_close, notes, company_id, company_name, lead_name, lead_email } = args as any;
+    // What is being sold: lines (product, quantity, price, period) and the term.
+    const given = readGivenDealLines(args);
+    if ('refusal' in given) return given.refusal;
     // A new deal starts at the pipeline's FIRST open stage — the one the kanban
     // shows leftmost — not at 'proposal' (60 %), which put every agent-created
     // deal three steps into the funnel and inflated the weighted forecast
@@ -8815,9 +8863,15 @@ async function executeDealsAction(
 
     const { data, error } = await supabase.from('deals').insert({
       value_cents, currency, stage, lead_id, product_id, expected_close, notes,
-    }).select('id, stage, value_cents, lead_id').single();
+      ...(given.lines ? { line_items: given.lines } : {}),
+      ...(given.term !== undefined ? { term_months: given.term } : {}),
+    }).select('id, stage, value_cents, lead_id, line_items, term_months, value_source').single();
     if (error) throw new Error(`Create deal failed: ${error.message}`);
-    return { deal_id: data.id, stage: data.stage, value_cents: data.value_cents, lead_id: data.lead_id, auto_created_lead };
+    return {
+      deal_id: data.id, stage: data.stage, value_cents: data.value_cents, lead_id: data.lead_id, auto_created_lead,
+      line_items: data.line_items, term_months: data.term_months, value_source: data.value_source,
+      value: dealBreakdown(data.line_items, data.term_months), value_cents_is: DEAL_VALUE_IS,
+    };
   }
 
   // Lost discipline (Odoo pattern): when a deal transitions to closed_lost,
@@ -8843,6 +8897,35 @@ async function executeDealsAction(
     for (const k of allowed) {
       if (rest[k] !== undefined) updateData[k] = rest[k];
     }
+    const given = readGivenDealLines(rest);
+    if ('refusal' in given) return given.refusal;
+    if (given.lines) updateData.line_items = given.lines;
+    if (given.term !== undefined) updateData.term_months = given.term;
+    // A deal that has lines derives its value and its product from them, and a
+    // quoted deal is what the customer was sent. Saying so beats a write that
+    // reports success and changes nothing.
+    if (given.lines || given.term !== undefined || rest.value_cents !== undefined || rest.product_id !== undefined) {
+      const { data: current, error: currentErr } = await supabase.from('deals')
+        .select('line_items, value_source, value_quote_id').eq('id', deal_id).maybeSingle();
+      if (currentErr) throw new Error(`Update deal failed: ${currentErr.message}`);
+      if (!current) return { found: false, error: `Deal ${deal_id} not found` };
+      const hasLines = Array.isArray(current.line_items) && current.line_items.length > 0;
+      if ((given.lines || given.term !== undefined) && current.value_source !== 'estimate') {
+        return {
+          error: `This deal's lines and term follow its quote (value_source: ${current.value_source}).`,
+          code: 'INVALID_INPUT', retryable: false,
+          hint: `Change the quote instead (manage_quote, quote_id ${current.value_quote_id}); the deal follows what the customer was sent. A rejected or expired quote makes the deal an estimate again.`,
+        };
+      }
+      if (hasLines && !given.lines && (rest.value_cents !== undefined || rest.product_id !== undefined)) {
+        return {
+          error: 'This deal has lines: its value_cents and product_id are derived from them and cannot be set on their own.',
+          code: 'INVALID_INPUT', retryable: true,
+          hint: 'Pass line_items (the whole list: [{ description, qty, unit_price_cents, recurrence, product_id? }]) and term_months. line_items: [] turns the deal back into a plain estimate that takes value_cents.',
+          line_items: current.line_items,
+        };
+      }
+    }
     if (Object.keys(updateData).length === 0) {
       throw new Error('No updatable fields provided');
     }
@@ -8855,9 +8938,13 @@ async function executeDealsAction(
     updateData.updated_at = new Date().toISOString();
     const { data, error } = await supabase.from('deals')
       .update(updateData)
-      .eq('id', deal_id).select('id, stage, lost_reason').single();
+      .eq('id', deal_id).select('id, stage, lost_reason, value_cents, line_items, term_months, value_source').single();
     if (error) throw new Error(`Update deal failed: ${error.message}`);
-    return { deal_id: data.id, stage: data.stage, status: 'updated', ...(data.lost_reason ? { lost_reason: data.lost_reason } : {}) };
+    return {
+      deal_id: data.id, stage: data.stage, status: 'updated', ...(data.lost_reason ? { lost_reason: data.lost_reason } : {}),
+      value_cents: data.value_cents, term_months: data.term_months, value_source: data.value_source,
+      value: dealBreakdown(data.line_items, data.term_months),
+    };
   }
 
   if (action === 'move_stage') {
@@ -14770,12 +14857,41 @@ async function executeDbAction(
           throw new Error('Quote needs at least one of: lead_id, deal_id, customer_email');
         }
         if (a._caller_user_id && !insertData.created_by) insertData.created_by = a._caller_user_id;
+        // A quote made for a deal, with no lines of its own, starts as the deal:
+        // its lines (each with its period), its term, its contact and currency.
+        // They are kept on the quote itself, as the admin keeps them, so a line
+        // that is no catalogue product still says "per month".
+        let fromDeal = 0;
+        if (insertData.deal_id && !(items && items.length)) {
+          const { data: deal, error: dealErr } = await supabase.from('deals')
+            .select('lead_id, currency, line_items, term_months').eq('id', insertData.deal_id).maybeSingle();
+          if (dealErr) throw new Error(`Create quote failed: could not read the deal: ${dealErr.message}`);
+          const dealLines = Array.isArray(deal?.line_items) ? deal.line_items as Record<string, unknown>[] : [];
+          if (deal && dealLines.length > 0) {
+            const taxRate = Number(insertData.tax_rate ?? 0.25);
+            const figures = dealBreakdown(dealLines.map((l) => ({ ...l, recurrence: 'one_time' })), null);
+            // A price on the deal is this customer's price; a line not priced yet stays open.
+            insertData.line_items = dealLines.map((l) => ({ ...l, unit_price_locked: Number(l.unit_price_cents) > 0 }));
+            insertData.tax_rate = taxRate;
+            insertData.subtotal_cents = figures.one_time_cents;
+            insertData.tax_cents = Math.round(figures.one_time_cents * taxRate);
+            insertData.total_cents = figures.one_time_cents + Math.round(figures.one_time_cents * taxRate);
+            if (insertData.default_term_months == null && deal.term_months) insertData.default_term_months = deal.term_months;
+            if (!insertData.lead_id) insertData.lead_id = deal.lead_id;
+            if (!insertData.currency && deal.currency) insertData.currency = deal.currency;
+            fromDeal = dealLines.length;
+          }
+        }
         if (!insertData.quote_number) insertData.quote_number = await generateQuoteNumber();
         const { data, error } = await supabase.from('quotes')
           .insert(insertData).select('id, quote_number').single();
         if (error) throw new Error(`Create quote failed: ${error.message}`);
         const itemsInserted = await insertQuoteItems(data.id, items);
-        return { created: true, quote_id: data.id, quote_number: data.quote_number, items_inserted: itemsInserted };
+        return {
+          created: true, quote_id: data.id, quote_number: data.quote_number, items_inserted: itemsInserted,
+          ...(fromDeal ? { lines_from_deal: fromDeal, default_term_months: insertData.default_term_months ?? null,
+            note: 'The quote starts with the deal\'s lines and term. Pass items to manage_quote update to replace them.' } : {}),
+        };
       }
 
       if (action === 'update') {

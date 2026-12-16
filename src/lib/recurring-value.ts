@@ -95,64 +95,167 @@ export function computeRecurringRollup(
   };
 }
 
-// ── the deal's headline ─────────────────────────────────────────────────────
+// ── the deal's value ────────────────────────────────────────────────────────
 
 /** Which derived figure headlines a recurring deal. Site-configurable
  *  (sales_pipeline.deal_value_basis) — data, not a code branch. */
 export type DealValueBasis = 'per_period' | 'arr' | 'tcv';
 
-export interface DealHeadline {
-  /** The amount to display. */
-  cents: number;
-  /** Short dimension label to render after the amount: '/mo', '/yr', 'ARR',
-   *  'TCV' — empty for a one-time deal (today's rendering, unchanged). */
-  suffix: string;
-  /** The per-period price as secondary context when the headline is a rollup
-   *  (e.g. headline "120 000 ARR", secondary "10 000/mo"). Null when redundant. */
-  secondaryCents: number | null;
-  secondarySuffix: string;
+/** A line as a deal keeps it: the quote's line shape (deals.line_items). */
+export interface DealLine extends RecurringLineInput {
+  description?: string | null;
+  product_id?: string | null;
+  unit_price_locked?: boolean;
 }
 
-/** The minimal product facts the headline needs (joined onto the deal). */
+/** The minimal product facts a deal without stored lines is read through. */
 export interface DealProductFacts {
   type?: 'one_time' | 'recurring' | null;
   billing_interval?: 'month' | 'year' | null;
   default_term_months?: number | null;
 }
 
-const PERIOD_SUFFIX: Record<'month' | 'year', string> = { month: '/mo', year: '/yr' };
+/** What `dealValue` reads off a deal. */
+export interface DealValueInput {
+  /** The order value while the deal has lines; the typed estimate without. */
+  value_cents?: number | null;
+  line_items?: DealLine[] | null;
+  term_months?: number | null;
+  /** Only read when the row carries no `line_items` at all (a database that has
+   *  not taken the lines yet): the deal is then its product at value_cents per period. */
+  product?: DealProductFacts | null;
+}
+
+export interface DealValue {
+  /** The headline amount, in the configured basis. */
+  cents: number;
+  /** What the headline is: '' for a plain amount, '/mo', '/yr', 'ARR',
+   *  'first year' (ARR plus the one-time lines) or 'TCV'. */
+  suffix: string;
+  /** The recurring price as context under a rolled-up headline; null when the
+   *  headline already is that price or nothing recurs. */
+  secondaryCents: number | null;
+  secondarySuffix: string;
+  /** The contract term, when something recurs and it is known. */
+  termMonths: number | null;
+  /** Σ one-time lines. */
+  oneTimeCents: number;
+  /** Σ recurring lines per month. */
+  monthlyCents: number;
+  /** monthly × 12. */
+  yearlyCents: number;
+  /** The whole order: one-time + monthly × term (twelve months where no term
+   *  is stated) — what deals.value_cents holds while the deal has lines. */
+  orderValueCents: number;
+  /** True when the term is not known and the order value assumes twelve months. */
+  termAssumed: boolean;
+  hasRecurring: boolean;
+  /** Does the deal say what is being sold, or is it only an estimate? */
+  hasLines: boolean;
+}
+
+/** The lines a deal is read through: its own, or — on a row that carries none
+ *  at all — its product at value_cents per period. */
+export function dealLines(deal: DealValueInput): DealLine[] {
+  if (Array.isArray(deal.line_items)) return deal.line_items;
+  if (!deal.product) return [];
+  const recurring = deal.product.type === 'recurring';
+  return [{
+    qty: 1,
+    unit_price_cents: deal.value_cents ?? 0,
+    recurrence: recurring ? (deal.product.billing_interval === 'year' ? 'year' : 'month') : 'one_time',
+  }];
+}
 
 /**
- * Derive what a deal's value display should say. `valueCents` is the deal's
- * stored amount — for a product-seeded deal that's the product's per-period
- * price. A one-time deal (or no product) returns the plain amount, exactly as
- * today: the degenerate case stays silent.
+ * What a deal is worth, and what the figure IS. One reader for every place a
+ * deal's value is shown or summed: the lines and the term decide; a deal
+ * without lines is the plain amount somebody typed.
+ *
+ *   per_period  the recurring price per month (per year when every recurring
+ *               line is yearly)
+ *   arr         a year of it: one-time lines + 12 × monthly
+ *   tcv         the order value over the term; without a term, the year
  */
-export function dealHeadline(
-  product: DealProductFacts | null | undefined,
-  valueCents: number,
-  basis: DealValueBasis,
-): DealHeadline {
-  if (product?.type !== 'recurring') {
-    return { cents: valueCents, suffix: '', secondaryCents: null, secondarySuffix: '' };
-  }
-  const interval = product.billing_interval ?? 'month';
-  const perPeriod = { cents: valueCents, suffix: PERIOD_SUFFIX[interval] };
-  const monthly = interval === 'year' ? Math.round(valueCents / 12) : valueCents;
+export function dealValue(deal: DealValueInput, basis: DealValueBasis): DealValue {
+  const lines = dealLines(deal);
+  const stored = deal.value_cents ?? 0;
+  const term = deal.term_months
+    ?? (Array.isArray(deal.line_items) ? null : deal.product?.default_term_months ?? null);
+  const plain: DealValue = {
+    cents: stored, suffix: '', secondaryCents: null, secondarySuffix: '', termMonths: null,
+    oneTimeCents: stored, monthlyCents: 0, yearlyCents: 0, orderValueCents: stored,
+    termAssumed: false, hasRecurring: false, hasLines: lines.length > 0,
+  };
+  if (lines.length === 0) return plain;
 
-  if (basis === 'arr') {
-    return { cents: monthly * 12, suffix: 'ARR', secondaryCents: perPeriod.cents, secondarySuffix: perPeriod.suffix };
+  const r = computeRecurringRollup(lines, term);
+  if (!r.hasRecurring) {
+    return { ...plain, cents: r.oneTimeCents, oneTimeCents: r.oneTimeCents, orderValueCents: r.oneTimeCents };
   }
-  if (basis === 'tcv') {
-    const term = product.default_term_months ?? null;
-    // Without a term TCV is unknowable — fall back to ARR rather than lie.
-    if (term == null) {
-      return { cents: monthly * 12, suffix: 'ARR', secondaryCents: perPeriod.cents, secondarySuffix: perPeriod.suffix };
-    }
-    return { cents: monthly * term, suffix: 'TCV', secondaryCents: perPeriod.cents, secondarySuffix: perPeriod.suffix };
+  const orderValueCents = r.termMissing ? computeRecurringRollup(lines, term ?? 12).tcvCents : r.tcvCents;
+  const allYearly = lines.every((l) => l.recurrence !== 'month');
+  const period = allYearly
+    ? { cents: r.arrCents, suffix: '/yr' }
+    : { cents: r.mrrCents, suffix: '/mo' };
+  const base = {
+    termMonths: term ?? null,
+    oneTimeCents: r.oneTimeCents, monthlyCents: r.mrrCents, yearlyCents: r.arrCents,
+    orderValueCents, termAssumed: r.termMissing, hasRecurring: true, hasLines: true,
+  };
+  const year = {
+    cents: r.oneTimeCents + r.arrCents,
+    suffix: r.oneTimeCents > 0 ? 'first year' : 'ARR',
+    secondaryCents: period.cents, secondarySuffix: period.suffix,
+  };
+  if (basis === 'per_period') {
+    return { ...base, cents: period.cents, suffix: period.suffix, secondaryCents: null, secondarySuffix: '' };
   }
-  // per_period — today's number, now carrying its dimension.
-  return { cents: perPeriod.cents, suffix: perPeriod.suffix, secondaryCents: null, secondarySuffix: '' };
+  // Without a term the order value is unknowable — the year rather than a guess.
+  if (basis === 'tcv' && !r.termMissing) {
+    return { ...base, cents: r.tcvCents, suffix: 'TCV', secondaryCents: period.cents, secondarySuffix: period.suffix };
+  }
+  return { ...base, ...year };
+}
+
+/**
+ * The context line under a deal's amount: "24 000 kr/mo · 36 months" — the
+ * price per period (unless the headline already is it), what is paid once, and
+ * the term. Null for a deal that is one plain amount.
+ */
+export function dealValueContext(v: DealValue, money: (cents: number) => string): string | null {
+  if (!v.hasRecurring) return null;
+  const parts: string[] = [];
+  if (v.secondaryCents != null) parts.push(`${money(v.secondaryCents)}${v.secondarySuffix}`);
+  if (v.oneTimeCents > 0) parts.push(`${money(v.oneTimeCents)} once`);
+  if (v.termMonths) parts.push(v.termMonths === 1 ? '1 month' : `${v.termMonths} months`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/**
+ * The calculation a seller is shown while pricing a deal, one sentence per
+ * fact: "24 000 kr per month × 36 months = 864 000 kr", what is paid once, the
+ * order value and the yearly figure. Empty for a deal with nothing recurring
+ * and one line (the amount speaks for itself).
+ */
+export function dealCalculation(v: DealValue, money: (cents: number) => string): string[] {
+  if (!v.hasLines) return [];
+  if (!v.hasRecurring) return [`Order value ${money(v.orderValueCents)}`];
+  const months = v.termMonths ?? 12;
+  const out = [
+    `${money(v.monthlyCents)} per month × ${months} months = ${money(v.monthlyCents * months)}`
+      + (v.termAssumed ? ' (no term stated: counted as twelve months)' : ''),
+  ];
+  if (v.oneTimeCents > 0) out.push(`${money(v.oneTimeCents)} once`);
+  out.push(`Order value ${money(v.orderValueCents)} · ${money(v.yearlyCents)} per year`);
+  return out;
+}
+
+/** "Internet Services +1": what a deal sells, in the space a card has. */
+export function dealProductsLabel(deal: { line_items?: DealLine[] | null }, fallback?: string | null): string | null {
+  const named = (deal.line_items ?? []).map((l) => (l.description ?? '').trim()).filter(Boolean);
+  if (named.length === 0) return fallback?.trim() || null;
+  return named.length === 1 ? named[0] : `${named[0]} +${named.length - 1}`;
 }
 
 // ── quote → contract inheritance ────────────────────────────────────────────
