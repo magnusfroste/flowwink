@@ -224,13 +224,23 @@ export function DealDialog({ open, onOpenChange, leadId, deal }: DealDialogProps
 
           {followsQuote ? (
             <div className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="deal-follows-quote">
-              <p>
-                The lines and the term follow the quote the customer was sent
-                {deal.value_quote_id && (
-                  <> — <Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-primary hover:underline">open the quote</Link> to change them</>
-                )}
-                .
-              </p>
+              {deal.value_source === 'signed' ? (
+                <p>
+                  The lines and the term are what the customer signed
+                  {deal.value_quote_id && (
+                    <> — <Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-primary hover:underline">open the quote</Link> to read them</>
+                  )}
+                  .
+                </p>
+              ) : (
+                <p>
+                  The lines and the term follow the quote the customer was sent
+                  {deal.value_quote_id && (
+                    <> — <Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-primary hover:underline">open the quote</Link> to change them</>
+                  )}
+                  .
+                </p>
+              )}
               <ul className="mt-2 space-y-0.5 text-muted-foreground">
                 {dealCalculation(dealValue(deal, 'tcv'), money).map((line) => <li key={line}>{line}</li>)}
               </ul>

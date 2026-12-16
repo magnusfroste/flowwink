@@ -5320,6 +5320,7 @@ export type Database = {
           id: string
           new_value: string | null
           old_value: string | null
+          reason: string | null
         }
         Insert: {
           changed_at?: string
@@ -5329,6 +5330,7 @@ export type Database = {
           id?: string
           new_value?: string | null
           old_value?: string | null
+          reason?: string | null
         }
         Update: {
           changed_at?: string
@@ -5338,6 +5340,7 @@ export type Database = {
           id?: string
           new_value?: string | null
           old_value?: string | null
+          reason?: string | null
         }
         Relationships: [
           {

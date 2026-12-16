@@ -928,7 +928,30 @@ beside its payload, so an operator branches instead of guessing:
   quoted` with the quote's lines (`deal_follows_its_quote`), and a rejected or
   expired one makes it an `estimate` again. One dialog (`DealDialog`) makes and
   changes a deal. `manage_deal` refuses `value_cents` on a deal that has lines,
-  and lines on a deal that is quoted. `signed` is reserved.
+  and lines on a deal that is quoted or signed.
+- **A deal moves itself (2026-12-16).** What the customer was sent and what the
+  customer signed move the deal, in the database, whoever did the step: a quote
+  of the deal sent → `proposal`; accepted → `negotiation` where an agreement
+  follows (`quotes.accept_behavior = 'contract'`, read by
+  `quote_accept_means_agreement()`), `closed_won` where the accepted quote is the
+  order; the agreement built on the quote signed → `closed_won`, `value_source:
+  signed`, with that quote's lines (`deal_takes_quote`). A move by a fact goes
+  FORWARD only and happens once, when the fact happens (`deal_moves_forward`,
+  `deal_is_won_by`): a seller's later move stands, a column taken off the board
+  is not moved to, a lost deal stays lost through a quote and is won by a
+  signature. The mover writes `stage` (never `stage_id` alone — `deal.won`,
+  `deal.stage_changed` and the contact rule are `UPDATE OF stage`) and states
+  why for the length of its write (`app.deal_move_reason` →
+  `deal_history.reason`, shown beside the stage and in the history). The contact
+  follows the deal by the row's rule: a deal makes it an opportunity
+  (`deal_makes_its_contact_an_opportunity`), a won deal makes it and its company
+  customers and stamps `converted_at` (`handle_deal_won`, the baseline's) — no
+  browser code sets a contact's status because of a deal (a guard discovers one
+  that does). A deal made by
+  hand starts in the board's first column, and every stage picker reads the
+  board (`useDealStageOptions`; a guard finds a `<SelectItem value="proposal">`).
+  Nothing was moved in hindsight: a migration never raises `deal.won` for an old
+  acceptance. A new document that binds the customer calls `deal_is_won_by`.
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

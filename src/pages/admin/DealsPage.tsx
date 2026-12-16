@@ -4,7 +4,7 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { LensToggle } from '@/components/admin/LensToggle';
 import { useOwnershipLens } from '@/hooks/useOwnershipLens';
-import { usePipelineStages } from '@/hooks/usePipelineStages';
+import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import { applyLens } from '@/lib/ownership';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { StatCard } from '@/components/admin/StatCard';
@@ -70,15 +70,7 @@ export default function DealsPage() {
   const valueBasis = pipelineSettings?.deal_value_basis ?? 'arr';
   // The stage dropdown renders the configured pipeline — the same rows the
   // kanban shows as columns. Fallback mirrors the seed until config loads.
-  const { data: pipelineStages = [] } = usePipelineStages('deal');
-  const stageOptions = pipelineStages.length
-    ? pipelineStages
-    : [
-        { key: 'lead', name: 'New' }, { key: 'prospecting', name: 'Prospecting' },
-        { key: 'qualified', name: 'Qualified' }, { key: 'proposal', name: 'Proposal' },
-        { key: 'negotiation', name: 'Negotiation' }, { key: 'closed_won', name: 'Won' },
-        { key: 'closed_lost', name: 'Lost' },
-      ];
+  const stageOptions = useDealStageOptions();
   // A deal's value renders with what it is (24 000/mo for 36 months → 288 000
   // ARR by default, the price per month and the term under it); a one-time
   // deal is the plain amount.

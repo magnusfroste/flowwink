@@ -7,6 +7,7 @@
  *  - Public accept / reject (anonymous flow)
  */
 
+import { refreshDealViews } from '@/hooks/useDeals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -165,6 +166,7 @@ export function useSendQuote() {
     onSuccess: ({ url, emailSent, emailError }) => {
       qc.invalidateQueries({ queryKey: ['quotes'] });
       qc.invalidateQueries({ queryKey: ['quote'] });
+      refreshDealViews(qc);  // a sent quote moves its deal to Proposal
       navigator.clipboard?.writeText(url).catch(() => {});
       if (emailSent) {
         toast.success('Quote sent to customer — link copied');

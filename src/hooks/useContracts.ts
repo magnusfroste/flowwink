@@ -1,3 +1,4 @@
+import { refreshDealViews } from '@/hooks/useDeals';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -83,6 +84,7 @@ export function useUpdateContract() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['contracts'] });
+      refreshDealViews(qc);  // a signed agreement wins its deal
       toast({ title: 'Contract updated' });
     },
     onError: (err: Error) => {

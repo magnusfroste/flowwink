@@ -353,6 +353,8 @@ async function contactToDeal(s: Scenario, browser: Browser, cfg: StackConfig, ad
     );
     await snap(page, 'deal-made');
     step.check('the deal carries what the person typed: 25 000 kr', deal?.value_cents === 2_500_000, `deals row: ${JSON.stringify(deal)}`);
+    // FINDING 2026-12-16: a deal made by hand was born in Proposal, the column a sent quote moves a deal to.
+    step.check('a new deal starts in the board\'s first column', deal?.stage === 'lead', `stage: ${deal?.stage}`);
     const moved = await until(lead, (l) => l.status === 'opportunity');
     step.check('the contact becomes an opportunity', !!moved, `leads.status is ${(await lead())?.status}`);
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
@@ -600,8 +602,24 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       await customer.screenshot({ path: join(OUT_DIR, 'service-quote-as-customer.png'), fullPage: true }).catch(() => {});
       await visitor.close();
     }
+    // FINDING 2026-12-16: the quote went out and the deal sat where it had been dragged last; the deal page
+    // offered four stages on a board of seven.
+    const stand = () => s.one<{ stage: string; source: string; contact: string }>(
+      'select d.stage::text as stage, d.value_source as source, l.status::text as contact from deals d join leads l on l.id = d.lead_id where d.id = $1', [dealId]);
+    step.check('the sent quote moved the deal to Proposal', (await stand())?.stage === 'proposal', JSON.stringify(await stand()));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const why = page.getByTestId('deal-moved-because');
+    const said = await why.waitFor({ state: 'visible', timeout: 45_000 }).then(() => why.innerText(), () => '');
+    step.check('the deal page says it moved by itself, and why', /Moved here by itself: Quote .+ was sent to the customer\./.test(said), said || errors.join(' | ') || 'no reason beside the stage');
+    await page.getByRole('combobox', { name: 'Stage' }).click();
+    const offered = await page.getByRole('option').allInnerTexts();
+    await snap(page, 'deal-moved');
+    step.check('the stage can be set to any column of the board', ['New', 'Qualified', 'Proposal', 'Negotiation'].every((n) => offered.includes(n)) && offered.length >= 7, offered.join(', '));
+    await page.keyboard.press('Escape');
+
     await s.sql("update quotes set status = 'accepted', accepted_at = now() where id = $1", [quote!.id]);
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    step.check('the accepted quote moved it to Negotiation: the agreement is next', (await stand())?.stage === 'negotiation', JSON.stringify(await stand()));
+    await page.goto(`${base}/admin/quotes/${quote!.id}`, { waitUntil: 'domcontentloaded' });
     const draft = page.getByRole('button', { name: /draft contract/i }).first();
     if (!step.check('an accepted quote leads to the agreement', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft contract" on the accepted quote')) { await snap(page, 'service-accepted'); return step.result(); }
     await draft.click();
@@ -635,6 +653,15 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
 
     // The signature has its own steps too.
     await s.sql("update contracts set status = 'active', signed_at = now() where id = $1", [contract!.id]);
+    // FINDING 2026-12-16: the customer signed and the deal stayed in Negotiation.
+    const signedDeal = await stand();
+    step.check('the signature won the deal and made the contact a customer', `${signedDeal?.stage}|${signedDeal?.source}|${signedDeal?.contact}` === 'closed_won|signed|customer', JSON.stringify(signedDeal));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const wonWhy = page.getByTestId('deal-moved-because');
+    const wonSaid = await wonWhy.waitFor({ state: 'visible', timeout: 45_000 }).then(() => wonWhy.innerText(), () => '');
+    const badge = await page.getByTestId('deal-value-source').innerText().catch(() => '');
+    await page.screenshot({ path: join(OUT_DIR, 'deal-won.png'), fullPage: true }).catch(() => {});
+    step.check('the deal page shows it won by the signed agreement, its figures Signed', /Agreement .+ was signed\./.test(wonSaid) && badge.trim() === 'Signed', `${wonSaid} / ${badge}`);
     await page.goto(`${base}/admin/subscriptions`, { waitUntil: 'domcontentloaded' });
     const row = page.getByRole('row').filter({ hasText: `Colocation hand ${s.tag}` }).first();
     const listed = await row.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);

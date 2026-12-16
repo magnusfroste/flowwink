@@ -74,6 +74,12 @@ async function run(s: Scenario): Promise<void> {
     items: [{ description: `Fiber 1000/1000 ${s.tag}`, quantity: 1, unit_price_cents: 1_000_000, tax_rate_pct: 25 }],
   });
   const quoteId = s.idOf(quote, 'quote');
+  // The deal behind the quote (2026-12-16): the signed agreement is what wins it.
+  const dealLead = (await s.one<{ lead_id: string | null }>('select lead_id from quotes where id = $1', [quoteId]))?.lead_id
+    ?? s.idOf(await s.must('the customer is a contact', 'add_lead', { email: customerEmail, name: customerName, source: 'manual' }), 'lead');
+  const dealId = s.idOf(await s.must('with a deal being worked', 'manage_deal', {
+    action: 'create', lead_id: dealLead, stage: 'negotiation', value_cents: 24_000_000, notes: `battery sign-to-serve ${s.tag}` }), 'deal');
+  await s.sql('update quotes set deal_id = $1 where id = $2', [dealId, quoteId]);
 
   await s.mustRefuse('an agreement with no text is refused', 'manage_contract',
     { action: 'create', counterparty_name: customerName, title: `Battery tomt ${s.tag}` }, /empty contract|template_id|body/i);
@@ -260,6 +266,15 @@ async function run(s: Scenario): Promise<void> {
 
   const active = await s.one<{ status: string; signed_at: string | null; signer_email: string }>('select status, signed_at::text, signer_email from contracts where id = $1', [contractId]);
   s.check('the agreement is active, signed by the customer', active?.status === 'active' && active.signed_at != null && active.signer_email === customerEmail, JSON.stringify(active));
+  // FINDING 2026-12-16: the customer signed and the deal stayed in Negotiation until somebody dragged it.
+  const wonDeal = await s.one<{ stage: string; value_source: string; value_quote_id: string | null; closed: boolean; n: number; reason: string | null; contact: string }>(
+    `select d.stage::text as stage, d.value_source, d.value_quote_id, d.closed_at is not null as closed, jsonb_array_length(d.line_items) as n,
+            (select h.reason from deal_history h where h.deal_id = d.id and h.field = 'stage' order by h.changed_at desc limit 1) as reason,
+            (select l.status::text from leads l where l.id = d.lead_id) as contact
+       from deals d where d.id = $1`, [dealId]);
+  s.equal('the signature won the deal: Won, closed, its figures the signed quote\'s line', `${wonDeal?.stage}|${wonDeal?.value_source}|${wonDeal?.value_quote_id}|${wonDeal?.closed}|${wonDeal?.n}`, `closed_won|signed|${quoteId}|true|1`);
+  s.check('the history says which agreement', /^Agreement .+ was signed\.$/.test(wonDeal?.reason ?? ''), String(wonDeal?.reason));
+  s.equal('and the contact is a customer', wonDeal?.contact, 'customer');
   const sig = await s.sql<{ action: string; content_hash: string }>('select action, content_hash from contract_signatures where contract_id = $1', [contractId]);
   s.equal('one signature is on record', sig.map((r) => r.action).join(), 'accept');
   s.equal('its content hash covers title, body, value, version AND the appendix', sig[0]?.content_hash, expectedHash);

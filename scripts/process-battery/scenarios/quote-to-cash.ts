@@ -141,6 +141,13 @@ async function dealCarriesItsLines(s: Scenario): Promise<void> {
   await s.mustRefuse('a quoted deal\'s lines are changed on the quote, not on the deal', 'manage_deal', { action: 'update', deal_id: dealId, term_months: 12 }, /follow its quote/i);
   const history = await s.one<{ n: string }>(`select count(*) as n from deal_history where deal_id = $1 and field = 'value_source'`, [dealId]);
   s.check('the change of source is in the deal\'s history', Number(history?.n) >= 1, `${history?.n} rows`);
+  // FINDING 2026-12-16: the quote went out and the deal sat where it had been dragged last.
+  const moved = await s.one<{ stage: string; reason: string | null }>(
+    `select d.stage::text as stage, (select h.reason from deal_history h where h.deal_id = d.id and h.field = 'stage' order by h.changed_at desc limit 1) as reason
+       from deals d where d.id = $1`, [dealId]);
+  s.equal('the sent quote moved the deal to Proposal', moved?.stage, 'proposal');
+  s.check('and the history says why', /was sent to the customer/.test(moved?.reason ?? ''), String(moved?.reason));
+  s.equal('its contact is an opportunity', (await s.one<{ status: string }>('select status::text as status from leads where id = $1', [leadId]))?.status, 'opportunity');
 
   const no = await signQuote(String(sent.accept_token), 'reject', email);
   s.check('the customer declines', no.status === 200, `HTTP ${no.status}: ${JSON.stringify(no.body).slice(0, 200)}`);
@@ -151,6 +158,27 @@ async function dealCarriesItsLines(s: Scenario): Promise<void> {
   await s.must('the lines are taken away: a plain estimate again', 'manage_deal', { action: 'update', deal_id: dealId, line_items: [], value_cents: 5_000_000 });
   const plain = await read(dealId);
   s.equal('which takes the figure as typed', `${plain?.n}|${plain?.value_cents}|${plain?.term_months}|${plain?.product_id}`, '0|5000000|null|null');
+  s.equal('a declined quote leaves the deal where it stood', (await s.one<{ stage: string }>('select stage::text as stage from deals where id = $1', [dealId]))?.stage, 'proposal');
+
+  // ── The deal moves itself: accepted, where the accepted quote is the order ──
+  // (quotes.accept_behavior is 'invoice' here; sign-to-serve signs an agreement.)
+  await s.must('the seller moves it back to Qualified by hand', 'manage_deal', { action: 'move_stage', deal_id: dealId, stage: 'qualified' });
+  const second = await s.must('a new quote of the deal', 'manage_quote', {
+    action: 'create', deal_id: dealId, title: `Battery deal order ${s.tag}`, default_term_months: 12,
+    items: [{ product_id: productId, description: 'Internet', quantity: 1, unit_price_cents: 240_000, tax_rate_pct: 25 }],
+  });
+  const secondSent = await s.must('is sent', 'manage_quote', { action: 'send', id: s.idOf(second, 'quote') });
+  const yes = await signQuote(String(secondSent.accept_token), 'accept', email);
+  s.check('and the customer accepts it', yes.status === 200, `HTTP ${yes.status}: ${JSON.stringify(yes.body).slice(0, 200)}`);
+  const won = await s.one<{ stage: string; value_source: string; closed: boolean; value_quote_id: string | null; reasons: string }>(
+    `select d.stage::text as stage, d.value_source, d.closed_at is not null as closed, d.value_quote_id,
+            (select string_agg(h.new_value || ': ' || coalesce(h.reason, 'by hand'), ' / ' order by h.changed_at) from deal_history h where h.deal_id = d.id and h.field = 'stage') as reasons
+       from deals d where d.id = $1`, [dealId]);
+  s.equal('the accepted quote won the deal, and its figures are the signed ones', `${won?.stage}|${won?.value_source}|${won?.closed}|${won?.value_quote_id}`, `closed_won|signed|true|${s.idOf(second, 'quote')}`);
+  s.check('the history tells a hand move from a move by a fact', /qualified: by hand/.test(won?.reasons ?? '') && /closed_won: Quote .* was accepted by the customer/.test(won?.reasons ?? ''), String(won?.reasons));
+  const customer = await s.one<{ status: string; converted: boolean }>('select status::text as status, converted_at is not null as converted from leads where id = $1', [leadId]);
+  s.equal('and the contact is a customer', `${customer?.status}|${customer?.converted}`, 'customer|true');
+  await s.mustRefuse('a signed deal\'s lines are not changed on the deal', 'manage_deal', { action: 'update', deal_id: dealId, term_months: 6 }, /follow its quote/i);
 }
 
 async function run(s: Scenario): Promise<void> {

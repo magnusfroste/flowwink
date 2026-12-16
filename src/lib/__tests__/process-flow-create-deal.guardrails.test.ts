@@ -21,6 +21,8 @@ const section = readFileSync(
   resolve(__dirname, '../../../src/components/admin/DealSection.tsx'), 'utf-8');
 const dealsHook = readFileSync(
   resolve(__dirname, '../../../src/hooks/useDeals.ts'), 'utf-8');
+const moves = readFileSync(
+  resolve(__dirname, '../../../supabase/migrations/20261216200000_affaren-flyttar-sig-sjalv.sql'), 'utf-8');
 
 describe('create means create', () => {
   it('the deal step dispatches the open-create-deal event, not just a scroll', () => {
@@ -44,8 +46,12 @@ describe('the two funnels keep their own words', () => {
 
   it('the bridge exists: creating the first deal bumps the contact to opportunity', () => {
     // The contact-funnel status is a consequence of deal creation, not a step
-    // the user performs. If this auto-bump ever disappears, the funnels drift.
-    expect(dealsHook).toMatch(/updateLeadStatus\(data\.lead_id, 'opportunity', \{ onlyIfCurrentStatus: 'lead' \}\)/);
+    // the user performs — and not the browser's to remember (2026-12-16): the
+    // row does it, so a deal made by an agent or an import bumps the contact
+    // too. If this rule ever disappears, the funnels drift.
+    expect(moves).toMatch(/CREATE TRIGGER deals_make_their_contact_an_opportunity\s+AFTER INSERT ON public\.deals/);
+    expect(moves).toMatch(/SET status = 'opportunity'::public\.lead_status/);
+    expect(dealsHook).not.toMatch(/updateLeadStatus\(/);
   });
 
   it('the help text teaches the bridge', () => {

@@ -45,6 +45,25 @@ export function usePipelineStages(entityType: PipelineEntityType) {
   });
 }
 
+/** The seed's deal stages, shown until the configured board has loaded. */
+const DEFAULT_DEAL_STAGES: Array<Pick<PipelineStage, 'key' | 'name'>> = [
+  { key: 'lead', name: 'New' }, { key: 'prospecting', name: 'Prospecting' },
+  { key: 'qualified', name: 'Qualified' }, { key: 'proposal', name: 'Proposal' },
+  { key: 'negotiation', name: 'Negotiation' }, { key: 'closed_won', name: 'Won' },
+  { key: 'closed_lost', name: 'Lost' },
+];
+
+/**
+ * The stages a deal can be moved to: the business's own board, the same rows
+ * the kanban draws as columns. Every stage picker reads this — a picker with
+ * its own list offered four stages on a board of seven (the deal page, until
+ * 2026-12-16).
+ */
+export function useDealStageOptions(): Array<Pick<PipelineStage, 'key' | 'name'>> {
+  const { data: stages = [] } = usePipelineStages('deal');
+  return stages.length ? stages : DEFAULT_DEAL_STAGES;
+}
+
 /** Tailwind classes used to colour stage badges. Order matches sort_order. */
 const STAGE_COLOR_CYCLE = [
   'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300',

@@ -2,7 +2,8 @@
  * What a deal sells and what that adds up to (2026-12-16): the lines with
  * their period, the contract term, the calculation — and where the figures
  * come from. An estimate is the seller's own and is changed here; once a quote
- * is out with the customer the deal is that quote, and is changed there.
+ * is out with the customer the deal is that quote, and is changed there; a
+ * deal won on a signed agreement or an accepted order says Signed.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,16 +31,18 @@ export function DealValueCard({ deal, canEdit = true }: { deal: Deal; canEdit?: 
   const value = dealValue(deal, 'tcv');
   const calculation = dealCalculation(value, money);
   const source = SOURCE[deal.value_source ?? 'estimate'] ?? SOURCE.estimate;
+  // Quoted or signed: the figures are a document's, and are read and changed there.
+  const followsQuote = deal.value_source === 'quoted' || deal.value_source === 'signed';
 
   return (
     <section aria-label="What is being sold" data-testid="deal-value">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">What is being sold</h2>
-          <Badge variant={deal.value_source === 'quoted' ? 'default' : 'outline'} title={source.hint} data-testid="deal-value-source">
+          <Badge variant={followsQuote ? 'default' : 'outline'} title={source.hint} data-testid="deal-value-source">
             {source.label}
           </Badge>
-          {deal.value_source === 'quoted' && deal.value_quote_id && (
+          {followsQuote && deal.value_quote_id && (
             <Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-xs text-primary hover:underline">Open the quote</Link>
           )}
         </div>

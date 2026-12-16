@@ -1,3 +1,4 @@
+import { refreshDealViews } from '@/hooks/useDeals';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -322,6 +323,7 @@ export function useUpdateQuote() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote', data.id] });
+      if (data.deal_id) refreshDealViews(queryClient);  // its status moves the deal
       toast.success('Quote updated');
     },
     onError: (err: Error) => toast.error(err.message),
