@@ -16,6 +16,8 @@ const dealsHook = readFileSync(
   resolve(__dirname, '../../../src/hooks/useDeals.ts'), 'utf-8');
 const dealsPage = readFileSync(
   resolve(__dirname, '../../../src/pages/admin/DealsPage.tsx'), 'utf-8');
+const stagesHook = readFileSync(
+  resolve(__dirname, '../../../src/hooks/usePipelineStages.ts'), 'utf-8');
 const dealSection = readFileSync(
   resolve(__dirname, '../../../src/components/admin/DealSection.tsx'), 'utf-8');
 
@@ -61,7 +63,10 @@ describe('the stats read the configured pipeline and never drop a deal', () => {
 
 describe('the edit dropdown shows the same stages as the kanban', () => {
   it('DealsPage renders stage options from usePipelineStages, not a hardcoded list', () => {
-    expect(dealsPage).toMatch(/usePipelineStages\('deal'\)/);
+    // Through the one hook every stage picker reads (2026-12-16: the deal
+    // page had its own four-stage list beside this one).
+    expect(dealsPage).toMatch(/useDealStageOptions\(\)/);
+    expect(stagesHook).toMatch(/export function useDealStageOptions\(\)[\s\S]{0,200}usePipelineStages\('deal'\)/);
     expect(dealsPage).toMatch(/stageOptions\.map\(\(s\) => \(/);
     // The old hardcoded 4-active-option list must not return.
     expect(dealsPage).not.toMatch(/<SelectItem value="lead">Lead<\/SelectItem>/);
@@ -179,7 +184,7 @@ describe("a deal's first stage is 'New'; 'Lead' is the contact's word", () => {
   it('the seed, the pre-load fallback and the Odoo relabel agree on "New" for deal/lead', () => {
     expect(seedMigration).toMatch(/\('deal','lead','New'/);
     expect(seedMigration).toMatch(/\('lead','lead','Lead'/);
-    expect(dealsPage).toMatch(/\{ key: 'lead', name: 'New' \}/);
+    expect(stagesHook).toMatch(/\{ key: 'lead', name: 'New' \}/);
     expect(odooImport).toMatch(/lead: 'New', prospecting: 'Prospecting'/);
   });
 

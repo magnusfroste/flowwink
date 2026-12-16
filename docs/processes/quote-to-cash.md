@@ -74,6 +74,18 @@ and that term; once it is sent the deal says **Quoted** and follows the quote
 (its lines are then changed on the quote), and if the customer declines or the
 quote runs out the deal is the seller's **Estimate** again.
 
+The deal also moves by itself, so the board shows what has happened and not what
+somebody remembered to drag. Sending a quote of the deal moves it to
+**Proposal**. When the customer accepts, it moves to **Negotiation** where an
+agreement follows (Quotes → Settings: "accept means a contract"), and to **Won**
+where the accepted quote is the order. When the agreement is signed the deal is
+**Won**, its figures say **Signed**, and the contact becomes a customer. A move
+like this only goes forward and happens once: a seller who moves the deal
+somewhere else afterwards is not moved back, and the deal page says why it
+stands where it does ("Moved here by itself: Quote QUO-0001 was sent to the
+customer."). A deal marked lost stays lost when a quote goes out; a signature
+wins it.
+
 An admin (or the agent) drafts a quote: line items, a validity date, optionally
 a prepayment percentage. Above the approval threshold it first goes to a
 manager for sign-off. Sending mints a personal link and emails the customer.

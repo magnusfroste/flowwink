@@ -1,6 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
-import { updateLeadStatus } from '@/lib/lead-utils';
 import type { SkillSeed } from '@/lib/module-bootstrap';
 import { defineModule } from '@/lib/module-def';
 import {
@@ -124,6 +123,17 @@ A CONTACT has a lifecycle (prospect → lead → opportunity → customer — ad
 A DEAL has a pipeline stage. "Lead" on a contact means a person nobody has qualified yet;
 the deal stage KEY \`lead\` is the first column and is shown as "New" — a deal that exists
 is already past the contact's lead. Adding "a new lead" is add_lead, never a deal.
+### The stage moves itself
+What the customer was sent and what the customer signed move the deal, so do NOT
+move it yourself after those steps: a quote of the deal sent → \`proposal\`; the quote
+accepted → \`negotiation\` where an agreement follows (site setting quotes.accept_behavior
+= contract), \`closed_won\` where the accepted quote is the order; the agreement signed
+→ \`closed_won\` (value_source \`signed\`). Only forward, once per fact; a deal marked lost
+stays lost through a quote, a signature wins it. \`get\` tells where the deal stands.
+The contact follows by itself too: a deal makes it an opportunity, a won deal a
+customer — never set the contact's status to mirror a deal. move_stage is for what
+no document says: qualifying, losing a deal (with lost_reason), winning one agreed
+outside the system.
 ### Parameters
 - **action**: Required. list, get, create, update, move_stage.
 - **lead_id**: Required for create.
@@ -263,11 +273,7 @@ export const dealsModule = defineModule<DealModuleInput, DealModuleOutput>({
         return { success: false, error: error.message };
       }
 
-      try {
-        await updateLeadStatus(validated.lead_id, 'opportunity', { onlyIfCurrentStatus: 'lead' });
-      } catch (updateError) {
-        logger.warn('[DealsModule] Lead status update failed:', updateError);
-      }
+      // The contact becomes an opportunity by the row's own rule (deal_makes_its_contact_an_opportunity).
 
       return { success: true, id: data.id, stage: data.stage, value_cents: data.value_cents };
     } catch (error) {

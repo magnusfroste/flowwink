@@ -8,8 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useDeal, useUpdateDeal, useDeleteDeal, type DealStage } from '@/hooks/useDeals';
+import { useDeal, useUpdateDeal, useDeleteDeal, getDealStageInfo, type DealStage } from '@/hooks/useDeals';
 import { useAuth } from '@/hooks/useAuth';
+import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,7 +40,7 @@ import { useCrmTasks } from '@/hooks/useCrmTasks';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
-import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount } from '@/hooks/useDealsParity';
+import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount, useDealHistory } from '@/hooks/useDealsParity';
 import { Activity, Building, Calendar, DollarSign, Package, PanelRight, Share, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
@@ -79,6 +80,12 @@ export default function DealDetailPage() {
   const panel = useSidePanelState('deal-activity', 'tasks', true);
   const detailsPanel = useSidePanelState('deal', 'info');
   const { data: openTasks = [] } = useCrmTasks({ dealId: id });
+  const stageOptions = useDealStageOptions();
+  // Why the deal stands where it does, when a fact moved it there (a quote
+  // sent or accepted, an agreement signed) and nobody has moved it since.
+  const { data: history = [] } = useDealHistory(id);
+  const lastMove = history.find((h) => h.field === 'stage');
+  const movedBecause = lastMove?.reason && lastMove.new_value === deal?.stage ? lastMove.reason : null;
   // Both remembered open, then the window shrank: keep the Activity panel.
   useEffect(() => {
     if (panel.open && detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
@@ -420,12 +427,21 @@ export default function DealDetailPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="proposal">Proposal</SelectItem>
-                  <SelectItem value="negotiation">Negotiation</SelectItem>
-                  <SelectItem value="closed_won">Closed Won</SelectItem>
-                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                  {/* The business's own board — the columns of the kanban. */}
+                  {stageOptions.map((s) => (
+                    <SelectItem key={s.key} value={s.key}>{s.name}</SelectItem>
+                  ))}
+                  {/* A stage taken off the board still names the deals left in it. */}
+                  {!stageOptions.some((s) => s.key === deal.stage) && (
+                    <SelectItem value={deal.stage}>{getDealStageInfo(deal.stage).label}</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
+              {movedBecause && (
+                <span className="text-[13px] text-muted-foreground" data-testid="deal-moved-because">
+                  Moved here by itself: {movedBecause}
+                </span>
+              )}
             </div>
           </header>
 

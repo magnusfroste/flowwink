@@ -64,6 +64,8 @@ export interface DealHistoryEntry {
   new_value: string | null;
   changed_by: string | null;
   changed_at: string;
+  /** Why it moved, when a fact moved it (a quote sent, an agreement signed). */
+  reason?: string | null;
 }
 
 export function useDealHistory(dealId: string | undefined) {

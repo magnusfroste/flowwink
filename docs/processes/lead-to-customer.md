@@ -74,6 +74,7 @@ flowchart TD
 ## Known gaps (missing for L5)
 
 - ✅ Forecasting — `lead_pipeline_review` returns the weighted forecast (Σ deal value × stage probability, per-stage breakdown); Stage-3 verified. A deal's value is its order value: its lines over its contract term, or the estimate typed on a deal without lines (see quote-to-cash, "The work story")
+- ✅ The pipeline follows the facts — a deal makes its contact an opportunity; a quote sent moves the deal to Proposal, its acceptance to Negotiation (or Won where the accepted quote is the order), the signed agreement to Won; a won deal makes the contact a customer. In the database, whoever did the step; forward only, once per fact; the reason is kept in the deal's history (2026-12-16)
 - ✅ Duplicate handling — `find_duplicate_leads` (email normalization incl. plus-addressing/case) + `merge_leads` (score-summing survivor); Stage-3 verified
 - ✅ Lost reasons + win-rate — taxonomy (price/timing/competitor/no_response/other) + note on the lost transition; win/loss rollup in `lead_pipeline_review`
 - ⚠️ Multi-touch attribution — `get_attribution_report` (paidGrowth) returns campaign/source/medium over a window across leads + orders; full multi-touch weighting still basic

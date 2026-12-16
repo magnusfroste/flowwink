@@ -2,10 +2,10 @@ import { homeCurrency } from '@/lib/platform-fallbacks';
 import { convertAmount, type ExchangeRate } from '@/hooks/useDealsParity';
 import { logger } from '@/lib/logger';
 import { useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { updateLeadStatus, addLeadActivity } from '@/lib/lead-utils';
+import { addLeadActivity } from '@/lib/lead-utils';
 import { notifyDealWon } from '@/lib/slack-notify';
 import { useSalesPipelineSettings } from '@/hooks/useSiteSettings';
 import { usePipelineStages } from '@/hooks/usePipelineStages';
@@ -150,6 +150,17 @@ export function useDeal(id: string | undefined) {
   });
 }
 
+/**
+ * A quote sent or accepted and an agreement signed move the deal and its
+ * contact in the database (2026-12-16). Whoever does one of those in the admin
+ * calls this, so the board, the deal page and the contact show it at once.
+ */
+export function refreshDealViews(queryClient: QueryClient) {
+  for (const key of ['deals', 'deal', 'deal_history', 'leads', 'lead']) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
+
 export function useCreateDeal() {
   const queryClient = useQueryClient();
 
@@ -167,12 +178,24 @@ export function useCreateDeal() {
       notes?: string | null;
     }) => {
       const { line_items, ...rest } = deal;
+      // A new deal starts in the board's first column, as an agent's does. It
+      // used to be born in Proposal — the column a sent quote moves a deal to,
+      // so every hand-made deal read as "the customer has our quote".
+      let stage = deal.stage;
+      if (!stage) {
+        const { data: first, error: stageError } = await supabase.from('pipeline_stages')
+          .select('key').eq('entity_type', 'deal').eq('is_active', true)
+          .eq('is_won', false).eq('is_lost', false)
+          .order('sort_order', { ascending: true }).limit(1).maybeSingle();
+        if (stageError) logger.warn('The board could not be read; the deal starts in the first seeded stage:', stageError);
+        stage = ACTIVE_STAGES.includes(first?.key as DealStage) ? (first!.key as DealStage) : 'lead';
+      }
       const { data, error } = await supabase
         .from('deals')
         .insert({
           ...rest,
           ...(line_items?.length ? { line_items: line_items as unknown as Json } : {}),
-          stage: deal.stage || 'proposal',
+          stage,
           // No client-side currency fallback: the column default is the
           // instance's own currency. `|| 'USD'` here used to override it —
           // every deal on a Swedish instance was born in dollars.
@@ -183,10 +206,9 @@ export function useCreateDeal() {
 
       if (error) throw error;
 
-      // Auto-bump contact: lead → opportunity (Pipedrive/HubSpot pattern)
-      // Only bumps if currently 'lead' so we don't downgrade customers
+      // The contact becomes an opportunity by the row's own rule
+      // (deal_makes_its_contact_an_opportunity), whoever made the deal. Here: the timeline.
       try {
-        await updateLeadStatus(data.lead_id, 'opportunity', { onlyIfCurrentStatus: 'lead' });
         await addLeadActivity({
           leadId: data.lead_id,
           type: 'deal_created',
@@ -247,9 +269,10 @@ export function useUpdateDeal() {
 
       if (error) throw error;
 
-      // If closed_won, update lead status to customer via contract
+      // A won deal makes its contact a customer, and stamps the day, by the
+      // row's own rule (handle_deal_won) — an agent's move and a signed
+      // agreement included. Here: the timeline and the notification.
       if (updates.stage === 'closed_won' && data) {
-        await updateLeadStatus(data.lead_id, 'customer', { convertedAt: true });
         await addLeadActivity({
           leadId: data.lead_id,
           type: 'deal_closed_won',
