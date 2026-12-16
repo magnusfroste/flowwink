@@ -23220,6 +23220,15 @@ export type Database = {
         }
         Returns: Json
       }
+      contract_draft_asks: {
+        Args: {
+          p_company_id?: string
+          p_counterparty_name?: string
+          p_quote_id?: string
+          p_template_id: string
+        }
+        Returns: Json
+      }
       create_contract_from_template: {
         Args: {
           p_counterparty_email?: string

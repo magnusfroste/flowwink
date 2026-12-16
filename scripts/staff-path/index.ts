@@ -537,12 +537,16 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
   // Without a price of its own, as a service sold by quote is.
   const internet = await must('a service is sold by the month, without a list price', 'manage_product', { action: 'create', name: `Internet hand ${s.tag}`, price_cents: 0, type: 'recurring' });
   const colo = await must('and another', 'manage_product', { action: 'create', name: `Colocation hand ${s.tag}`, price_cents: 0, type: 'recurring' });
-  if (!lead || !internet || !colo) return step.result();
+  // Known by name only, as a customer is when the first quote goes out.
+  const customer = await must('the contact\'s company is known by name only', 'manage_company', { action: 'create', name: `Handväg Kund AB ${s.tag}` });
+  if (!lead || !internet || !colo || !customer) return step.result();
+  const companyId = s.idOf(customer, 'company');
+  await s.sql('update leads set company_id = $1 where id = $2', [companyId, s.idOf(lead, 'lead')]);
   const ids = { internet: s.idOf(internet, 'product'), colo: s.idOf(colo, 'product') };
   if (!await must('the first comes in two variants', 'manage_variant', { p_action: 'generate', p_product_id: ids.internet, p_attributes: [{ name: `Typ ${s.tag}`, values: ['Open', 'Dedicated'] }] })) return step.result();
   if (!await must('the second in one', 'manage_variant', { p_action: 'generate', p_product_id: ids.colo, p_attributes: [{ name: `Plats ${s.tag}`, values: ['Network'] }] })) return step.result();
   if (!await must('there is an order template', 'manage_contract_template', { action: 'create', name: `Order hand ${s.tag}`, contract_type: 'service', language: 'sv',
-    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}} beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
+    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}}, org.nr {{counterparty.org_number}}, {{counterparty.address}}, beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
   const deal = await must('there is a deal', 'manage_deal', { action: 'create', lead_id: s.idOf(lead, 'lead'), title: `Internet ${s.tag}` });
   if (!deal) return step.result();
   const dealId = s.idOf(deal, 'deal');
@@ -626,11 +630,30 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     // FINDING 2026-12-15: "Blank contract" was offered and always refused, and the dialog forgot the template when the page redrew.
     await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).click();
     await page.getByRole('option', { name: `Order hand ${s.tag}` }).click();
+    // FINDING 2026-12-16: the draft read "[KUNDENS ORGNR]" and "[KUNDENS ADRESS]". Nothing had asked; the dialog
+    // asked instead for a type, a status, a renewal and notes that the draft never took.
+    const draftDialog = page.getByRole('dialog');
+    const asked = await draftDialog.getByTestId('contract-draft-asks').waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    const labels = await draftDialog.locator('label').allInnerTexts();
+    step.check('the draft asks for the org number and the address the text needs, and says where they are kept',
+      asked && labels.includes('Org number') && labels.includes('Address') && (await draftDialog.getByTestId('contract-draft-asks').innerText()).includes(`Saved on Handväg Kund AB ${s.tag}`),
+      asked ? await draftDialog.getByTestId('contract-draft-asks').innerText() : errors.join(' | ') || 'the dialog asked for nothing');
+    step.check('and for nothing the draft does not take', !labels.some((l) => ['Type', 'Status', 'Renewal', 'Notice Days', 'Notes'].includes(l.trim())), labels.join(', '));
+    if (asked) {
+      await draftDialog.getByLabel('Org number', { exact: true }).fill('556677-8899');
+      await draftDialog.getByLabel('Address', { exact: true }).fill('Storgatan 1, 111 22 Stockholm');
+    }
     await snap(page, 'service-agreement');
-    await page.getByRole('dialog').getByRole('button', { name: /draft from template/i }).click();
+    await draftDialog.getByRole('button', { name: /draft from template/i }).click();
     const contract = await until(
-      () => s.one<{ id: string; a: string | null; i: string | null }>('select id, billing_amount_cents as a, billing_interval as i from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
-    if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract)}`)) return step.result();
+      () => s.one<{ id: string; a: string | null; i: string | null; b: string }>('select id, billing_amount_cents as a, billing_interval as i, body_markdown as b from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
+    if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract).slice(0, 300)}`)) return step.result();
+    const opened = await page.waitForURL(new RegExp(`/admin/contracts/${contract!.id}$`), { timeout: 30_000 }).then(() => true, () => false);
+    step.check('the draft opens: it is the next thing to read', opened, page.url());
+    step.check('its text names the customer with the org number and the address, no bracket left',
+      contract!.b.includes(`Handväg Kund AB ${s.tag}, org.nr 556677-8899, Storgatan 1, 111 22 Stockholm,`) && !/KUNDENS/.test(contract!.b), contract!.b.slice(0, 300));
+    const kept = await s.one<{ v: string | null }>(`select org_number || '|' || address as v from companies where id = $1`, [companyId]);
+    step.check('and the company keeps both, so the next agreement does not ask', kept?.v === '556677-8899|Storgatan 1, 111 22 Stockholm', JSON.stringify(kept));
 
     // FINDING 2026-12-15: the editor had no tables. One corrected word saved the price list as "PostAntalÀ-pris…", which is what the customer signs.
     await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
