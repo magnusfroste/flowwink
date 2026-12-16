@@ -905,6 +905,17 @@ beside its payload, so an operator branches instead of guessing:
   business keeps on with `store.storefront: false`. The last five readers of those (subscriptions, contracts, `my_quotes`,
   `create_ticket_from_portal`, webinar registrations) moved 2026-11-19; a guard
   scans every later migration for both shapes.
+- **A quote says what the price is (2026-12-16).** 24 000 kr a month for 36
+  months was accepted as "Total 24 000 kr". `quote_price_split(p_quote_id)` is
+  the one reader of what a quote costs per month, per year and once, and
+  `_shared/quote-price.ts` (`priceParts`, `perPeriod`, `termText`) the one place
+  that words it; page, mail, receipt, notice, portal and certificate use both. A
+  monthly and a one-time sum are added only over a stated contract term
+  (`termTotal`, excl. and incl. VAT) — `quotes.total_cents` adds them raw.
+  A certificate on an older hash shows the period and term as today's data. A quote's lines live in two places: read them with
+  `resolveSignedQuoteLines`, never `quote_items` alone (a quote written in the
+  admin was mailed without its lines). Whatever the page newly shows goes into
+  the signature payload, with a new `QUOTE_CONTENT_HASH_ALG`.
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

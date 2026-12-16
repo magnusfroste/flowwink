@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   buildQuoteSignaturePayload,
   invoiceLinesForSignedQuote,
+  QUOTE_ITEM_COLUMNS,
   QUOTE_CONTENT_HASH_ALG,
+  quoteHashCoverage,
   resolveSignedQuoteLines,
 } from '../../../supabase/functions/_shared/quote-lines';
 import { resolveQuoteLines } from '../quote-lines';
@@ -31,17 +33,19 @@ import { resolveQuoteLines } from '../quote-lines';
  * hashar aldrig en lista den inte kunde redogöra för.
  *
  * Gamla signaturer räknas ALDRIG om — det vore att förfalska historik. De bär
- * bar hex; nya bär `sha256-quote-v2:<hex>`. Certifikatsidan läser stämpeln och
+ * bar hex, de från 2026-08-23 `sha256-quote-v2:<hex>` (raderna), nya
+ * `sha256-quote-v3:<hex>` (också radernas period och avtalstiden). Certifikatsidan läser stämpeln och
  * redovisar varje signatur för exakt vad den täcker.
  */
 
 const root = process.cwd();
 const signFn = readFileSync(join(root, 'supabase/functions/quote-sign/index.ts'), 'utf8');
 const certPage = readFileSync(join(root, 'src/pages/SignatureCertificatePage.tsx'), 'utf8');
-const publicQuoteSql = readFileSync(
-  join(root, 'supabase/migrations/20260808120000_public-quote-by-token.sql'),
-  'utf8',
-);
+/** Den senaste definitionen av kundens vy — den som gäller, inte den första. */
+const migrations = join(root, 'supabase/migrations');
+const publicQuoteSql = readdirSync(migrations).sort().reverse()
+  .map((f) => readFileSync(join(migrations, f), 'utf8'))
+  .find((sql) => /CREATE OR REPLACE FUNCTION public\.get_public_quote\(/.test(sql))!;
 const contractSignFn = readFileSync(join(root, 'supabase/functions/contract-sign/index.ts'), 'utf8');
 
 /** Offertlammet: en agent-skriven rad, 1 798 kr exkl. moms → 2 247,50 kr. */
@@ -133,6 +137,39 @@ describe('REPRODUKTIONEN: hashen täcker de faktiska raderna', () => {
   });
 });
 
+describe('priset är ett pris per månad, per år eller en gång — och för hur länge (2026-12-16)', () => {
+  // Kunden godkände 24 000 kr/månad i 36 månader. Sidan sade "Total 24 000 kr",
+  // och varken perioden eller tiden ingick i det som signerades.
+  const monthly = { ...AGENT_ROW, products: { type: 'recurring', billing_interval: 'month' } };
+  const payloadOf = (row: object, header: object = QUOTE_HEADER) => {
+    const r = resolveSignedQuoteLines({ itemsReadOk: true, itemRows: [row], jsonbLines: [], totalCents: AGENT_QUOTE_TOTAL_CENTS });
+    if (!r.ok) throw new Error('unreachable');
+    return buildQuoteSignaturePayload({ quote: header as typeof QUOTE_HEADER, lines: r.lines });
+  };
+
+  it('radens period ingår i beviset', () => {
+    expect(JSON.parse(payloadOf(monthly)).line_items[0].recurrence).toBe('month');
+    expect(JSON.parse(payloadOf({ ...monthly, products: { type: 'recurring', billing_interval: null } })).line_items[0].recurrence).toBe('month');
+    expect(payloadOf(monthly)).not.toBe(payloadOf({ ...monthly, products: { type: 'recurring', billing_interval: 'year' } }));
+    expect(payloadOf(monthly)).not.toBe(payloadOf(AGENT_ROW));
+  });
+
+  it('avtalstiden ingår i beviset', () => {
+    expect(payloadOf(monthly, { ...QUOTE_HEADER, default_term_months: 36 })).not.toBe(payloadOf(monthly, { ...QUOTE_HEADER, default_term_months: 12 }));
+  });
+
+  it('en rad från adminpanelen bär sin egen period, och rabatten ger radens belopp', () => {
+    const r = resolveSignedQuoteLines({ itemsReadOk: true, itemRows: [], totalCents: 2400000,
+      jsonbLines: [{ description: 'Internet', qty: 2, unit_price_cents: 1500000, discount_pct: 20, recurrence: 'month' }] });
+    expect(r.ok && r.lines[0]).toMatchObject({ recurrence: 'month', discount_pct: 20, line_total_cents: 2400000 });
+  });
+
+  it('signeringen läser perioden ur produkten', () => {
+    expect(signFn).toMatch(/\.select\(QUOTE_ITEM_COLUMNS\)/);
+    expect(QUOTE_ITEM_COLUMNS).toMatch(/products\(type, billing_interval\)/);
+  });
+});
+
 describe('fail closed: ett bevis som inte kunde byggas får aldrig se ut som ett bevis', () => {
   it('en misslyckad läsning av quote_items vägrar — den tolkas ALDRIG som "inga rader"', () => {
     const resolved = resolveSignedQuoteLines({
@@ -199,7 +236,7 @@ describe('fail closed: ett bevis som inte kunde byggas får aldrig se ut som ett
 describe('EN regel om var raderna bor — de tre uttrycken måste vara överens', () => {
   it('tabellen vinner i alla tre lagren: SQL, adminpanelen och signeringen', () => {
     // 1. SQL (kundens sida): quote_items först, JSONB som fallback.
-    expect(publicQuoteSql).toMatch(/FROM public\.quote_items qi WHERE qi\.quote_id = v_quote\.id/);
+    expect(publicQuoteSql).toMatch(/FROM public\.quote_items qi\s[^;]*WHERE qi\.quote_id = v_quote\.id/);
     expect(publicQuoteSql).toMatch(/IF jsonb_array_length\(v_items\) = 0 THEN/);
 
     // 2 + 3. Adminpanelens resolver och signeringens resolver ger samma ursprung
@@ -218,7 +255,7 @@ describe('EN regel om var raderna bor — de tre uttrycken måste vara överens'
     // Fälten som SQL:en bygger sitt item-objekt av — id undantaget, som är en
     // radidentitet och inte innehåll.
     for (const field of ['description', 'quantity', 'unit', 'unit_price_cents',
-                         'line_total_cents', 'is_optional', 'selected_by_customer']) {
+                         'line_total_cents', 'discount_pct', 'recurrence', 'is_optional', 'selected_by_customer']) {
       expect(publicQuoteSql).toContain(`'${field}',`);
       expect(resolved.lines[0]).toHaveProperty(field);
     }
@@ -254,7 +291,7 @@ describe('fakturan bär de rader som signerades', () => {
     const jsonb = [{ description: 'Paket', qty: 1, unit_price_cents: 100000, discount_pct: 10, product_id: 'p-1' }];
     const lines = invoiceLinesForSignedQuote({
       origin: 'line_items',
-      lines: [{ description: 'Paket', quantity: 1, unit: null, unit_price_cents: 100000, line_total_cents: 100000, is_optional: false, selected_by_customer: true }],
+      lines: [{ description: 'Paket', quantity: 1, unit: null, unit_price_cents: 100000, line_total_cents: 90000, discount_pct: 10, recurrence: 'one_time', is_optional: false, selected_by_customer: true }],
       jsonbLines: jsonb,
     });
     expect(lines).toEqual(jsonb);
@@ -263,15 +300,27 @@ describe('fakturan bär de rader som signerades', () => {
 
 describe('gamla signaturer redovisas för vad de är — de räknas aldrig om', () => {
   it('nya hashar bär algoritmstämpeln i själva värdet', () => {
-    expect(QUOTE_CONTENT_HASH_ALG).toBe('sha256-quote-v2');
+    expect(QUOTE_CONTENT_HASH_ALG).toBe('sha256-quote-v3');
     expect(signFn).toMatch(/\$\{QUOTE_CONTENT_HASH_ALG\}:\$\{await sha256Hex\(/);
   });
 
   it('certifikatsidan läser stämpeln från skrivaren, inte ur en egen kopia', () => {
     expect(certPage).toMatch(
-      /import \{ QUOTE_CONTENT_HASH_ALG \} from '\.\.\/\.\.\/supabase\/functions\/_shared\/quote-lines'/,
+      /import \{ quoteHashCoverage \} from '\.\.\/\.\.\/supabase\/functions\/_shared\/quote-lines'/,
     );
-    expect(certPage).toMatch(/hashCoversLines[\s\S]{0,160}hashAlg === QUOTE_CONTENT_HASH_ALG/);
+    expect(certPage).toMatch(/hashCoverage = cert\.kind === 'contract' \? 'lines_and_term' : quoteHashCoverage\(hashAlg\)/);
+    expect(quoteHashCoverage(QUOTE_CONTENT_HASH_ALG)).toBe('lines_and_term');
+    expect(quoteHashCoverage('sha256-quote-v2')).toBe('lines');
+    expect(quoteHashCoverage(null)).toBe('header_only');
+  });
+
+  it('en v2-signatur påstås inte täcka perioden eller avtalstiden', () => {
+    expect(certPage).toMatch(/hashCoverage === 'lines_and_term' \?[\s\S]{0,120}certificate\.coversQuoteTerm[\s\S]{0,260}hashCoversLines \?[\s\S]{0,120}certificate\.coversQuote'/);
+    // Perioden och tiden visas som offertens nuvarande uppgifter, aldrig som signerade.
+    expect(certPage).toMatch(/priceIsSigned = hashCoverage === 'lines_and_term'/);
+    expect(certPage).toMatch(/priceParts\(priceIsSigned \? split : null/);
+    expect(certPage).toMatch(/\{priceIsSigned && overTerm\.map/);
+    expect(certPage).toMatch(/!priceIsSigned && isRecurringPrice\(split\)[\s\S]{0,200}certificate\.quoteToday'/);
   });
 
   it('en bar hex (gammal offertsignatur) redovisas som INTE täckande raderna', () => {
@@ -287,6 +336,6 @@ describe('gamla signaturer redovisas för vad de är — de räknas aldrig om', 
 
   it('avtalssignaturer är inte legacy — deras hash har alltid täckt bilagorna', () => {
     expect(contractSignFn).toMatch(/appendices: appendices\.map/);
-    expect(certPage).toMatch(/cert\.kind === 'contract' \? true :/);
+    expect(certPage).toMatch(/cert\.kind === 'contract' \? 'lines_and_term' :/);
   });
 });

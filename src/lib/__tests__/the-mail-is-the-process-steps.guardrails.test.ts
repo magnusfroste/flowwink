@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -75,7 +75,10 @@ describe('the battery reads what the customer got', () => {
 
 describe('the customer sees what the quote is, whose it is and on what terms', () => {
   // Found by opening the mail's link in a browser as the customer (2026-11-17).
-  const sql = read('supabase/migrations/20261117120000_kunden-ser-vad-offerten-ar.sql');
+  // The newest definition of the view: the one that answers.
+  const sql = readdirSync(join(root, 'supabase/migrations')).sort().reverse()
+    .map((f) => read(`supabase/migrations/${f}`))
+    .find((s) => s.includes('CREATE OR REPLACE FUNCTION public.get_public_quote('))!;
   const page = read('src/pages/PublicQuotePage.tsx');
 
   it('every field the quote page draws is in the view it is handed', () => {

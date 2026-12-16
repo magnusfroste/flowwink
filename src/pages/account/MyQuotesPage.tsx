@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { FileSignature } from 'lucide-react';
 import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useUiText } from '@/lib/ui-text';
+import { priceParts, readPriceSplit, termText } from '../../../supabase/functions/_shared/quote-price';
 
 interface MyQuote {
   id: string;
@@ -23,6 +24,8 @@ interface MyQuote {
   title: string | null;
   status: 'sent' | 'viewed' | 'accepted' | 'rejected' | 'expired';
   total_cents: number;
+  price_split?: unknown;
+  default_term_months?: number | null;
   currency: string;
   valid_until: string | null;
   sent_at: string | null;
@@ -87,6 +90,8 @@ export default function MyQuotesPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {quotes.map((q) => {
           const open = q.status === 'sent' || q.status === 'viewed';
+          const split = readPriceSplit(q.price_split);
+          const term = termText(t, split, q.default_term_months);
           return (
             <Card key={q.id}>
               <CardHeader className="pb-3">
@@ -105,8 +110,16 @@ export default function MyQuotesPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('account.quotes.total', 'Total')}</span>
-                  <span className="font-mono">{formatCurrency(q.total_cents, q.currency)}</span>
+                  <span className="font-mono text-right">
+                    {priceParts(split, 'total_cents', (c) => formatCurrency(c, q.currency), t, q.total_cents).map((part) => <span key={part} className="block">{part}</span>)}
+                  </span>
                 </div>
+                {term && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('quote.term', 'Contract term')}</span>
+                    <span>{term}</span>
+                  </div>
+                )}
                 {open && q.valid_until && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t('account.quotes.validUntil', 'Valid until')}</span>

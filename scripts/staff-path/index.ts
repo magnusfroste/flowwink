@@ -487,7 +487,23 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       JSON.stringify((await read())?.line_items))) return step.result();
 
     // The customer's acceptance has its own steps (customer path); here it is a fact.
-    await s.sql("update quotes set status = 'sent', sent_at = now() where id = $1", [quote!.id]);
+    await s.sql('update quotes set default_term_months = 36 where id = $1', [quote!.id]);
+    // FINDING 2026-12-16: the mail read the agents' table only, so a quote written in the admin was mailed without its lines.
+    const sentQuote = await s.skill('manage_quote', { action: 'send', id: quote!.id });
+    const offer = await s.mail(email);
+    const told = (offer?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ').replace(/\s+/g, ' ');
+    step.check('the mailed quote has the lines, per month, and the term', sentQuote.ok && told.includes(`Colocation hand ${s.tag}`) && /12.500[,.]00[^/]{0,8}\/ (month|månad)/.test(told) && /20.625[,.]00[^/]{0,8}\/ (month|månad)/.test(told) && /36 (months|månader)/.test(told) && /742.500[,.]00/.test(told), sentQuote.error || told.slice(0, 900) || 'no mail');
+    const offerLink = offer?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
+    if (step.check('the mail carries the link to the quote', !!offerLink, JSON.stringify(offer?.links ?? []))) {
+      const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const customer = await visitor.newPage();
+      await customer.goto(`${base}${new URL(offerLink!).pathname}`, { waitUntil: 'domcontentloaded' });
+      const term = await customer.getByText(/36 (months|månader)/).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      const read = (await customer.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the customer reads that the price is per month, and for how long', term && /20.625[,.]00[^/\n]{0,8}\/ (month|månad)/.test(read) && /742.500[,.]00/.test(read), read.slice(0, 700));
+      await customer.screenshot({ path: join(OUT_DIR, 'service-quote-as-customer.png'), fullPage: true }).catch(() => {});
+      await visitor.close();
+    }
     await s.sql("update quotes set status = 'accepted', accepted_at = now() where id = $1", [quote!.id]);
     await page.reload({ waitUntil: 'domcontentloaded' });
     const draft = page.getByRole('button', { name: /draft contract/i }).first();

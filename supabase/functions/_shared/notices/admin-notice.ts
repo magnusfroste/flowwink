@@ -47,8 +47,10 @@ export interface QuoteFacts {
   accepted: boolean;
   signer_name: string;
   signer_email: string;
-  /** Already formatted in the site's language. */
+  /** Already formatted in the site's language, per period when something recurs. */
   total: string;
+  /** "36 months", when something recurs and the quote states a term. */
+  term?: string | null;
   comment?: string | null;
   invoice_number?: string | null;
 }
@@ -122,6 +124,7 @@ export function renderAdminNotice(input: AdminNoticeInput, ctx: AdminNoticeConte
     const rows = [
       `${escapeHtml(t('admin.mail.signer', 'Answered by'))}: ${strong(q.signer_name)} (${escapeHtml(q.signer_email)})`,
       `${escapeHtml(t('admin.mail.total', 'Total'))}: ${strong(q.total)}`,
+      q.term ? `${escapeHtml(t('quote.term', 'Contract term'))}: ${strong(q.term)}` : '',
       q.comment ? `${escapeHtml(t('admin.mail.comment', 'Their message'))}: ${escapeHtml(q.comment)}` : '',
       q.invoice_number ? escapeHtml(fill(t('admin.mail.quoteInvoiceDraft', 'Invoice {invoice} was created as a draft — check it and send it.'), v)) : '',
     ];
