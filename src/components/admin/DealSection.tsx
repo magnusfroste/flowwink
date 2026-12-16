@@ -4,9 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Briefcase, TrendingUp, Trophy, ArrowRight } from 'lucide-react';
-import { useDeals, ACTIVE_STAGES, STAGE_PROBABILITY, type DealStage } from '@/hooks/useDeals';
+import { useDeals, useDealValue, ACTIVE_STAGES, STAGE_PROBABILITY, type DealStage } from '@/hooks/useDeals';
+import { dealProductsLabel } from '@/lib/recurring-value';
 import { usePipelineStages } from '@/hooks/usePipelineStages';
-import { CreateDealDialog } from './CreateDealDialog';
+import { DealDialog } from './deals/DealDialog';
 import { useIsModuleEnabled } from '@/hooks/useModules';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { formatTotals, sumByCurrency } from '@/lib/currency-totals';
@@ -31,6 +32,8 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
   const { formatCurrency: formatPrice } = usePlatformFormat();
   const isDealsEnabled = useIsModuleEnabled('deals');
   const { data: deals = [], isLoading } = useDeals(leadId);
+  // The amount in the pipeline's basis, with what it is beside it.
+  const valueOf = useDealValue();
   const [dialogOpen, setDialogOpen] = useState(false);
   // Open/probability come from the configured pipeline (same rows as the
   // kanban columns); the hardcoded lists are only the pre-load fallback.
@@ -60,9 +63,9 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
   const activeDeals = deals.filter((d) => isOpenStage(d.stage));
   const wonDeals = deals.filter((d) => d.stage === 'closed_won');
 
-  const pipelineValue = sumByCurrency(activeDeals, (d) => d.value_cents, (d) => d.currency);
-  const weightedValue = sumByCurrency(activeDeals, (d) => Math.round(d.value_cents * probabilityOf(d.stage)), (d) => d.currency);
-  const wonValue = sumByCurrency(wonDeals, (d) => d.value_cents, (d) => d.currency);
+  const pipelineValue = sumByCurrency(activeDeals, (d) => valueOf(d).cents, (d) => d.currency);
+  const weightedValue = sumByCurrency(activeDeals, (d) => Math.round(valueOf(d).cents * probabilityOf(d.stage)), (d) => d.currency);
+  const wonValue = sumByCurrency(wonDeals, (d) => valueOf(d).cents, (d) => d.currency);
 
   const stageName = (stage: string) =>
     stageConfig.find((st) => st.key === stage)?.name ?? stage.replace(/_/g, ' ');
@@ -81,19 +84,24 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
               {wonDeals.length > 0 && <>{wonDeals.length} won · {formatTotals(wonValue, formatPrice)}</>}
             </p>
             <ul className="-mx-2 space-y-0.5">
-              {deals.map((d) => (
-                <li key={d.id}>
-                  <Link to={`/admin/deals/${d.id}`} className="block rounded-md px-2 py-1.5 hover:bg-muted">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium tabular-nums">{formatPrice(d.value_cents, d.currency, { minimumFractionDigits: 0 })}</span>
-                      <span className="shrink-0 text-xs capitalize text-muted-foreground">{stageName(d.stage)}</span>
-                    </span>
-                    {(d.product?.name || d.notes) && (
-                      <span className="block truncate text-xs text-muted-foreground">{d.product?.name || d.notes}</span>
-                    )}
-                  </Link>
-                </li>
-              ))}
+              {deals.map((d) => {
+                const v = valueOf(d);
+                const what = dealProductsLabel(d, d.product?.name) || d.notes;
+                return (
+                  <li key={d.id}>
+                    <Link to={`/admin/deals/${d.id}`} className="block rounded-md px-2 py-1.5 hover:bg-muted">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="font-medium tabular-nums">
+                          {formatPrice(v.cents, d.currency, { minimumFractionDigits: 0 })}
+                          {v.suffix && <span className="ml-1 text-xs font-normal text-muted-foreground">{v.suffix}</span>}
+                        </span>
+                        <span className="shrink-0 text-xs capitalize text-muted-foreground">{stageName(d.stage)}</span>
+                      </span>
+                      {what && <span className="block truncate text-xs text-muted-foreground">{what}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}
@@ -107,7 +115,7 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
             </Button>
           )}
         </div>
-        <CreateDealDialog open={dialogOpen} onOpenChange={setDialogOpen} leadId={leadId} />
+        <DealDialog open={dialogOpen} onOpenChange={setDialogOpen} leadId={leadId} />
       </div>
     );
   }
@@ -179,7 +187,7 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
         </CardContent>
       </Card>
 
-      <CreateDealDialog open={dialogOpen} onOpenChange={setDialogOpen} leadId={leadId} />
+      <DealDialog open={dialogOpen} onOpenChange={setDialogOpen} leadId={leadId} />
     </>
   );
 }

@@ -9,7 +9,10 @@ import { liveFormat } from '@/lib/live-format';
 const FIELD_LABELS: Record<string, string> = {
   stage: 'Stage',
   stage_id: 'Stage',
-  value_cents: 'Value',
+  // The order value: what the lines add up to over the term, or the estimate.
+  value_cents: 'Order value',
+  term_months: 'Contract term (months)',
+  value_source: 'Figures from',
   currency: 'Currency',
   lead_id: 'Contact',
   product_id: 'Product',

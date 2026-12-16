@@ -178,27 +178,26 @@ export function useCreateQuote() {
       if (!seededItems && input.deal_id) {
         const { data: deal } = await supabase
           .from('deals')
-          .select('value_cents, currency, notes, product_id, products(name, type, price_cents, billing_interval, default_term_months)')
+          .select('value_cents, currency, notes, line_items, term_months')
           .eq('id', input.deal_id)
           .maybeSingle();
         if (deal) {
           currency = deal.currency || currency;
           dealNotes = deal.notes;
-          // The deal's product comes along with its cadence. Only its name did
-          // until 2026-12-15: a monthly service was quoted as a one-off, and the
-          // agreement signed on it started a service at 0.
-          const product = (deal as any).products as {
-            name: string; type: string; price_cents: number | null; billing_interval: 'month' | 'year' | null; default_term_months: number | null;
-          } | null;
-          const recurring = product?.type === 'recurring';
-          seededItems = [{
-            description: product?.name || 'Deal item',
-            qty: 1,
-            unit_price_cents: deal.value_cents || product?.price_cents || 0,
-            // What the deal was valued at is this customer's price, not a list's.
-            ...(product ? { product_id: deal.product_id, recurrence: recurring ? (product.billing_interval ?? 'month') : 'one_time', unit_price_locked: !!deal.value_cents } : {}),
-          }];
-          if (recurring) defaultTerm = product.default_term_months;
+          // The quote starts as the deal: every line with its period, and the
+          // contract term. Until 2026-12-16 a deal held one product and one
+          // figure, so the quote got one line and the product's usual term —
+          // whatever the seller had agreed on the way. A price on the deal is
+          // this customer's price, not a list's; a line not priced yet (0) is
+          // still open to the price list and the variant chosen on the quote.
+          const dealLines = (Array.isArray(deal.line_items) ? deal.line_items : []) as unknown as InvoiceLineItem[];
+          if (dealLines.length > 0) {
+            seededItems = dealLines.map((line) => ({ ...line, unit_price_locked: line.unit_price_cents > 0 }));
+            defaultTerm = deal.term_months ?? null;
+          } else if (deal.value_cents > 0) {
+            // A deal that is only an estimate: one line to rewrite, at the figure.
+            seededItems = [{ description: 'Deal item', qty: 1, unit_price_cents: deal.value_cents, unit_price_locked: true }];
+          }
         }
       }
 

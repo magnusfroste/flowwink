@@ -5473,6 +5473,7 @@ export type Database = {
           expected_close: string | null
           id: string
           lead_id: string
+          line_items: Json
           lost_note: string | null
           lost_reason: string | null
           notes: string | null
@@ -5482,8 +5483,11 @@ export type Database = {
           stage: Database["public"]["Enums"]["deal_stage"]
           stage_id: string | null
           team_id: string | null
+          term_months: number | null
           updated_at: string
           value_cents: number
+          value_quote_id: string | null
+          value_source: string
         }
         Insert: {
           closed_at?: string | null
@@ -5493,6 +5497,7 @@ export type Database = {
           expected_close?: string | null
           id?: string
           lead_id: string
+          line_items?: Json
           lost_note?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -5502,8 +5507,11 @@ export type Database = {
           stage?: Database["public"]["Enums"]["deal_stage"]
           stage_id?: string | null
           team_id?: string | null
+          term_months?: number | null
           updated_at?: string
           value_cents?: number
+          value_quote_id?: string | null
+          value_source?: string
         }
         Update: {
           closed_at?: string | null
@@ -5513,6 +5521,7 @@ export type Database = {
           expected_close?: string | null
           id?: string
           lead_id?: string
+          line_items?: Json
           lost_note?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -5522,8 +5531,11 @@ export type Database = {
           stage?: Database["public"]["Enums"]["deal_stage"]
           stage_id?: string | null
           team_id?: string | null
+          term_months?: number | null
           updated_at?: string
           value_cents?: number
+          value_quote_id?: string | null
+          value_source?: string
         }
         Relationships: [
           {

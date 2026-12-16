@@ -64,6 +64,16 @@ here and never restate them.*
 
 ### The work story
 
+It usually starts on a deal. A deal carries what is being sold — lines (product
+or free text, quantity, price, paid once / per month / per year) and, when
+something recurs, the contract term — and its value is what they add up to over
+that term (`deals.value_cents`, the order value; a deal without lines is a typed
+estimate). The dialog shows the sum while the seller types: "24 000 kr per month
+× 36 months = 864 000 kr". A quote made from the deal starts with those lines
+and that term; once it is sent the deal says **Quoted** and follows the quote
+(its lines are then changed on the quote), and if the customer declines or the
+quote runs out the deal is the seller's **Estimate** again.
+
 An admin (or the agent) drafts a quote: line items, a validity date, optionally
 a prepayment percentage. Above the approval threshold it first goes to a
 manager for sign-off. Sending mints a personal link and emails the customer.

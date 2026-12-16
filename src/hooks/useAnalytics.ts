@@ -3,6 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { startOfMonth, endOfMonth, subMonths, format, eachDayOfInterval, subDays } from 'date-fns';
 import { sumByCurrency, type CurrencyTotals } from '@/lib/currency-totals';
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { useSalesPipelineSettings } from '@/hooks/useSiteSettings';
+import { dealValue, type DealLine, type DealValueBasis } from '@/lib/recurring-value';
+
+/** A deal row as the dashboards count it: through `dealValue`, in the pipeline's basis. */
+type CountedDeal = { value_cents: number | null; line_items?: unknown; term_months?: number | null };
+const counted = (d: CountedDeal, basis: DealValueBasis): number =>
+  dealValue({ value_cents: d.value_cents, line_items: (d.line_items ?? []) as DealLine[], term_months: d.term_months ?? null }, basis).cents;
+
+/** The basis the pipeline is counted in (sales_pipeline.deal_value_basis). */
+function useDealBasis(): DealValueBasis {
+  const { data } = useSalesPipelineSettings();
+  return data?.deal_value_basis ?? 'arr';
+}
 
 export interface AnalyticsSummary {
   totalLeads: number;
@@ -70,8 +83,9 @@ export interface VisitorsByCountry {
 }
 
 export function useAnalyticsSummary() {
+  const basis = useDealBasis();
   return useQuery({
-    queryKey: ['analytics', 'summary'],
+    queryKey: ['analytics', 'summary', basis],
     queryFn: async (): Promise<AnalyticsSummary> => {
       const [
         leadsResult,
@@ -84,7 +98,7 @@ export function useAnalyticsSummary() {
         uniqueVisitorsResult,
       ] = await Promise.all([
         supabase.from('leads').select('id', { count: 'exact', head: true }),
-        supabase.from('deals').select('value_cents, stage, currency'),
+        supabase.from('deals').select('value_cents, line_items, term_months, stage, currency'),
         supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('status', 'confirmed'),
         supabase.from('form_submissions').select('id', { count: 'exact', head: true }),
         supabase.from('pages').select('id', { count: 'exact', head: true }).eq('status', 'published'),
@@ -97,7 +111,7 @@ export function useAnalyticsSummary() {
       // One sum per currency — deals in EUR and SEK do not add.
       const pipelineValue = sumByCurrency(
         (dealsResult.data || []).filter(d => d.stage !== 'closed_lost'),
-        (d) => d.value_cents,
+        (d) => counted(d, basis),
         (d) => d.currency,
       );
 
@@ -169,12 +183,13 @@ export function useLeadsByStatus() {
 }
 
 export function useDealsByStage() {
+  const basis = useDealBasis();
   return useQuery({
-    queryKey: ['analytics', 'deals-by-stage'],
+    queryKey: ['analytics', 'deals-by-stage', basis],
     queryFn: async (): Promise<DealsByStage[]> => {
       const { data, error } = await supabase
         .from('deals')
-        .select('stage, value_cents');
+        .select('stage, value_cents, line_items, term_months');
 
       if (error) throw error;
 
@@ -184,7 +199,7 @@ export function useDealsByStage() {
           acc[stage] = { count: 0, value: 0 };
         }
         acc[stage].count += 1;
-        acc[stage].value += deal.value_cents || 0;
+        acc[stage].value += counted(deal, basis);
         return acc;
       }, {} as Record<string, { count: number; value: number }>);
 
@@ -368,8 +383,9 @@ export function usePageViewsTimeSeries(days: number = 30) {
 }
 
 export function useMonthlyComparison() {
+  const basis = useDealBasis();
   return useQuery({
-    queryKey: ['analytics', 'monthly-comparison'],
+    queryKey: ['analytics', 'monthly-comparison', basis],
     queryFn: async () => {
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
@@ -390,19 +406,19 @@ export function useMonthlyComparison() {
           .lte('created_at', lastMonthEnd.toISOString()),
         supabase
           .from('deals')
-          .select('value_cents, currency')
+          .select('value_cents, line_items, term_months, currency')
           .gte('created_at', thisMonthStart.toISOString())
           .lte('created_at', thisMonthEnd.toISOString()),
         supabase
           .from('deals')
-          .select('value_cents, currency')
+          .select('value_cents, line_items, term_months, currency')
           .gte('created_at', lastMonthStart.toISOString())
           .lte('created_at', lastMonthEnd.toISOString()),
       ]);
 
       // The trend compares like with like: the business's own currency.
-      const thisMonthValue = sumByCurrency(thisMonthDeals.data, (d) => d.value_cents, (d) => d.currency).get(homeCurrency()) ?? 0;
-      const lastMonthValue = sumByCurrency(lastMonthDeals.data, (d) => d.value_cents, (d) => d.currency).get(homeCurrency()) ?? 0;
+      const thisMonthValue = sumByCurrency(thisMonthDeals.data, (d) => counted(d, basis), (d) => d.currency).get(homeCurrency()) ?? 0;
+      const lastMonthValue = sumByCurrency(lastMonthDeals.data, (d) => counted(d, basis), (d) => d.currency).get(homeCurrency()) ?? 0;
 
       return {
         leads: {

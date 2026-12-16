@@ -1,10 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import type { DealLine } from '@/lib/recurring-value';
 
 export interface StaleDeal {
   deal_id: string;
   stage: string;
+  /** The order value; show it through `dealValue` with the lines and term beside it. */
   value_cents: number;
+  line_items?: DealLine[] | null;
+  term_months?: number | null;
   currency: string;
   lead_id: string;
   product_name: string | null;

@@ -1,6 +1,7 @@
 import { homeCurrency } from '@/lib/platform-fallbacks';
 import { convertAmount, type ExchangeRate } from '@/hooks/useDealsParity';
 import { logger } from '@/lib/logger';
+import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -8,8 +9,9 @@ import { updateLeadStatus, addLeadActivity } from '@/lib/lead-utils';
 import { notifyDealWon } from '@/lib/slack-notify';
 import { useSalesPipelineSettings } from '@/hooks/useSiteSettings';
 import { usePipelineStages } from '@/hooks/usePipelineStages';
-import { dealHeadline, type DealProductFacts } from '@/lib/recurring-value';
+import { dealValue, type DealLine, type DealProductFacts, type DealValue, type DealValueInput } from '@/lib/recurring-value';
 import type { Product } from './useProducts';
+import type { Json } from '@/integrations/supabase/types';
 
 // The full DB enum. 'prospecting' was missing here for months — the kanban
 // (which reads pipeline_stages) showed the column while every hardcoded list
@@ -50,7 +52,17 @@ export interface Deal {
   stage: DealStage;
   /** Configurable stage from pipeline_stages (entity_type='deal'). Synced with `stage` via DB trigger. */
   stage_id?: string | null;
+  /** The order value while the deal has lines (derived by the row: one-time
+   *  lines once, recurring lines × term); the typed estimate without. Show and
+   *  sum it through `dealValue` — never as it stands. */
   value_cents: number;
+  /** What is being sold, in the quote's line shape. Empty = only an estimate. */
+  line_items?: DealLine[] | null;
+  /** The contract term the recurring lines are sold for. */
+  term_months?: number | null;
+  /** Where lines and value come from: the seller's estimate, or a sent/accepted quote. */
+  value_source?: 'estimate' | 'quoted' | 'signed';
+  value_quote_id?: string | null;
   currency: string;
   expected_close: string | null;
   notes: string | null;
@@ -65,6 +77,17 @@ export interface Deal {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * What a deal is worth on this site: `dealValue` in the basis the pipeline is
+ * configured to count in (a year of it by default). Every surface that shows or
+ * sums a deal's value asks this — never `deal.value_cents` as it stands.
+ */
+export function useDealValue(): (deal: DealValueInput) => DealValue {
+  const { data: pipelineSettings } = useSalesPipelineSettings();
+  const basis = pipelineSettings?.deal_value_basis ?? 'arr';
+  return useCallback((deal: DealValueInput) => dealValue(deal, basis), [basis]);
 }
 
 export function useDeals(leadId?: string) {
@@ -135,15 +158,20 @@ export function useCreateDeal() {
       lead_id: string;
       product_id?: string | null;
       stage?: DealStage;
+      /** The estimate, for a deal without lines. With lines the row derives it. */
       value_cents: number;
+      line_items?: DealLine[];
+      term_months?: number | null;
       currency?: string;
       expected_close?: string | null;
       notes?: string | null;
     }) => {
+      const { line_items, ...rest } = deal;
       const { data, error } = await supabase
         .from('deals')
         .insert({
-          ...deal,
+          ...rest,
+          ...(line_items?.length ? { line_items: line_items as unknown as Json } : {}),
           stage: deal.stage || 'proposal',
           // No client-side currency fallback: the column default is the
           // instance's own currency. `|| 'USD'` here used to override it —
@@ -191,7 +219,9 @@ export function useUpdateDeal() {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Deal> & { id: string }) => {
       // If closing the deal, set closed_at
-      const updateData: Record<string, unknown> = { ...updates };
+      // The joined rows are not columns of the deal.
+      const { product: _product, lead: _lead, ...columns } = updates;
+      const updateData: Record<string, unknown> = { ...columns };
       if (updates.stage === 'closed_won' || updates.stage === 'closed_lost') {
         updateData.closed_at = new Date().toISOString();
       }
@@ -320,10 +350,10 @@ export interface DealStats {
 const ENUM_STAGES: DealStage[] = ['lead', 'prospecting', 'qualified', 'proposal', 'negotiation', 'closed_won', 'closed_lost'];
 
 export function useDealStats() {
-  // The pipeline totals must sum ONE dimension. A recurring deal's value_cents
-  // is a per-period price; summing it raw against one-time totals mixes
-  // dimensions. Every deal is normalised through dealHeadline to the configured
-  // basis (ARR by default) before it enters a sum.
+  // The pipeline totals must sum ONE dimension. Every deal goes through
+  // dealValue to the configured basis (a year of it by default) before it
+  // enters a sum: a deal sold for 36 months and a one-off sale are not the same
+  // kind of number until then.
   const { data: pipelineSettings } = useSalesPipelineSettings();
   const basis = pipelineSettings?.deal_value_basis ?? 'arr';
   // pipeline_stages is the ONE truth for which stages exist, which are open,
@@ -337,7 +367,7 @@ export function useDealStats() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('deals')
-        .select('stage, value_cents, currency, closed_at, product:products(type, billing_interval, default_term_months)');
+        .select('stage, value_cents, line_items, term_months, currency, closed_at, product:products(type, billing_interval, default_term_months)');
 
       if (error) throw error;
 
@@ -392,10 +422,13 @@ export function useDealStats() {
         // returned early here; a deal in 'prospecting' was silently dropped.)
         if (!(stage in stats)) stats[stage] = { count: 0, value: 0 };
         const bucket = stats[stage] as DealStageStats;
-        // One-time deals pass through unchanged (headline = value_cents).
-        const value = inHome(dealHeadline(
-          deal.product as DealProductFacts | null, deal.value_cents, basis,
-        ).cents, (deal as { currency?: string | null }).currency ?? null);
+        // One-time deals pass through unchanged.
+        const value = inHome(dealValue({
+          value_cents: deal.value_cents,
+          line_items: deal.line_items as unknown as DealLine[] | null,
+          term_months: deal.term_months,
+          product: deal.product as DealProductFacts | null,
+        }, basis).cents, (deal as { currency?: string | null }).currency ?? null);
         bucket.count++;
         bucket.value += value;
 

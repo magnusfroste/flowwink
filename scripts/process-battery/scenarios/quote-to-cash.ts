@@ -68,6 +68,91 @@ async function priceIsSaid(s: Scenario): Promise<void> {
   s.equal('the certificate states the accepted price per period', `${say(cert?.price_split)} / ${cert?.default_term_months}`, `${expected} / 36`);
 }
 
+/**
+ * A deal carries what is being sold. FINDING 2026-12-16: a deal held one product
+ * and one figure, so 24 000 kr a month was typed as "Value 24 000", the board
+ * showed twelve times that, and the months were first asked for on the quote —
+ * which started with one line whatever the seller had agreed. Now the deal has
+ * the lines and the term, its value is what they add up to, the quote starts as
+ * the deal, and the deal follows the quote the customer was sent.
+ */
+async function dealCarriesItsLines(s: Scenario): Promise<void> {
+  const email = `kund-affar-${s.tag}@example.test`;
+  const lead = await s.must('a contact to sell to', 'add_lead', { email, name: `Battery Affär ${s.tag}`, source: 'manual' });
+  const leadId = s.idOf(lead, 'lead');
+  const product = await s.must('a service sold by the month', 'manage_product', { action: 'create', name: `Battery fibre ${s.tag}`, price_cents: 240_000, type: 'recurring' });
+  const productId = s.idOf(product, 'product');
+  // Its usual term (Products → the product): what a deal starts from when none is said.
+  await s.sql('update products set default_term_months = 24 where id = $1', [productId]);
+  type DealRow = { value_cents: string; term_months: number | null; value_source: string; value_quote_id: string | null; product_id: string | null; n: number; currency: string };
+  const read = (id: string) => s.one<DealRow>(
+    `select value_cents::text, term_months, value_source, value_quote_id, product_id, jsonb_array_length(line_items) as n, currency from deals where id = $1`, [id]);
+
+  const deal = await s.must('a deal is opened with a monthly line, a one-off fee and 36 months', 'manage_deal', {
+    action: 'create', lead_id: leadId, stage: 'qualified', term_months: 36, notes: `battery lines ${s.tag}`,
+    line_items: [
+      { product_id: productId, description: 'Internet', qty: 1, unit_price_cents: 240_000, recurrence: 'month' },
+      { description: 'Installation', qty: 1, unit_price_cents: 50_000 },
+    ],
+  });
+  const dealId = s.idOf(deal, 'deal');
+  // 2 400 kr × 36 months + 500 kr once = 86 900 kr.
+  const born = await read(dealId);
+  s.equal('its value is what the lines add up to over the term, and its product the first line\'s',
+    `${born?.value_cents}|${born?.term_months}|${born?.value_source}|${born?.n}|${born?.product_id}`, `8690000|36|estimate|2|${productId}`);
+  const figures = deal.value as { one_time_cents?: number; monthly_cents?: number; order_value_cents?: number; term_months?: number } | undefined;
+  s.equal('the answer says what the value is made of', `${figures?.monthly_cents}×${figures?.term_months}+${figures?.one_time_cents}=${figures?.order_value_cents}`, '240000×36+50000=8690000');
+
+  await s.mustRefuse('the value of a deal with lines cannot be typed over', 'manage_deal', { action: 'update', deal_id: dealId, value_cents: 100 }, /derived from them/i);
+  await s.mustRefuse('a line that cannot be counted is refused in words', 'manage_deal',
+    { action: 'update', deal_id: dealId, line_items: [{ description: 'Internet', qty: 1, unit_price_cents: 240_000, recurrence: 'weekly' }] }, /recurrence/i);
+  await s.must('the term is changed to 24 months', 'manage_deal', { action: 'update', deal_id: dealId, term_months: 24 });
+  s.equal('and the value follows: 2 400 × 24 + 500', (await read(dealId))?.value_cents, '5810000');
+  await s.must('…and back to 36', 'manage_deal', { action: 'update', deal_id: dealId, term_months: 36 });
+
+  const listed = await s.must('an agent lists the contact\'s deals', 'manage_deal', { action: 'list', lead_id: leadId });
+  const mine = ((listed.deals ?? []) as Array<{ id: string; term_months: number | null; value_source: string; line_items: unknown[]; value?: { order_value_cents?: number } }>).find((d) => d.id === dealId);
+  s.equal('and reads the lines, the term and what they come to', `${mine?.line_items?.length}|${mine?.term_months}|${mine?.value_source}|${mine?.value?.order_value_cents}`, '2|36|estimate|8690000');
+
+  // A product alone still makes a deal, at the product's price and usual term.
+  const simple = await s.must('a deal opened with a product only', 'manage_deal', { action: 'create', lead_id: leadId, product_id: productId, stage: 'qualified', notes: `battery product deal ${s.tag}` });
+  const simpleRow = await read(s.idOf(simple, 'deal'));
+  s.equal('gets one line: the product\'s price for its usual 24 months', `${simpleRow?.n}|${simpleRow?.term_months}|${simpleRow?.value_cents}`, '1|24|5760000');
+
+  // The quote starts as the deal.
+  const quote = await s.must('a quote is made from the deal, with no lines given', 'manage_quote', { action: 'create', deal_id: dealId, title: `Battery deal offer ${s.tag}` });
+  const quoteId = s.idOf(quote, 'quote');
+  const q = await s.one<{ lead_id: string; default_term_months: number | null; n: number; locked: boolean; subtotal_cents: number; total_cents: number }>(
+    `select lead_id, default_term_months, jsonb_array_length(line_items) as n,
+            (select bool_and((l->>'unit_price_locked')::boolean) from jsonb_array_elements(line_items) l) as locked,
+            subtotal_cents, total_cents from quotes where id = $1`, [quoteId]);
+  s.equal('it has the deal\'s contact, both lines at the agreed price, and the 36 months', `${q?.lead_id}|${q?.n}|${q?.locked}|${q?.default_term_months}|${q?.subtotal_cents}|${q?.total_cents}`, `${leadId}|2|true|36|290000|362500`);
+  s.equal('a draft changes nothing on the deal', (await read(dealId))?.value_source, 'estimate');
+
+  // The seller agrees 30 months on the way; the quote is what the customer is sent.
+  await s.sql('update quotes set default_term_months = 30 where id = $1', [quoteId]);
+  const sent = await s.must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId });
+  type Group = { recurrence: string; subtotal_cents: number };
+  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] } } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
+  s.equal('the customer reads the same two prices and the term', `${(view?.quote.price_split ?? []).map((g) => `${g.recurrence}=${g.subtotal_cents}`).join('; ')} / ${view?.quote.default_term_months}`, 'month=240000; one_time=50000 / 30');
+  const quoted = await read(dealId);
+  // 2 400 × 30 + 500 = 72 500 kr.
+  s.equal('the deal now says what was sent: quoted, the quote\'s term and value', `${quoted?.value_source}|${quoted?.value_quote_id}|${quoted?.term_months}|${quoted?.value_cents}|${quoted?.n}`, `quoted|${quoteId}|30|7250000|2`);
+  await s.mustRefuse('a quoted deal\'s lines are changed on the quote, not on the deal', 'manage_deal', { action: 'update', deal_id: dealId, term_months: 12 }, /follow its quote/i);
+  const history = await s.one<{ n: string }>(`select count(*) as n from deal_history where deal_id = $1 and field = 'value_source'`, [dealId]);
+  s.check('the change of source is in the deal\'s history', Number(history?.n) >= 1, `${history?.n} rows`);
+
+  const no = await signQuote(String(sent.accept_token), 'reject', email);
+  s.check('the customer declines', no.status === 200, `HTTP ${no.status}: ${JSON.stringify(no.body).slice(0, 200)}`);
+  const after = await read(dealId);
+  s.equal('the deal is the seller\'s estimate again, with the lines it had', `${after?.value_source}|${after?.value_quote_id}|${after?.n}|${after?.value_cents}`, 'estimate|null|2|7250000');
+  await s.must('and can be reworked on the deal', 'manage_deal', { action: 'update', deal_id: dealId, line_items: [{ product_id: productId, description: 'Internet', qty: 2, unit_price_cents: 200_000, recurrence: 'month' }], term_months: 12 });
+  s.equal('2 × 2 000 kr × 12 months', (await read(dealId))?.value_cents, '4800000');
+  await s.must('the lines are taken away: a plain estimate again', 'manage_deal', { action: 'update', deal_id: dealId, line_items: [], value_cents: 5_000_000 });
+  const plain = await read(dealId);
+  s.equal('which takes the figure as typed', `${plain?.n}|${plain?.value_cents}|${plain?.term_months}|${plain?.product_id}`, '0|5000000|null|null');
+}
+
 async function run(s: Scenario): Promise<void> {
   // Where a person sees the outcome — proven to the screen by `npm run qa:process-views`.
   s.shows('the quote is in the quote list, under its customer', '/admin/quotes', `Battery Kund ${s.tag}`);
@@ -193,6 +278,7 @@ async function run(s: Scenario): Promise<void> {
   s.equal('one signature is stored', signature?.n, 1);
   s.equal('the signature carries a content hash', signature?.hashed, 1);
   await priceIsSaid(s);
+  await dealCarriesItsLines(s);
   s.check('acceptance created and linked an invoice', signedQuote?.invoice_id != null);
   const invoiceId = String(signedQuote?.invoice_id);
   const inv = await invoiceRow(s, invoiceId);

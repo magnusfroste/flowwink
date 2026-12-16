@@ -14,7 +14,7 @@ import {
 const DEALS_SKILLS: SkillSeed[] = [
   {
     name: 'manage_deal',
-    description: 'Manage deals: list, create, update, move stage. Use when: creating a new sales opportunity; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); creating CRM tasks (crm_task_create).',
+    description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; setting or changing what is sold, its price or its term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the quote itself (manage_quote); creating CRM tasks (crm_task_create).',
     category: 'crm',
     handler: 'module:deals',
     scope: 'internal',
@@ -22,7 +22,7 @@ const DEALS_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'manage_deal',
-        description: 'Manage deals: list, create, update, move stage. Use when: creating a new sales opportunity; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); creating CRM tasks (crm_task_create).',
+        description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; setting or changing what is sold, its price or its term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the quote itself (manage_quote); creating CRM tasks (crm_task_create).',
         parameters: {
           type: 'object',
           properties: {
@@ -41,6 +41,27 @@ const DEALS_SKILLS: SkillSeed[] = [
             },
             value_cents: {
               type: 'number',
+              description: 'Minor units, excl. VAT. For a deal WITHOUT lines: the estimated order value. On create with product_id and no line_items: the price per PERIOD of that product (24 000 kr a month = 2400000), which becomes the deal\'s one line. A deal that has lines derives its value from them: change line_items, not value_cents.',
+            },
+            line_items: {
+              type: 'array',
+              description: 'What is being sold, the WHOLE list (an update replaces it). Each line: { description, qty, unit_price_cents, recurrence, product_id?, discount_pct? }. unit_price_cents is the price of one unit per period, excl. VAT, in minor units. [] turns the deal back into a plain estimate.',
+              items: {
+                type: 'object',
+                properties: {
+                  description: { type: 'string', description: 'What the line is. Required unless product_id is given.' },
+                  qty: { type: 'number', description: 'Quantity (default 1).' },
+                  unit_price_cents: { type: 'number', description: 'Price of one unit per period, excl. VAT, minor units.' },
+                  recurrence: { type: 'string', enum: ['one_time', 'month', 'year'], description: 'Paid once, every month or every year (default one_time).' },
+                  product_id: { type: 'string', description: 'The product\'s UUID, when the line is a catalogue product.' },
+                  discount_pct: { type: 'number', description: 'Line discount, 0–100.' },
+                },
+                required: ['unit_price_cents'],
+              },
+            },
+            term_months: {
+              type: 'number',
+              description: 'The contract term in months the recurring lines are sold for (e.g. 36). Without it the order value counts twelve months.',
             },
             stage: {
               type: 'string',
@@ -107,13 +128,20 @@ is already past the contact's lead. Adding "a new lead" is add_lead, never a dea
 - **action**: Required. list, get, create, update, move_stage.
 - **lead_id**: Required for create.
 - **stage**: Deal stage KEY (for create/update/move_stage): lead ("New"), prospecting, qualified, proposal, negotiation, closed_won, closed_lost. Omit on create to start at the first open stage of the configured pipeline. Friendly words (new, won, lost, quote, …) are normalised to the keys.
-- **value_cents**: Deal value in cents.
+- **line_items** + **term_months**: What is being sold and for how long. Prefer these over a bare value: \`line_items: [{ description: "Internet", qty: 1, unit_price_cents: 2400000, recurrence: "month", product_id }, { description: "Installation", qty: 1, unit_price_cents: 500000, recurrence: "one_time" }], term_months: 36\`. An update sends the whole list.
+- **value_cents**: Minor units, excl. VAT. Only for a deal without lines (the estimated order value), or on create together with product_id, where it is that product's price per PERIOD and becomes the deal's one line.
+### What the value is
+Every answer carries \`value_cents\` = the ORDER VALUE (one-time lines once + recurring lines × term_months; twelve months where no term is stated) and \`value\`: { one_time_cents, monthly_cents, term_months, order_value_cents, term_assumed }. A monthly price is never the deal's value: 24 000 kr a month for 36 months is 864 000 kr.
+\`value_source\` says where lines and value come from: \`estimate\` (the seller's own) or \`quoted\` (a sent or accepted quote, \`value_quote_id\`). When a quote of the deal is sent or accepted, the deal takes the quote's lines and term by itself.
 - **lost_reason** / **lost_note**: Pass together with stage=closed_lost to record WHY the deal was lost. lost_reason is one of price, timing, competitor, no_response, other; lost_note is free text.
 ### Edge cases
 - Moving to 'won' or 'lost' sets closed_at automatically.
 - Re-opening a lost deal (moving to any active stage) clears closed_at, lost_reason and lost_note automatically.
 - Deals are never deleted — close as closed_lost with a lost_reason instead; it keeps history and feeds win-rate reporting.
-- Deals link to leads and optionally to products.`,
+- Deals link to leads and optionally to products.
+- A deal that has lines refuses \`value_cents\` or \`product_id\` on their own (INVALID_INPUT): pass \`line_items\`.
+- A quoted deal refuses \`line_items\` / \`term_months\` (INVALID_INPUT): change the quote (manage_quote); the deal follows it.
+- A quote created from the deal (manage_quote create with deal_id, no lines of its own) starts with the deal's lines and term.`,
   },
   {
     name: 'deal_stale_check',

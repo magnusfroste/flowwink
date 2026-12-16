@@ -100,9 +100,12 @@ describe('step 3: the deal headlines a derived basis, configured as data', () =>
     expect(settings).toMatch(/useSiteSettings<SalesPipelineSettings>\('sales_pipeline'/);
   });
 
-  it('both deal surfaces render through dealHeadline, not raw value_cents', () => {
-    expect(kanbanCard).toMatch(/dealHeadline\(deal\.product, deal\.value_cents/);
-    expect(dealsPage).toMatch(/dealHeadline\(deal\.product, deal\.value_cents/);
+  it('both deal surfaces render through the one reader, not raw value_cents', () => {
+    // dealValue reads the deal's lines and term (2026-12-16); the board asks it
+    // through useDealValue, which adds the site's basis.
+    expect(kanbanCard).toMatch(/useDealValue\(\)\(deal\)/);
+    expect(dealsPage).toMatch(/dealValue\(deal, valueBasis\)/);
+    expect(kanbanCard + dealsPage).not.toMatch(/formatCurrency\(deal\.value_cents/);
   });
 });
 
@@ -114,20 +117,21 @@ describe('step 5: one dimension per sum, and the agent learns the inheritance', 
   const contractsModule = readFileSync(
     resolve(__dirname, '../../../src/lib/modules/contracts-module.ts'), 'utf-8');
 
-  it('pipeline stats normalise every deal through dealHeadline before summing', () => {
-    // A recurring deal's value_cents is a per-period price; the sums must not
-    // mix it with one-time totals. The join brings the product facts the
-    // normalisation needs; the basis keys the query cache.
-    expect(dealsHook).toMatch(/product:products\(type, billing_interval, default_term_months\)/);
+  it('pipeline stats normalise every deal through dealValue before summing', () => {
+    // A deal sold for 36 months and a one-off sale are not the same kind of
+    // number until they are put in one basis; the sums must not mix them. The
+    // select brings the lines and the term the reader needs; the basis keys the
+    // query cache.
+    expect(dealsHook).toMatch(/\.select\('stage, value_cents, line_items, term_months, currency, closed_at/);
     expect(dealsHook).toMatch(/queryKey:\s*\['deal-stats', basis, configSignature\]/);
     const statsFn = dealsHook.slice(dealsHook.indexOf('export function useDealStats'));
-    expect(statsFn).toMatch(/dealHeadline\(/);
+    expect(statsFn).toMatch(/dealValue\(/);
     // No raw value_cents may reach a += after normalisation exists.
     expect(statsFn).not.toMatch(/\+=\s*deal\.value_cents/);
   });
 
   it('the pipeline summary bar sums the same dimension', () => {
-    expect(pipelineSummary).toMatch(/dealHeadline\(d\.product, d\.value_cents/);
+    expect(pipelineSummary).toMatch(/sum \+ valueOf\(d\)\.cents/);
     expect(pipelineSummary).not.toMatch(/sum \+ \(d\.value_cents \|\| 0\)/);
   });
 
