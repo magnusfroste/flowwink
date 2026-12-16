@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261216200000",
-      "migrations_count": 818,
+      "migration_head": "20261216210000",
+      "migrations_count": 819,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3277,19 +3277,23 @@
         {
           "version": "20261216200000",
           "name": "affaren-flyttar-sig-sjalv"
+        },
+        {
+          "version": "20261216210000",
+          "name": "avtalet-fragar-efter-det-som-saknas"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:d0f49978ef3758dd784b87f5f502d47aef476813938d0a2b84f55a0856e538c3",
+      "seed_hash": "sha256:ba44c1d75618768e13542cd762b5a43f755493d0836e869bad08af7c3f2ff04a",
       "skill_count": 693,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:812b31db7f9142ac46c91d8ba67a6d525a4c600a06f3f4c9c409007b719714d6",
+      "shared_hash": "sha256:4aa1cab80018d95c875ed9c103b98fb7593d0d6b825e7ef3103f04001865bfce",
       "functions": {
-        "agent-execute": "sha256:42ffa00b75f923415654badd973a1632f9daac9465543e7ddd080c007301c211",
+        "agent-execute": "sha256:3f9cbab5a90a2b4a5af0ae5d0a0f8420898549716a7922719df39266986afab7",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
