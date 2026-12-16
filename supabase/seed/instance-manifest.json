@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215220000",
-      "migrations_count": 815,
+      "migration_head": "20261216180000",
+      "migrations_count": 816,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3265,19 +3265,23 @@
         {
           "version": "20261215220000",
           "name": "den-levererade-tjansten-faktureras"
+        },
+        {
+          "version": "20261216180000",
+          "name": "offerten-sager-per-manad-och-hur-lange"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:dd0290c885aa678df55b9ec51dda7721a2001cb5e13d8f0e2916a963482ce522",
+      "seed_hash": "sha256:2ac29deed25e60f58cfe39b6269ea95f729b1ce131a23dd1112c14c79b04c4c9",
       "skill_count": 693,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:7647ee86277ed7db77d8f6a916b80d3261afd449877e622f7372a5280a95d1e9",
+      "shared_hash": "sha256:216931dbf20135a50ffb6c902b92bf753be750b484d8a6fd09242f74f898d47e",
       "functions": {
-        "agent-execute": "sha256:2072ec0c4ae571da8eec8085327172e85b9ca16bf700e2002eadba091d9f4a56",
+        "agent-execute": "sha256:f48d47fa76e047392455a293f3ba45fe9778ed974156df03a2e48e616f8a0691",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3285,7 +3289,7 @@
         "chat-completion": "sha256:0d5dcfb6134a52f19a6f3bb2cd55c95af4cfce054fea2fc9a63abf3acaeb36fa",
         "chat-stt": "sha256:ad801b9c3671e50787083aa7dc3524ed60f2fcfe34ae656a018a5b86515a452d",
         "check-secrets": "sha256:f902784792b71f22da5df6bbcf0069e27dfad9315a86e06460dd753ee7ab4b54",
-        "comms-send": "sha256:8c018009e63ca329a820a336a5ce12ac62780ef9bacaba5019e336adb53bb32e",
+        "comms-send": "sha256:c7b32f3514132c7ae7d490fb3e9bce3312aef844c54b91f0e74185ba4e7302e6",
         "composio-proxy": "sha256:6635c3a91cff990bed5a1e68f160c028e346c5c29d69935f496ac5af45f64b8d",
         "composio-webhook": "sha256:27f17b7198bfbab422931ef1c872da083299e095792e43b98b4154ec79c858ca",
         "consultant-match": "sha256:73a34fd5b974c44a2bfe54c42fc5b145a61710d8a9b45866d5a18cd21c44d2e7",
@@ -3330,7 +3334,7 @@
         "process-job-application": "sha256:00dc3927da3901fcad6066cb0b7b965a8cad288733e0c9d4f11519eb41b16856",
         "quote-expiry-reminders": "sha256:c41ef708741bb0c3fa6810d37a005b615b8db76b6bb39b53ba49e91b5f7f90d9",
         "quote-pay": "sha256:eac676922cee4e9ebe19650afd1ec708a48c2b3efd8d56d0f77654d21a272c00",
-        "quote-sign": "sha256:efcc488ed630f2e861be848ef6e951bddd0ab43ae0ef98b67b8f5d6061ffc541",
+        "quote-sign": "sha256:8646df6ba02722c2601b161416fe242d0c37423993ffd8446473b3f84d6e2234",
         "run-autonomy-tests": "sha256:53426062cbb9c3c6963f6c807c77176ca89f56aea35b7bfab3e84e4dff087cd2",
         "run-platform-tests": "sha256:af81e166389a772b9c20c02e039231b1ec353cc1ce7e6969dde04cf62ea1fd15",
         "score-visitor-intent": "sha256:738f28de67a80a134e6f6c9402ecbe6bf544614e2be2a9302d0ba9825c139c89",
