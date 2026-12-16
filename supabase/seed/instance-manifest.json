@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261216190000",
-      "migrations_count": 817,
+      "migration_head": "20261216200000",
+      "migrations_count": 818,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3273,11 +3273,15 @@
         {
           "version": "20261216190000",
           "name": "affaren-bar-sina-rader"
+        },
+        {
+          "version": "20261216200000",
+          "name": "affaren-flyttar-sig-sjalv"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:9c3b143927af62866404e3c4fdc14e8bdd8f85db45896fb1fd387c7e7f9639f6",
+      "seed_hash": "sha256:d0f49978ef3758dd784b87f5f502d47aef476813938d0a2b84f55a0856e538c3",
       "skill_count": 693,
       "module_count": 69
     },
@@ -3285,7 +3289,7 @@
       "count": 76,
       "shared_hash": "sha256:812b31db7f9142ac46c91d8ba67a6d525a4c600a06f3f4c9c409007b719714d6",
       "functions": {
-        "agent-execute": "sha256:00e9ac78df5344931636068b85467611cfa6a40f304244825e6c98434f8d8b41",
+        "agent-execute": "sha256:42ffa00b75f923415654badd973a1632f9daac9465543e7ddd080c007301c211",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
