@@ -35,6 +35,7 @@ const corsHeaders = {
 import { handler as bookingConfirmation } from './booking_confirmation.ts';
 import { handler as orderConfirmation } from './order_confirmation.ts';
 import { handler as invoiceEmail } from './invoice_email.ts';
+import { handler as invoiceReminders } from './invoice_reminders.ts';
 import { handler as ticketUpdate } from './ticket_update.ts';
 import { handler as quoteEmail } from './quote_email.ts';
 import { handler as contractEmail } from './contract_email.ts';
@@ -53,6 +54,7 @@ const HANDLERS: Record<string, (req: Request) => Promise<Response>> = {
   booking_confirmation: bookingConfirmation,
   order_confirmation: orderConfirmation,
   invoice_email: invoiceEmail,
+  invoice_reminders: invoiceReminders,
   ticket_update: ticketUpdate,
   quote_email: quoteEmail,
   contract_email: contractEmail,
@@ -78,6 +80,8 @@ const HANDLERS: Record<string, (req: Request) => Promise<Response>> = {
 // email without the admin role. The matrix is the only dial.
 const GATED_MODULE: Record<string, string> = {
   invoice_email: 'invoicing',
+  // The sweep that reminds an agreement's customers: the agreement's people, or the morning automation.
+  invoice_reminders: 'contracts',
   // The customer's mail about a case is staff's to send (or an automation's, via the service key).
   ticket_update: 'tickets',
   return_confirmation: 'returns',
@@ -97,6 +101,7 @@ const SKILL_TO_KIND: Record<string, string> = {
   send_booking_confirmation: 'booking_confirmation',
   send_ticket_update: 'ticket_update',
   send_contract_invoice: 'invoice_email',
+  send_contract_invoice_reminders: 'invoice_reminders',
   send_survey: 'survey_send',
   send_due_surveys: 'survey_send',
   invite_candidate_to_interview: 'interview_invitation',

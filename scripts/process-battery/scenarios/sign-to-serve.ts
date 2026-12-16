@@ -494,6 +494,39 @@ async function run(s: Scenario): Promise<void> {
   s.check('the customer is e-mailed the invoice, with a link to it', !!invoiceMail?.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)), JSON.stringify(invoiceMail?.links ?? 'no mail'));
   const askedAgain = await s.must('asking for the mail again', 'send_contract_invoice', { invoice_id: firstInvoice.invoice_id });
   s.equal('sends nothing', `${askedAgain.skipped}/${(await s.mail(contactEmail, number))?.count}`, 'already_mailed/1');
+
+  // FINDING 2026-12-17: the agreement's switch "Send payment reminders" was read by a loop no schedule called. Nobody was ever reminded.
+  type Due = { invoice_number: string; offset_days: number; days_from_due: number; recipient: string };
+  type Sent = { invoice_number: string; sent: boolean; error?: string };
+  const invoiceId = String(firstInvoice.invoice_id);
+  const dueNow = async () => (((await s.must('which reminders are due', 'send_contract_invoice_reminders', { dry_run: true })).due ?? []) as Due[]).find((d) => d.invoice_number === number);
+  s.equal('a new agreement reminds 7 and 14 days after the due date',
+    (await s.one<{ plan: string }>(`select array_to_string(billing_reminder_offsets, ',') as plan from contracts where id = $1`, [twoOrder]))?.plan, '7,14');
+  s.check('an invoice that is not due is not reminded', !(await dueNow()), JSON.stringify(await dueNow()));
+  await s.sql('update invoices set due_date = public.platform_today() - 7 where id = $1', [invoiceId]);
+  const due7 = await dueNow();
+  s.equal('seven days after the due date it is due for its first reminder', `${due7?.offset_days}/${due7?.days_from_due}/${due7?.recipient}`, `7/7/${contactEmail}`);
+  const run = await s.must('the morning run sends the reminders', 'send_contract_invoice_reminders', {});
+  const mine = ((run.results ?? []) as Sent[]).find((x) => x.invoice_number === number);
+  s.check('the customer is reminded', mine?.sent === true, JSON.stringify(mine ?? run));
+  const reminder = await s.mail(contactEmail, number);
+  s.check('with the reminder mail and the link to the invoice', reminder?.count === 2 && /^(Reminder|Påminnelse)/.test(reminder.subject) && reminder.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)),
+    `${reminder?.count} mails, last "${reminder?.subject}"`);
+  s.equal('the ledger says it went', (await s.one<{ st: string }>('select string_agg(offset_days || \':\' || status, \',\') as st from contract_invoice_reminders where invoice_id = $1', [invoiceId]))?.st, '7:sent');
+  const rerun = await s.must('a second run the same morning', 'send_contract_invoice_reminders', {});
+  s.check('reminds nobody twice', !((rerun.results ?? []) as Sent[]).some((x) => x.invoice_number === number) && (await s.mail(contactEmail, number))?.count === 2, JSON.stringify(rerun.results));
+  await s.sql('update invoices set due_date = public.platform_today() - 14 where id = $1', [invoiceId]);
+  s.check('the next day of the plan waits: nobody is reminded twice within two days', !(await dueNow()), JSON.stringify(await dueNow()));
+  await s.sql(`update audit_logs set created_at = now() - interval '3 days' where entity_type = 'invoice' and entity_id::text = $1 and action = 'invoice.reminder_sent'`, [invoiceId]);
+  s.equal('then the second reminder is due', (await dueNow())?.offset_days, 14);
+  await s.must('the agreement\'s reminders are switched off', 'manage_contract', { action: 'update', contract_id: twoOrder, billing_reminders_enabled: false });
+  s.check('and its invoice is not reminded', !(await dueNow()), JSON.stringify(await dueNow()));
+  await s.must('…and on again, with a plan of its own', 'manage_contract', { action: 'update', contract_id: twoOrder, billing_reminders_enabled: true, billing_reminder_offsets: [10, 20] });
+  s.equal('the plan is the agreement\'s: ten days after', (await dueNow())?.offset_days, 10);
+  await s.sql('update invoices set due_date = public.platform_today() - 60 where id = $1', [invoiceId]);
+  s.check('a day that passed long ago is never reminded in hindsight', !(await dueNow()), JSON.stringify(await dueNow()));
+  await s.sql(`update invoices set due_date = public.platform_today() + 30 where id = $1`, [invoiceId]);
+  await s.sql(`update contracts set billing_reminder_offsets = '{7,14}' where id = $1`, [twoOrder]);
   const joined = await s.must('the second is delivered', 'mark_service_delivered', { p_subscription_id: services[1]?.id });
   s.equal('it joins the next invoice', `${joined.billing}/${joined.next_invoice_date}`, `joins/${firstInvoice.next_invoice_date}`);
   // The next period, a month early: the two services, the second also for the days it had already.

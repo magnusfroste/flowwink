@@ -981,6 +981,24 @@ beside its payload, so an operator branches instead of guessing:
   on a deal makes the draft and opens it, and **a quote is born with a last
   day** (trigger `a_quotes_born_with_a_last_day`: 30 days,
   `site_settings.quotes.valid_days`; a written date is never touched).
+- **The reminder goes out (2026-12-17).** An agreement's switch "Send payment
+  reminders" was read by a loop in `contract-billing-cron`, which no schedule
+  called and which wrote its own English mail: no customer was ever reminded.
+  Which invoice is due is one rule, `claim_contract_invoice_reminders(p_dry_run,
+  p_limit)`: an agreement's invoice that was mailed (`emailed_at`), is unpaid
+  and has reached a day of the agreement's plan (`billing_reminder_offsets`,
+  default 7 and 14 days after the due date). Three never: a burst (only the
+  newest day that has come), hindsight (a day more than three days old is a
+  person's matter — switching it on mails nobody about last quarter), twice
+  within two days (read from the audit log every reminder mail writes,
+  `invoice.reminder_sent`, whoever sent it). The mail is the invoice mail
+  rail's (`comms-send` kind `invoice_reminders` → `invoice_email` with
+  `reminder`, the `invoice_reminder` template); the ledger
+  `contract_invoice_reminders` is claimed before the send and settled after
+  (`status` claimed | sent). Skill `send_contract_invoice_reminders` (`dry_run`
+  answers `due` and `held`), automation "Payment reminders on agreement
+  invoices" every morning. A new sender of a reminder asks this rule; it never
+  reads the plan itself (a guard discovers a second reader).
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

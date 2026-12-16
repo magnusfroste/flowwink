@@ -16155,7 +16155,7 @@ async function executeDbAction(
 
     case 'contracts': {
       // ─── Contracts module: 6 skills, all routed via handler='db:contracts' ──
-      const CONTRACT_BILLING_FIELDS = ['billing_enabled', 'billing_amount_cents', 'billing_interval', 'billing_interval_count', 'billing_next_date', 'billing_due_in_days', 'billing_tax_rate'];
+      const CONTRACT_BILLING_FIELDS = ['billing_enabled', 'billing_amount_cents', 'billing_interval', 'billing_interval_count', 'billing_next_date', 'billing_due_in_days', 'billing_tax_rate', 'billing_reminders_enabled', 'billing_reminder_offsets'];
       const VALID_CONTRACT_STATUS = new Set(['draft', 'pending_signature', 'active', 'expired', 'terminated']);
 
       // send_contract_for_signature — issue accept_token + signing URL

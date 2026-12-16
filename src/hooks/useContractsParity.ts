@@ -238,6 +238,8 @@ export function useContractInvoiceReminders(contractId?: string) {
         .from('contract_invoice_reminders')
         .select('*')
         .eq('contract_id', contractId!)
+        // A row is claimed before the mail and settled after: only what went out is shown.
+        .eq('status', 'sent')
         .order('sent_at', { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as ContractInvoiceReminder[];
@@ -259,7 +261,9 @@ export function useTriggerContractBillingCron() {
       qc.invalidateQueries({ queryKey: ['contract-reminders'] });
       toast({
         title: 'Billing sweep run',
-        description: `Invoiced ${d?.invoicing?.succeeded ?? 0}, reminders sent ${d?.reminders?.succeeded ?? 0}`,
+        description: `Invoiced ${d?.invoicing?.succeeded ?? 0}, reminders sent ${d?.reminders?.succeeded ?? 0}`
+          + (d?.reminders?.failed ? `, ${d.reminders.failed} not sent` : '')
+          + (d?.reminders?.note ? `. ${d.reminders.note}` : ''),
       });
     },
     onError: (e: Error) => toast({ title: 'Sweep failed', description: e.message, variant: 'destructive' }),

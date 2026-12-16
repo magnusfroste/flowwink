@@ -67,7 +67,9 @@ export function InvoiceTimeline({
       const { data, error } = await supabase
         .from('contract_invoice_reminders')
         .select('sent_at, offset_days, recipient')
-        .eq('invoice_id', invoice.id);
+        .eq('invoice_id', invoice.id)
+        // Claimed before the mail, settled after: only what went out is a moment.
+        .eq('status', 'sent');
       if (error) {
         logger.warn('[invoice-timeline] reminders not read', error.message);
         return [];

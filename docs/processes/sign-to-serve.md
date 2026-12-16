@@ -180,6 +180,7 @@ among order history and wishlists.
   agreement's own text; an appendix reads the company, so its bracket stays
   open and stops the send until a person decides it.
 - ✅ The chain fires on signature; for a signed, active contract that has no
+- ✅ **Payment reminders go out (2026-12-17)** — the agreement's switch was read by a loop nothing scheduled. `claim_contract_invoice_reminders` is the rule (the agreement's plan, default 7 and 14 days after the due date; never a burst, never in hindsight, never twice within two days), `send_contract_invoice_reminders` the skill, and the automation "Payment reminders on agreement invoices" runs it every morning through the invoice mail rail.
   service, an agent runs `create_service_from_contract` (idempotent, one
   service per recurring line of its quote; refuses an unsigned or terminated one).
 - Service **changes** (add a line mid-term) still go through the contract, not

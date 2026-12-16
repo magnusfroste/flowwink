@@ -114,6 +114,8 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             billing_next_date: { type: 'string', description: 'YYYY-MM-DD of the next invoice; generate_contract_invoice bills when this is due.' },
             billing_due_in_days: { type: 'number', description: 'Payment terms in days for generated invoices (default 30).' },
             billing_tax_rate: { type: 'number', description: 'Tax rate as a fraction, e.g. 0.25.' },
+            billing_reminders_enabled: { type: 'boolean', description: 'Payment reminders on this agreement\'s invoices, e-mailed by themselves every morning. Default true.' },
+            billing_reminder_offsets: { type: 'array', items: { type: 'number' }, description: 'The reminder plan: days from the invoice\'s due date, negative = before it. Default [7, 14].' },
             quote_id: { type: 'string', description: 'On create: UUID of the accepted quote this contract follows. Carries the quoted lines into the pricing section ({{quote_lines}}) and links quote → contract. Without it a template renders the pricing placeholder.' },
             company_id: { type: 'string', description: 'On create from a template: UUID of the customer\'s company, when there is no quote_id to find it by.' },
             org_number: { type: 'string', description: 'On create from a template: the customer\'s organisation number, as the person gave it. Written into the text and kept on the company where it had none. Never guess one.' },
@@ -278,6 +280,27 @@ const CONTRACT_SKILLS: SkillSeed[] = [
       },
     },
     instructions: 'generate_contract_invoice answers invoice_id; manage_invoice list finds it too. A draft or cancelled invoice is skipped. Refused, with the cause in hint, when the invoice has no customer e-mail or the Public Site URL is not set. Without an e-mail provider the send is logged as simulated and reaches nobody (check_integrations tells). The stamp is invoices.emailed_at.',
+  },
+  {
+    name: 'send_contract_invoice_reminders',
+    description: 'E-mail the payment reminders that are due on agreement invoices: an invoice that was mailed, is unpaid, and has reached a day of its agreement\'s reminder plan (7 and 14 days after the due date unless the agreement says otherwise). One reminder per invoice and day in the plan, in the customer\'s language, with the PDF and the link. Runs by itself every morning (automation "Payment reminders on agreement invoices"). Use when: "send the payment reminders", "who is due a reminder" (dry_run), or the morning run was missed. NOT for: one invoice a person wants reminded now (the invoice page\'s Send reminder), invoices that belong to no agreement (send_dunning_reminders), or failed card payments on a subscription (dunning).',
+    category: 'commerce',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_contract_invoice_reminders',
+        description: 'E-mail the payment reminders that are due on agreement invoices.',
+        parameters: {
+          type: 'object',
+          properties: {
+            dry_run: { type: 'boolean', description: 'true = answer which reminders are due and which are held back, and send nothing. Default false.' },
+          },
+        },
+      },
+    },
+    instructions: 'Which invoice is due is the agreement\'s own plan: manage_contract billing_reminders_enabled (the switch) and billing_reminder_offsets (days from the due date; negative = before it). Rules the answer follows: only the newest day of the plan that has come is sent (never a burst); a day that passed more than three days ago is never sent in hindsight; nobody is reminded twice within two days, whoever sent the last one. The answer: reminders_sent, reminders_failed, results [{invoice_number, to, days_from_due, sent, error}], and held [{invoice_number, why}] — never_mailed (the customer was never e-mailed the invoice: send it first, send_contract_invoice) or no_email (give the agreement a counterparty e-mail). Refused, with the cause in hint, when the Public Site URL is not set. Without an e-mail provider the send is logged as simulated and reaches nobody (see check_integrations).',
   },
   {
     name: 'get_contract_content',
@@ -451,6 +474,14 @@ const CONTRACT_AUTOMATIONS: AutomationSeed[] = [
     skill_name: 'send_contract_invoice',
     skill_arguments: { invoice_id: '{{event.payload.invoice_id}}' },
   },
+  {
+    name: 'Payment reminders on agreement invoices',
+    description: 'Every morning, e-mail a payment reminder for each agreement invoice that is unpaid and has reached a day of its agreement\'s reminder plan (7 and 14 days after the due date unless the agreement says otherwise). Once per invoice and day; never for a day that passed more than three days ago. The switch and the days are on each agreement, under Billing. Switch this off if reminders are sent from somewhere else.',
+    trigger_type: 'cron',
+    trigger_config: { cron: '15 7 * * *', expression: '15 7 * * *' },
+    skill_name: 'send_contract_invoice_reminders',
+    skill_arguments: {},
+  },
 ];
 
 export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
@@ -465,7 +496,7 @@ export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
   inputSchema: contractsInputSchema,
   outputSchema: contractsOutputSchema,
 
-  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'send_contract_invoice', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
+  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'send_contract_invoice', 'send_contract_invoice_reminders', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
   data: {
     tables: [
       'contract_signatures',
