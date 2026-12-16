@@ -271,7 +271,7 @@ export default function PublicQuotePage() {
               <div className="flex items-center gap-2 print:hidden">
                 <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
                   <Download className="h-4 w-4" />{t('sign.savePdf', 'Save as PDF')}</Button>
-                <Badge variant={isFinal ? 'secondary' : 'default'}>{statusText}</Badge>
+                <Badge variant={isFinal ? 'secondary' : 'default'} className="shrink-0 whitespace-nowrap">{statusText}</Badge>
               </div>
             </div>
           </CardHeader>

@@ -264,6 +264,14 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     try {
       if (!step.check('the quote page opens', q.rendered, q.errors.join(' | ') || 'the accept button never showed')) { await snap(q.page, `order-${lang}-quote`); return false; }
       await snap(q.page, `order-${lang}-quote`);
+      // The mail as the customer's mail client draws it.
+      const drawn = async (html: string, name: string) => {
+        const m = await q.page.context().newPage();
+        await m.setContent(html, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await snap(m, name);
+        await m.close();
+      };
+      await drawn(offer!.html, `order-${lang}-quote-mail`);
       const read = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
       step.check('the quote page says which price is per month', read.includes(w.monthTotal) && /5.000[,.]00[^\n]*\/ /.test(read) && read.includes(w.perMonth), read.slice(0, 900));
       step.check('…which is paid once, and never the two added together', read.includes(w.onceTotal) && /6.250[,.]00/.test(read) && !/11.250[,.]00/.test(read), read.slice(0, 900));
@@ -280,16 +288,18 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24) || 'no hash');
       // The receipt is mailed after the answer: wait for it.
       let receipt = '';
+      let receiptHtml = '';
       for (let i = 0; i < 30 && !receipt; i++) {
         const m = await s.mail(email);
-        if (m && m.subject !== offer?.subject) receipt = m.html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
+        if (m && m.subject !== offer?.subject) receipt = (receiptHtml = m.html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
         else await q.page.waitForTimeout(500);
       }
+      if (receiptHtml) await drawn(receiptHtml, `order-${lang}-quote-receipt`);
       step.check('the receipt says the price per month, the one-time fee and the term', receipt.includes(w.perMonth) && receipt.includes(w.once) && receipt.includes(w.months) && wholeDeal(receipt) && !/11.250[,.]00/.test(receipt), receipt.replace(/\s+/g, ' ').slice(0, 600) || 'no receipt in the rail');
       // FINDING 2026-12-16: the certificate printed one unlabelled amount for a monthly price.
       await q.page.goto(`${onThisStack(quoteLink!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
       const signed = await q.page.getByText(w.termTotal).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
-      await snap(q.page, `order-${lang}-certificate`);
+      await snap(q.page, `order-${lang}-quote-certificate`);
       const record = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
       step.check('the certificate says the price per period, the term and the whole deal', signed && wholeDeal(record) && record.includes(w.perMonth) && record.includes(w.once) && record.includes(w.months) && !/11.250[,.]00/.test(record), record.slice(0, 1200));
       step.check('…and that the hash covers them', record.includes(w.covers), record.slice(0, 1500));
@@ -298,7 +308,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v3:', 'quote-v2:') where quote_id = $1", [quoteId]);
       await q.page.reload({ waitUntil: 'domcontentloaded' });
       const older = await q.page.getByText(w.today).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
-      await snap(q.page, `order-${lang}-certificate-v2`);
+      await snap(q.page, `order-${lang}-quote-certificate-older`);
       step.check('an older signature says the period and the term only as the quote\'s today', older && !(await q.page.locator('body').innerText()).includes(w.covers + ','), `no "${w.today}"`);
       await s.sql('update quote_signatures set content_hash = $2 where quote_id = $1', [quoteId, h]);
       return true;
