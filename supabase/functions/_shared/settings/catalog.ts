@@ -199,7 +199,7 @@ export const SETTINGS_CATALOG: Record<string, SettingEntry> = {
     module: 'products', access: 'write', admin: '/admin/products (Store settings)',
     fields: { currency: 'ISO 4217.', taxRate: 'Default rate in percent.', taxDisplay: 'inclusive | exclusive | hidden', taxLabel: 'e.g. "moms".', storeName: 'Name.', storefront: 'false = the website does not sell: products are a catalogue without prices or cart, checkout refuses an order, customers are invoiced and Stripe is not needed.' },
   },
-  quotes: { purpose: 'What accepting a quote means.', module: 'quotes', access: 'write', admin: '/admin/quotes', fields: { accept_behavior: 'invoice = accepting creates a draft invoice; contract = an agreement follows.' } },
+  quotes: { purpose: 'What accepting a quote means, and how long a quote is valid.', module: 'quotes', access: 'write', admin: '/admin/quotes', fields: { accept_behavior: 'invoice = accepting creates a draft invoice; contract = an agreement follows.', valid_days: 'Days a new quote is valid when no last day is written (default 30).' } },
   sales_pipeline: { purpose: 'How deal values are shown.', module: 'deals', access: 'write', admin: '/admin/deals', fields: { deal_value_basis: 'per_period | arr | tcv' } },
   einvoice: {
     purpose: 'The seller\'s payment details printed on invoices and in e-invoices.',

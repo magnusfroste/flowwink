@@ -312,6 +312,13 @@ async function run(s: Scenario): Promise<void> {
   s.equal('the signature won the deal: Won, closed, its figures the signed quote\'s line', `${wonDeal?.stage}|${wonDeal?.value_source}|${wonDeal?.value_quote_id}|${wonDeal?.closed}|${wonDeal?.n}`, `closed_won|signed|${quoteId}|true|1`);
   s.check('the history says which agreement', /^Agreement .+ was signed\.$/.test(wonDeal?.reason ?? ''), String(wonDeal?.reason));
   s.equal('and the contact is a customer', wonDeal?.contact, 'customer');
+  // FINDING 2026-12-17: the deal listed its quotes and nothing after them; the agreement, the service and what was next were on three other pages.
+  const hub = await s.must('the deal is read', 'manage_deal', { action: 'get', deal_id: dealId });
+  const hubNext = (hub.next_step ?? {}) as { step?: string; contract_id?: string; waiting?: number };
+  s.check('the deal says what is next after the signature, from the same facts',
+    hubNext.contract_id === contractId && (hubNext.step === 'deliver' ? Number(hubNext.waiting) >= 1 : hubNext.step === 'invoicing' || hubNext.step === 'none'), JSON.stringify(hubNext));
+  s.equal('and lists its quote and its agreement',
+    `${((hub.quotes ?? []) as Array<{ id: string }>).some((q) => q.id === quoteId)}|${((hub.agreements ?? []) as Array<{ id: string; status: string }>).find((c) => c.id === contractId)?.status}`, 'true|active');
   const sig = await s.sql<{ action: string; content_hash: string }>('select action, content_hash from contract_signatures where contract_id = $1', [contractId]);
   s.equal('one signature is on record', sig.map((r) => r.action).join(), 'accept');
   s.equal('its content hash covers title, body, value, version AND the appendix', sig[0]?.content_hash, expectedHash);

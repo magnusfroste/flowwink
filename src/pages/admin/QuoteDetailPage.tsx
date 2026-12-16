@@ -17,7 +17,7 @@
  * #quote-terms, then presses Save changes and Send to Customer.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -116,6 +116,15 @@ export default function QuoteDetailPage() {
   const deleteQuote = useDeleteQuote();
   const convertToInvoice = useConvertQuoteToInvoice();
   const [contractOpen, setContractOpen] = useState(false);
+  // The deal's next step lands here with the agreement dialog open
+  // (?draft=agreement): once, so a reload or closing it does not reopen it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wantsAgreement = searchParams.get('draft') === 'agreement';
+  useEffect(() => {
+    if (!wantsAgreement || quote?.status !== 'accepted') return;
+    setContractOpen(true);
+    setSearchParams((p) => { p.delete('draft'); return p; }, { replace: true });
+  }, [wantsAgreement, quote?.status, setSearchParams]);
   // The instance's accept model decides which follow-through is primary here:
   // contract mode leads with the agreement, invoice mode with Quote-to-Cash.
   const { data: quoteProcess } = useQuoteProcessSettings();

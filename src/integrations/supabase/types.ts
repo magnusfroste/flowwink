@@ -23229,6 +23229,7 @@ export type Database = {
         }
         Returns: Json
       }
+      deal_trail: { Args: { p_deal_id: string }; Returns: Json }
       create_contract_from_template: {
         Args: {
           p_counterparty_email?: string

@@ -8775,7 +8775,14 @@ async function executeDealsAction(
     if (!data) {
       return { found: false, error: `Deal ${deal_id} not found` };
     }
-    return { ...withDealValue(data), value_cents_is: DEAL_VALUE_IS };
+    // The deal's chain and the step that is next (2026-12-17): the same read the deal page draws.
+    const { data: trail, error: trailErr } = await supabase.rpc('deal_trail', { p_deal_id: deal_id });
+    if (trailErr) console.warn(`[manage_deal] the deal's trail was not read: ${trailErr.message}`);
+    const { next, quotes, agreements, services, invoices } = (trail ?? {}) as Record<string, unknown>;
+    return {
+      ...withDealValue(data), value_cents_is: DEAL_VALUE_IS,
+      ...(trail ? { next_step: next, quotes, agreements, services, invoices } : {}),
+    };
   }
 
   if (action === 'create') {

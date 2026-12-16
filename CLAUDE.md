@@ -966,6 +966,21 @@ beside its payload, so an operator branches instead of guessing:
   them in the agreement's own text only.
   Nothing was moved in hindsight: a migration never raises `deal.won` for an old
   acceptance. A new document that binds the customer calls `deal_is_won_by`.
+- **The deal is the hub (2026-12-17).** The deal page listed its quotes and
+  nothing after them; the agreement, the services and the invoices were on
+  three other pages and what was next was the seller's to remember.
+  `deal_trail(p_deal_id)` is the one read: the deal's quotes, the agreements
+  built on them (`contracts.quote_id`), the services those started, the
+  invoices, and `next` — `create_quote`, `send_quote`, `await_answer`,
+  `draft_agreement`, `send_agreement`, `await_signature`, `deliver`,
+  `invoicing` or `none` with `because` — named by the same facts that move the
+  stage (`quote_accept_means_agreement()`). The deal page draws it
+  (`DealTrailCard`), `manage_deal get` answers it as `next_step`; each part is
+  listed for a role that has its module, the next step for anyone with Deals.
+  A new document in the chain joins the function, not the page. Create Quote
+  on a deal makes the draft and opens it, and **a quote is born with a last
+  day** (trigger `a_quotes_born_with_a_last_day`: 30 days,
+  `site_settings.quotes.valid_days`; a written date is never touched).
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

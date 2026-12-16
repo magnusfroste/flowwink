@@ -134,6 +134,14 @@ The contact follows by itself too: a deal makes it an opportunity, a won deal a
 customer — never set the contact's status to mirror a deal. move_stage is for what
 no document says: qualifying, losing a deal (with lost_reason), winning one agreed
 outside the system.
+### What is next
+\`get\` answers the deal's chain — \`quotes\`, \`agreements\`, \`services\`, \`invoices\` — and
+\`next_step\`, named by the same facts: \`create_quote\`, \`send_quote\`, \`await_answer\`
+(the customer has the quote; \`opened\` and \`valid_until\` say how it stands),
+\`draft_agreement\` (manage_contract create with the quote_id), \`send_agreement\`,
+\`await_signature\`, \`deliver\` (\`waiting\` services to mark as delivered), \`invoicing\`
+(the agreement invoices by itself; \`next_invoice\` is the day) or \`none\` with \`because\`.
+Read it before proposing a step; never chase a customer the chain is not waiting for.
 ### Parameters
 - **action**: Required. list, get, create, update, move_stage.
 - **lead_id**: Required for create.
