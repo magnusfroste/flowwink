@@ -563,11 +563,22 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
     const create = page.getByRole('button', { name: /create quote/i }).first();
     if (!step.check('the deal offers a quote', await create.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Create Quote" on the deal')) { await snap(page, 'service-deal'); return step.result(); }
+    // FINDING 2026-12-17: the deal page listed quotes and nothing after them, and said nothing about what was next.
+    // "Create Quote" opened a dialog that asked for one optional date, so a quote went out with no last day.
+    const nextStep = async () => {
+      const line = page.getByTestId('deal-next-step');
+      return line.waitFor({ state: 'visible', timeout: 45_000 }).then(() => line.innerText(), () => '');
+    };
+    const first = await nextStep();
+    step.check('a deal with no quote says a quote is next', /Next: a quote for the customer\./.test(first), first || 'no next step on the deal');
     await create.click();
-    await page.getByRole('dialog').getByRole('button', { name: /create draft/i }).click();
     type Line = { description: string; unit_price_cents: number; recurrence?: string; product_id?: string; variant_id?: string };
-    const read = () => s.one<{ id: string; line_items: Line[]; total_cents: number }>('select id, line_items, total_cents from quotes where deal_id = $1', [dealId]);
+    const read = () => s.one<{ id: string; line_items: Line[]; total_cents: number; days: number | null }>(
+      'select id, line_items, total_cents, (valid_until - public.platform_today()) as days from quotes where deal_id = $1', [dealId]);
     const quote = await until(read, (q) => !!q.id);
+    const landed = !!quote && await page.waitForURL(new RegExp(`/admin/quotes/${quote.id}$`), { timeout: 30_000 }).then(() => true, () => false);
+    step.check('Create Quote makes the draft and opens it, with no dialog in between', landed && await page.getByRole('dialog').count() === 0, page.url());
+    step.check('the quote is born with a last day, thirty days on', quote?.days === 30, `valid for ${quote?.days} days`);
     // FINDING 2026-12-15: only the product's name came along, so a monthly service was quoted as a one-off.
     if (!step.check('the quote\'s first line is the deal\'s service, by the month', quote?.line_items?.[0]?.product_id === ids.internet && quote.line_items[0].recurrence === 'month', JSON.stringify(quote?.line_items))) return step.result();
 
@@ -615,6 +626,8 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     const why = page.getByTestId('deal-moved-because');
     const said = await why.waitFor({ state: 'visible', timeout: 45_000 }).then(() => why.innerText(), () => '');
     step.check('the deal page says it moved by itself, and why', /Moved here by itself: Quote .+ was sent to the customer\./.test(said), said || errors.join(' | ') || 'no reason beside the stage');
+    const waiting = await nextStep();
+    step.check('the deal says it waits for the customer, and until when the quote holds', /Waiting for the customer's answer to QUO-.+, sent .+\. Valid until .+\./.test(waiting), waiting || 'no next step');
     await page.getByRole('combobox', { name: 'Stage' }).click();
     const offered = await page.getByRole('option').allInnerTexts();
     await snap(page, 'deal-moved');
@@ -623,10 +636,15 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
 
     await s.sql("update quotes set status = 'accepted', accepted_at = now() where id = $1", [quote!.id]);
     step.check('the accepted quote moved it to Negotiation: the agreement is next', (await stand())?.stage === 'negotiation', JSON.stringify(await stand()));
-    await page.goto(`${base}/admin/quotes/${quote!.id}`, { waitUntil: 'domcontentloaded' });
-    const draft = page.getByRole('button', { name: /draft contract/i }).first();
-    if (!step.check('an accepted quote leads to the agreement', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft contract" on the accepted quote')) { await snap(page, 'service-accepted'); return step.result(); }
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const accepted = await nextStep();
+    step.check('the deal says the customer accepted and the agreement is next', /The customer accepted QUO-.+\. Next: the agreement\./.test(accepted), accepted || 'no next step');
+    const draft = page.getByTestId('deal-next-step').getByRole('link', { name: /draft the agreement/i });
+    if (!step.check('and offers it', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft the agreement" on the deal')) { await snap(page, 'service-accepted'); return step.result(); }
     await draft.click();
+    if (!step.check('the step opens the quote with the agreement dialog on it',
+      await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false) && new RegExp(`/admin/quotes/${quote!.id}$`).test(page.url()),
+      `${page.url()} ${errors.join(' | ')}`)) { await snap(page, 'service-accepted'); return step.result(); }
     // FINDING 2026-12-15: "Blank contract" was offered and always refused, and the dialog forgot the template when the page redrew.
     await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).click();
     await page.getByRole('option', { name: `Order hand ${s.tag}` }).click();
@@ -685,6 +703,13 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     const badge = await page.getByTestId('deal-value-source').innerText().catch(() => '');
     await page.screenshot({ path: join(OUT_DIR, 'deal-won.png'), fullPage: true }).catch(() => {});
     step.check('the deal page shows it won by the signed agreement, its figures Signed', /Agreement .+ was signed\./.test(wonSaid) && badge.trim() === 'Signed', `${wonSaid} / ${badge}`);
+    const toDeliver = await nextStep();
+    const parts = ['Quotes', 'Agreement', 'Services'].map((n) => page.getByRole('region', { name: n, exact: true }));
+    const shown = (await Promise.all(parts.map((r) => r.innerText().catch(() => '')))).join('\n');
+    step.check('and that delivery is next: two services wait', /is signed\. Next: deliver\. 2 services are waiting to be marked as delivered\./.test(toDeliver), toDeliver || 'no next step');
+    step.check('the deal lists its quote by the month, its agreement and both services',
+      /QUO-.+16.500.kr \/ month · 36 months/s.test(shown) && /AGR-.+Signed/s.test(shown) && shown.includes(`Internet hand ${s.tag} – Open`) && shown.includes(`Colocation hand ${s.tag} – Network`) && /Waiting for delivery/.test(shown),
+      shown.slice(0, 600) || 'the deal lists nothing');
     await page.goto(`${base}/admin/subscriptions`, { waitUntil: 'domcontentloaded' });
     const row = page.getByRole('row').filter({ hasText: `Colocation hand ${s.tag}` }).first();
     const listed = await row.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
@@ -711,6 +736,12 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     step.check('the invoice has the delivered service, and not the other', invoice?.line_items?.length === 1 && invoice.line_items[0].total_cents === 400000 && invoice.line_items[0].description.startsWith(`Colocation hand ${s.tag} – Network`), JSON.stringify(invoice));
     await s.pulse('event-dispatcher', async () => !!(await s.mail(email, invoice!.invoice_number)));
     step.check('and the customer is e-mailed it', !!(await s.mail(email, invoice?.invoice_number ?? '?')), `no mail to ${email}`);
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const left = await nextStep();
+    const billed = await page.getByRole('region', { name: 'Invoices', exact: true }).innerText().catch(() => '');
+    await page.screenshot({ path: join(OUT_DIR, 'deal-hub.png'), fullPage: true }).catch(() => {});
+    step.check('back on the deal: the invoice is listed, and one service is still to deliver',
+      billed.includes(invoice?.invoice_number ?? '?') && /One service is waiting to be marked as delivered\./.test(left), `${left} / ${billed.slice(0, 200)}`);
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     if (before) await s.sql("update site_settings set value = $1::jsonb where key = 'quotes'", [JSON.stringify(before.value)]);

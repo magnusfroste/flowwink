@@ -119,6 +119,11 @@ async function dealCarriesItsLines(s: Scenario): Promise<void> {
   const simpleRow = await read(s.idOf(simple, 'deal'));
   s.equal('gets one line: the product\'s price for its usual 24 months', `${simpleRow?.n}|${simpleRow?.term_months}|${simpleRow?.value_cents}`, '1|24|5760000');
 
+  // FINDING 2026-12-17: the deal listed its quotes and nothing after them; what was next was the seller's to remember.
+  type Next = { step?: string; because?: string; after?: string; number?: string; quote_id?: string; valid_until?: string | null; opened?: boolean };
+  const nextOf = async (id: string) => ((await s.must('the deal is read', 'manage_deal', { action: 'get', deal_id: id })).next_step ?? {}) as Next;
+  s.equal('a deal with no quote says a quote is next', (await nextOf(dealId)).step, 'create_quote');
+
   // The quote starts as the deal.
   const quote = await s.must('a quote is made from the deal, with no lines given', 'manage_quote', { action: 'create', deal_id: dealId, title: `Battery deal offer ${s.tag}` });
   const quoteId = s.idOf(quote, 'quote');
@@ -128,6 +133,11 @@ async function dealCarriesItsLines(s: Scenario): Promise<void> {
             subtotal_cents, total_cents from quotes where id = $1`, [quoteId]);
   s.equal('it has the deal\'s contact, both lines at the agreed price, and the 36 months', `${q?.lead_id}|${q?.n}|${q?.locked}|${q?.default_term_months}|${q?.subtotal_cents}|${q?.total_cents}`, `${leadId}|2|true|36|290000|362500`);
   s.equal('a draft changes nothing on the deal', (await read(dealId))?.value_source, 'estimate');
+  // FINDING 2026-12-17: a quote nobody gave a last day went out without one.
+  s.equal('the quote is born with a last day, thirty days on',
+    (await s.one<{ days: number | null }>('select (valid_until - public.platform_today()) as days from quotes where id = $1', [quoteId]))?.days, 30);
+  const draftNext = await nextOf(dealId);
+  s.equal('the deal says the draft is to be sent', `${draftNext.step}|${draftNext.quote_id}`, `send_quote|${quoteId}`);
 
   // The seller agrees 30 months on the way; the quote is what the customer is sent.
   await s.sql('update quotes set default_term_months = 30 where id = $1', [quoteId]);
@@ -148,9 +158,14 @@ async function dealCarriesItsLines(s: Scenario): Promise<void> {
   s.equal('the sent quote moved the deal to Proposal', moved?.stage, 'proposal');
   s.check('and the history says why', /was sent to the customer/.test(moved?.reason ?? ''), String(moved?.reason));
   s.equal('its contact is an opportunity', (await s.one<{ status: string }>('select status::text as status from leads where id = $1', [leadId]))?.status, 'opportunity');
+  const sentNext = await nextOf(dealId);
+  s.check('the deal says it waits for the customer, and until when the quote holds',
+    sentNext.step === 'await_answer' && sentNext.quote_id === quoteId && /^\d{4}-\d{2}-\d{2}$/.test(String(sentNext.valid_until)), JSON.stringify(sentNext));
 
   const no = await signQuote(String(sent.accept_token), 'reject', email);
   s.check('the customer declines', no.status === 200, `HTTP ${no.status}: ${JSON.stringify(no.body).slice(0, 200)}`);
+  const declinedNext = await nextOf(dealId);
+  s.equal('the deal says a new quote is next, after a no', `${declinedNext.step}|${declinedNext.after}`, 'create_quote|rejected');
   const after = await read(dealId);
   s.equal('the deal is the seller\'s estimate again, with the lines it had', `${after?.value_source}|${after?.value_quote_id}|${after?.n}|${after?.value_cents}`, 'estimate|null|2|7250000');
   await s.must('and can be reworked on the deal', 'manage_deal', { action: 'update', deal_id: dealId, line_items: [{ product_id: productId, description: 'Internet', qty: 2, unit_price_cents: 200_000, recurrence: 'month' }], term_months: 12 });

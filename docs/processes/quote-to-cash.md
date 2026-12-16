@@ -185,6 +185,7 @@ the public page; approval sign-off requires an admin/approver.
 - ✅ **Quotes in the customer portal (2026-09-19)** — `/account/quotes` lists what has been sent to the signed-in address (`my_quotes()`: sent quotes only, mailed fields only) and opens the public page to read, sign and pay.
 - ✅ Amount-threshold approvals — generic `approvals` engine (rules per entity type incl. invoice and quote); the quote flow is wired end-to-end via the `pending_approval` status, invoice rules are configured in the Approvals UI
 - ✅ B2B self-service portal (identity-ladder rung 3) — a company contact can list their company's orders/invoices (`list_company_orders`, `list_company_invoices`), approve a pending quote (`approve_company_quote`, role-gated to `approver`+), request a new quote (`request_company_quote`), reorder (`reorder_company_order`), pay an open invoice (`initiate_company_invoice_payment`), and manage who else may act for the company (`manage_company_contacts`, role-gated to `admin`) — scoped server-side to the caller's `company_contacts` membership, never a client-supplied company id
+- ✅ **The deal is the hub (2026-12-17)** — the deal page shows its chain (quotes, agreement, services, invoices) and the next step with one button; `deal_trail(p_deal_id)` is the read, `manage_deal get` answers it as `next_step`. Create Quote on a deal makes the draft and opens it; a quote with no last day gets one (30 days, `site_settings.quotes.valid_days`).
 - ⚠️ Reconciliation requires manual matching for ambiguous cases (auto via `auto_match_transactions`)
 
 ---

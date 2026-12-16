@@ -34,7 +34,7 @@ describe('the middle is the deal', () => {
   });
 
   it('stage, notes, lost reason and quotes are the middle', () => {
-    for (const marker of ['aria-label="Stage"', '{deal.notes}', 'lostReasonLabel', '<DealQuotesCard']) {
+    for (const marker of ['aria-label="Stage"', '{deal.notes}', 'lostReasonLabel', '<DealTrailCard']) {
       expect(main, marker).toContain(marker);
     }
   });

@@ -27,7 +27,7 @@ import { ActivityTimeline } from '@/components/admin/ActivityTimeline';
 import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimeline';
 import { EntityTags } from '@/components/admin/EntityTags';
 import { EntityFollowers } from '@/components/admin/EntityFollowers';
-import { DealQuotesCard } from '@/components/admin/deals/DealQuotesCard';
+import { DealTrailCard } from '@/components/admin/deals/DealTrailCard';
 import { DealValueCard } from '@/components/admin/deals/DealValueCard';
 import { dealProductsLabel, dealValue, dealValueContext } from '@/lib/recurring-value';
 import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
@@ -462,9 +462,10 @@ export default function DealDetailPage() {
               figures are the seller's estimate or a quote's. */}
           <DealValueCard deal={deal} canEdit={isWriter} />
 
-          {/* Quotes attached to this deal — part of the deal itself. Its
-              tasks, log and notes are the Activity panel's. */}
-          <DealQuotesCard dealId={deal.id} leadId={deal.lead_id} />
+          {/* The deal's chain — quotes, the agreement, the services, the
+              invoices — and the step that is next: part of the deal itself.
+              Its tasks, log and notes are the Activity panel's. */}
+          <DealTrailCard dealId={deal.id} leadId={deal.lead_id} canEdit={isWriter} />
           </ReadingColumn>
         </main>
 
