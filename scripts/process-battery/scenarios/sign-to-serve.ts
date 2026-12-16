@@ -507,8 +507,8 @@ async function run(s: Scenario): Promise<void> {
   const due7 = await dueNow();
   s.equal('seven days after the due date it is due for its first reminder', `${due7?.offset_days}/${due7?.days_from_due}/${due7?.recipient}`, `7/7/${contactEmail}`);
   const run = await s.must('the morning run sends the reminders', 'send_contract_invoice_reminders', {});
-  const mine = ((run.results ?? []) as Sent[]).find((x) => x.invoice_number === number);
-  s.check('the customer is reminded', mine?.sent === true, JSON.stringify(mine ?? run));
+  const reminded = ((run.results ?? []) as Sent[]).find((x) => x.invoice_number === number);
+  s.check('the customer is reminded', reminded?.sent === true, JSON.stringify(reminded ?? run));
   const reminder = await s.mail(contactEmail, number);
   s.check('with the reminder mail and the link to the invoice', reminder?.count === 2 && /^(Reminder|Påminnelse)/.test(reminder.subject) && reminder.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)),
     `${reminder?.count} mails, last "${reminder?.subject}"`);
