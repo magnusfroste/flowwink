@@ -16413,7 +16413,9 @@ async function executeDbAction(
           const overrides: Record<string, unknown> = {};
           // quote_id carries the accepted quote's lines into §4 ({{quote_lines}}); without it
           // an agent-drafted contract rendered the placeholder "[PRISER ENLIGT ACCEPTERAD OFFERT]".
-          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id']) {
+          // org_number and counterparty_address are the customer's: written into the text
+          // and kept on the company where it had none (2026-12-16).
+          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'company_id', 'org_number', 'counterparty_address']) {
             if (a[k] !== undefined) overrides[k] = a[k];
           }
           // The agreement is in the quote's currency: its price table is.
@@ -16439,12 +16441,20 @@ async function executeDbAction(
           const { data: billed, error: billErr } = Object.keys(billing).length > 0
             ? await own.update(billing).eq('id', row?.contract_id).select(columns).single()
             : await own.select(columns).eq('id', row?.contract_id).single();
+          // What the text still leaves open, said now rather than when the send is refused.
+          const { data: ready, error: readyErr } = await supabase.rpc('_contract_signing_readiness', { p_contract_id: row?.contract_id });
+          if (readyErr) console.warn(`[manage_contract] readiness of the new agreement was not read: ${readyErr.message}`);
+          const undecided = [...new Set(((ready?.blocking ?? []) as Array<{ items?: string[] }>).flatMap((b) => b.items ?? []))];
           return {
             created: true, from_template: a.template_id, contract_id: row?.contract_id, title: row?.title, status: row?.status,
             // The agreement exists: a retry would make a second one.
             ...(billErr
               ? { billing_error: `The agreement is created, its billing terms are not set: ${billErr.message}. Set them with action update on this contract_id; do not create it again.` }
               : { billing: billed }),
+            ...(undecided.length > 0 ? {
+              undecided,
+              undecided_hint: 'The text has open values and is not sent until they are decided. Ask the person; never guess one. Write them into the text with action update (body_markdown) on this contract_id; do not create the agreement again. Next time, pass the customer\'s org_number and counterparty_address on create: they go into the text and are kept on the company.',
+            } : {}),
           };
         }
 

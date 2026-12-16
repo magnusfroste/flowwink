@@ -198,6 +198,43 @@ async function run(s: Scenario): Promise<void> {
   s.equal('the refused send leaves it a draft',
     (await s.one<{ status: string }>('select status from contracts where id = $1', [probeId]))?.status, 'draft');
 
+  // ── What the agreement asks for ───────────────────────────────────────────
+  // FINDING 2026-12-16 (optic): a draft read "[KUNDENS ORGNR]" and "[KUNDENS ADRESS]", and nothing had asked for
+  // either. The seller typed them into the text; the company still had none, so the next agreement asked again.
+  const partyName = `Battery Part AB ${s.tag}`;
+  const partyId = s.idOf(await s.must('a customer company has neither org number nor address', 'manage_company', { action: 'create', name: partyName }), 'company');
+  const placeName = `Battery leveransplats ${s.tag}`;
+  await s.must('an appendix prints the customer\'s address', 'manage_contract_template', {
+    action: 'create', name: placeName, contract_type: 'other', language: 'sv', body_markdown: '# Leveransplats\n\nTjänsten levereras till {{counterparty.address}}.' });
+  const partyTpl = s.idOf(await s.must('an order prints the org number and brings the appendix', 'manage_contract_template', {
+    action: 'create', name: `Battery order med part ${s.tag}`, contract_type: 'service', language: 'sv', attached_templates: [placeName],
+    body_markdown: '# Order {{contract.number}}\n\nKund: {{counterparty.name}}, org.nr {{counterparty.org_number}}.' }), 'template');
+  const asks = async (company: string | null, name: string | null) => (await s.asService<{ a: { asks: string[]; company: { id: string } | null } }>(
+    'select public.contract_draft_asks($1, null, $2, $3) as a', [partyTpl, name, company]))[0]?.a;
+  const first = await asks(partyId, null);
+  s.check('before the draft, the question is both: what the texts print and the company lacks',
+    first?.asks.join() === 'org_number,address' && first.company?.id === partyId, JSON.stringify(first));
+  const bare = await s.must('drafted without them, the answer says what is left open', 'manage_contract', {
+    action: 'create', template_id: partyTpl, counterparty_name: partyName, title: `Order utan part ${s.tag}` });
+  s.check('the open values are named in the answer, not first when the send is refused',
+    [...((bare.undecided ?? []) as string[])].sort().join() === '[KUNDENS ADRESS],[KUNDENS ORGNR]' && /org_number/.test(String(bare.undecided_hint ?? '')), JSON.stringify({ u: bare.undecided, h: bare.undecided_hint }));
+  const asked = s.idOf(await s.must('drafted with what the person said', 'manage_contract', {
+    action: 'create', template_id: partyTpl, counterparty_name: partyName, title: `Order med part ${s.tag}`,
+    org_number: '556677-8899', counterparty_address: 'Storgatan 1, 111 22 Stockholm' }), 'contract');
+  const said = await s.one<{ body: string; appendix: string | null; company_id: string | null }>(
+    `select c.body_markdown as body, c.company_id, (select d.body_markdown from contract_documents d where d.contract_id = c.id limit 1) as appendix from contracts c where c.id = $1`, [asked]);
+  s.check('the text and its appendix carry them',
+    !!said && said.body.includes('org.nr 556677-8899.') && (said.appendix ?? '').includes('Storgatan 1, 111 22 Stockholm') && said.company_id === partyId, JSON.stringify(said).slice(0, 400));
+  s.equal('and the company keeps them',
+    (await s.one<{ v: string }>(`select org_number || '|' || address as v from companies where id = $1`, [partyId]))?.v, '556677-8899|Storgatan 1, 111 22 Stockholm');
+  s.equal('so the next draft asks for nothing', (await asks(partyId, null))?.asks.join(), '');
+  await s.must('another figure on a later draft', 'manage_contract', {
+    action: 'create', template_id: partyTpl, counterparty_name: partyName, title: `Order igen ${s.tag}`, org_number: '111111-1111', counterparty_address: 'Annan gata 2' });
+  s.equal('does not overwrite what the company has',
+    (await s.one<{ v: string }>(`select org_number || '|' || address as v from companies where id = $1`, [partyId]))?.v, '556677-8899|Storgatan 1, 111 22 Stockholm');
+  const person = await asks(null, `Privatperson ${s.tag}`);
+  s.check('a contact without a company is asked too, with no company to keep it on', person?.asks.join() === 'org_number,address' && person.company === null, JSON.stringify(person));
+
   // ── Documents that always follow ──────────────────────────────────────────
   // Optic's order (2026-12-15) says the general terms are part of it; nothing attached them, and nothing noticed.
   const termsName = `Battery allmänna villkor 2026 ${s.tag}`;

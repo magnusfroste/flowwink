@@ -174,6 +174,11 @@ among order history and wishlists.
 
 ## Known gaps
 
+- ✅ 2026-12-16: the draft asks for the customer's org number and address when
+  the template prints them and the company has none (`contract_draft_asks`),
+  and the company keeps them. A contact without a company gets them in the
+  agreement's own text; an appendix reads the company, so its bracket stays
+  open and stops the send until a person decides it.
 - ✅ The chain fires on signature; for a signed, active contract that has no
   service, an agent runs `create_service_from_contract` (idempotent, one
   service per recurring line of its quote; refuses an unsigned or terminated one).

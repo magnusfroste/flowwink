@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/integrations/supabase/client', () => {
   const c: Record<string, unknown> = { then: (r: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(r) };
@@ -26,7 +27,7 @@ function Page() {
 
 // FINDING 2026-12-15: the staff path drafted an agreement from a quote by hand.
 describe('an agreement drafted from a quote', () => {
-  const open = () => render(<QueryClientProvider client={new QueryClient()}><Page /></QueryClientProvider>);
+  const open = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><Page /></QueryClientProvider></MemoryRouter>);
 
   it('keeps what the person has written when the page behind draws again', () => {
     open();
@@ -40,5 +41,17 @@ describe('an agreement drafted from a quote', () => {
     expect((screen.getByRole('button', { name: /draft from template/i }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText(/blank contract/i)).toBeNull();
     expect(screen.queryByText('Value (EUR)')).not.toBeNull();
+  });
+
+  // FINDING 2026-12-16: the draft dialog showed Type, Status, Renewal, Notice
+  // days and Notes. The draft took none of them: the template decides them.
+  it('asks only for what the draft takes', () => {
+    open();
+    for (const label of ['Type', 'Status', 'Renewal', 'Notice Days', 'Notes']) {
+      expect(screen.queryByText(label), label).toBeNull();
+    }
+    for (const label of ['Template', 'Counterparty', 'Email', 'Title', 'Start Date', 'End Date']) {
+      expect(screen.queryByText(label), label).not.toBeNull();
+    }
   });
 });

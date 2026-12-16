@@ -950,6 +950,20 @@ beside its payload, so an operator branches instead of guessing:
   that does). A deal made by
   hand starts in the board's first column, and every stage picker reads the
   board (`useDealStageOptions`; a guard finds a `<SelectItem value="proposal">`).
+- **An agreement asks for what is missing (2026-12-16).** The draft is the
+  first moment the customer's org number and address are needed, so that is
+  when they are asked for: `contract_draft_asks(template, quote | name |
+  company)` answers which of the two the template's texts print (its own and the
+  ones it always brings) and the company lacks; `create_contract_from_template`
+  takes `org_number` and `counterparty_address`, writes them into the text and
+  keeps them on the company where it had none — never over what it has. Both ask
+  `_contract_company_for` which company it is (named, the quote's, its
+  contact's, its deal's contact's, then an exact name). The admin's dialog asks
+  only for what the draft takes (a guard compares the fields it draws with the
+  call) and opens the draft; `manage_contract create` takes the same two and
+  answers `undecided` — every [bracket] the text leaves open — when the draft is
+  made, not first when the send is refused. A contact without a company gets
+  them in the agreement's own text only.
   Nothing was moved in hindsight: a migration never raises `deal.won` for an old
   acceptance. A new document that binds the customer calls `deal_is_won_by`.
 - **The customer changes their own booking (2026-11-19).** The confirmation
