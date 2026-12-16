@@ -14,7 +14,7 @@ import {
 const DEALS_SKILLS: SkillSeed[] = [
   {
     name: 'manage_deal',
-    description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; pricing a deal or changing its lines or term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the offer the customer is sent (manage_quote); creating CRM tasks (crm_task_create).',
+    description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; setting or changing what is sold, its price or its term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the quote itself (manage_quote); creating CRM tasks (crm_task_create).',
     category: 'crm',
     handler: 'module:deals',
     scope: 'internal',
@@ -22,7 +22,7 @@ const DEALS_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'manage_deal',
-        description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; pricing a deal or changing its lines or term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the offer the customer is sent (manage_quote); creating CRM tasks (crm_task_create).',
+        description: 'Manage deals: list, get, create, update, move stage — with what is being sold as lines (product, quantity, price, per month / per year / once) and the contract term. Use when: creating a new sales opportunity; setting or changing what is sold, its price or its term; updating deal progress; moving a deal to next pipeline stage. NOT for: managing leads (manage_leads); the quote itself (manage_quote); creating CRM tasks (crm_task_create).',
         parameters: {
           type: 'object',
           properties: {
