@@ -314,6 +314,9 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
     const planCard = page.getByTestId('payment-reminders');
     if (step.check('the invoices page says how an unpaid invoice is reminded', await planCard.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false),
       errors.join(' | ') || 'no "Payment reminders" under Aging Report')) {
+      // Above the list of customers, which grows with the business: the plan is found without scrolling.
+      const top = (await planCard.boundingBox())?.y ?? Infinity;
+      step.check('the plan is at the top of the tab, before the list of customers', top < 400, `the card starts ${Math.round(top)} px down the page`);
       const words = page.getByTestId('payment-reminder-plan');
       step.check('with nothing set: 7 and 14 days after the due date', /7 and 14 days after the due date/.test(await words.innerText().catch(() => '')), await words.innerText().catch(() => 'nothing'));
       await planCard.getByLabel(/days after the due date/i).fill('10, 20');
