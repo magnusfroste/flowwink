@@ -120,11 +120,6 @@ export default function QuoteDetailPage() {
   // (?draft=agreement): once, so a reload or closing it does not reopen it.
   const [searchParams, setSearchParams] = useSearchParams();
   const wantsAgreement = searchParams.get('draft') === 'agreement';
-  useEffect(() => {
-    if (!wantsAgreement || quote?.status !== 'accepted') return;
-    setContractOpen(true);
-    setSearchParams((p) => { p.delete('draft'); return p; }, { replace: true });
-  }, [wantsAgreement, quote?.status, setSearchParams]);
   // The instance's accept model decides which follow-through is primary here:
   // contract mode leads with the agreement, invoice mode with Quote-to-Cash.
   const { data: quoteProcess } = useQuoteProcessSettings();
@@ -138,6 +133,17 @@ export default function QuoteDetailPage() {
    *  Zero-because-nothing-was-there and zero-because-the-user-deleted-them are
    *  different facts, and only the second one may be saved as a zero. */
   const [loadedLineCount, setLoadedLineCount] = useState<number | null>(null);
+  // The dialog takes what it is opened with: the term gives the agreement its
+  // dates and its value, the lines its fee. Opened when only the quote's row
+  // had arrived (2026-12-17), it showed one month's total as the agreement's
+  // value and no dates, and the services it started carried no commitment. So
+  // it opens when the lines and the term are in the form, not before.
+  const formSeeded = loadedLineCount !== null;
+  useEffect(() => {
+    if (!wantsAgreement || quote?.status !== 'accepted' || !formSeeded) return;
+    setContractOpen(true);
+    setSearchParams((p) => { p.delete('draft'); return p; }, { replace: true });
+  }, [wantsAgreement, quote?.status, formSeeded, setSearchParams]);
   const [taxRate, setTaxRate] = useState(0.25);
   const [notes, setNotes] = useState('');
   // What the customer reads on the quote page: what the offer is, a few words
