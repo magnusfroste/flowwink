@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217140001",
-      "migrations_count": 825,
+      "migration_head": "20261217150000",
+      "migrations_count": 826,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3305,6 +3305,10 @@
         {
           "version": "20261217140001",
           "name": "agentens-arbete-pa-en-bokning"
+        },
+        {
+          "version": "20261217150000",
+          "name": "offertraden-prissatts-utan-moms"
         }
       ]
     },
@@ -3315,7 +3319,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:1b79dea4a7f6d5bf986aa6de858cdf259f7e2ae1cd8d9d35eb93a6c0f95801c9",
+      "shared_hash": "sha256:e2b0090d304086b546513ecc8005ebaac6cf54a2b8e538385b5ffd20d98e0d76",
       "functions": {
         "agent-execute": "sha256:1a2735cf275fbfc97f507c60c5439ac886dba3e7d22856187fe2eb352a09e3ab",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
