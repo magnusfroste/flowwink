@@ -12,6 +12,8 @@ import { parseReminderDays, reminderPlanInWords } from '@/lib/reminder-plan';
  * days, and the plan read back in words. An agreement's invoices follow the
  * plan on the agreement (its Billing panel); which invoice is due is the
  * database's rule either way (claim_invoice_reminders), run every morning.
+ * It sits ABOVE the aging report: under it, a business with many customers
+ * had to scroll past every one of them to find how they are reminded.
  */
 export function PaymentRemindersCard() {
   const { data, isLoading } = useInvoiceReminderSettings();
@@ -30,7 +32,7 @@ export function PaymentRemindersCard() {
   const changed = enabled !== data.enabled || days.join(',') !== data.days.join(',');
 
   return (
-    <Card className="mt-6" data-testid="payment-reminders">
+    <Card className="mt-4" data-testid="payment-reminders">
       <CardHeader>
         <CardTitle className="text-base">Payment reminders</CardTitle>
         <CardDescription>
