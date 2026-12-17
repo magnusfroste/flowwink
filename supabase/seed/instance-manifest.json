@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217150000",
-      "migrations_count": 826,
+      "migration_head": "20261217160000",
+      "migrations_count": 827,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3309,19 +3309,23 @@
         {
           "version": "20261217150000",
           "name": "offertraden-prissatts-utan-moms"
+        },
+        {
+          "version": "20261217160000",
+          "name": "fakturan-utan-avtal-paminns"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:82dc891095df27882d1520e26fe16254b50b709660e24f7c44bda6ee248e1bf1",
+      "seed_hash": "sha256:60cb0415703fdaf56b95c5bb817e4fb1ced213f6b576af235e13fe1f05a2648c",
       "skill_count": 695,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:e2b0090d304086b546513ecc8005ebaac6cf54a2b8e538385b5ffd20d98e0d76",
+      "shared_hash": "sha256:246c5641824565f98632f0d9ddb81d7b4a9870f2215074db2da3b4a56c6628d6",
       "functions": {
-        "agent-execute": "sha256:1a2735cf275fbfc97f507c60c5439ac886dba3e7d22856187fe2eb352a09e3ab",
+        "agent-execute": "sha256:2e8b2907dc2673574e8cae2726bdebbb33e0474c8cd9b7f63096191c5feec438",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3329,7 +3333,7 @@
         "chat-completion": "sha256:0d5dcfb6134a52f19a6f3bb2cd55c95af4cfce054fea2fc9a63abf3acaeb36fa",
         "chat-stt": "sha256:ad801b9c3671e50787083aa7dc3524ed60f2fcfe34ae656a018a5b86515a452d",
         "check-secrets": "sha256:f902784792b71f22da5df6bbcf0069e27dfad9315a86e06460dd753ee7ab4b54",
-        "comms-send": "sha256:28a6a55de9d1987cf570db77b84e9c36f373a30c23e8dcf81be049a40eef2b3d",
+        "comms-send": "sha256:b15a8fc40e071f77d908e0a11e77641aaf10f0a94e2fa6d786e0b8df698ccc82",
         "composio-proxy": "sha256:6635c3a91cff990bed5a1e68f160c028e346c5c29d69935f496ac5af45f64b8d",
         "composio-webhook": "sha256:27f17b7198bfbab422931ef1c872da083299e095792e43b98b4154ec79c858ca",
         "consultant-match": "sha256:73a34fd5b974c44a2bfe54c42fc5b145a61710d8a9b45866d5a18cd21c44d2e7",
