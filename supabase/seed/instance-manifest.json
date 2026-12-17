@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217130000",
-      "migrations_count": 823,
+      "migration_head": "20261217140000",
+      "migrations_count": 824,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3297,19 +3297,23 @@
         {
           "version": "20261217130000",
           "name": "avtalet-direkt-fran-affaren"
+        },
+        {
+          "version": "20261217140000",
+          "name": "pipelinen-sager-vad-kunden-fatt"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:0a1cbad245126130f5893c8629b72b30f93930a2cba1441eaa78ec931a9791a4",
+      "seed_hash": "sha256:82dc891095df27882d1520e26fe16254b50b709660e24f7c44bda6ee248e1bf1",
       "skill_count": 695,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:00c5e89251926b9efd08f74f7930fbca1fdd42efd00db5def5ed2b0e0593e718",
+      "shared_hash": "sha256:1b79dea4a7f6d5bf986aa6de858cdf259f7e2ae1cd8d9d35eb93a6c0f95801c9",
       "functions": {
-        "agent-execute": "sha256:484ecfde27117c03f2e14a6f185611c5dda04e65f2af1a43d392317429ed48e8",
+        "agent-execute": "sha256:1a2735cf275fbfc97f507c60c5439ac886dba3e7d22856187fe2eb352a09e3ab",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
