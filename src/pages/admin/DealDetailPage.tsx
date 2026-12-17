@@ -465,7 +465,19 @@ export default function DealDetailPage() {
           {/* The deal's chain — quotes, the agreement, the services, the
               invoices — and the step that is next: part of the deal itself.
               Its tasks, log and notes are the Activity panel's. */}
-          <DealTrailCard dealId={deal.id} leadId={deal.lead_id} canEdit={isWriter} />
+          <DealTrailCard
+            dealId={deal.id}
+            leadId={deal.lead_id}
+            canEdit={isWriter}
+            agreementStart={{
+              counterparty_name: deal.lead?.company?.name || deal.lead?.name || '',
+              counterparty_email: deal.lead?.email ?? '',
+              company_id: deal.lead?.company?.id,
+              currency: deal.currency,
+              term_months: deal.term_months ?? null,
+              value_cents: deal.value_cents,
+            }}
+          />
           </ReadingColumn>
         </main>
 

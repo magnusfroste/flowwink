@@ -26,12 +26,15 @@ function latest(name: string): string {
 
 describe('the quote in the agreement', () => {
   const lines = latest('_contract_quote_lines');
+  // The table itself has one writer since 2026-12-17: a quote's lines and an agreement's own.
+  const table = latest('_price_lines_text');
   const render = latest('_render_contract_tokens');
 
   it('is written in the template\'s language', () => {
     expect(render).toMatch(/_contract_quote_lines\(v_quote_id, p_ctx->>'language'\)/);
-    expect(lines).toContain('| Post | Antal | À-pris | Summa exkl. moms |');
-    expect(lines).toContain('| Item | Quantity | Unit price | Amount excl. VAT |');
+    expect(lines).toContain('public._price_lines_text(v_lines, v_sub, v_tax, v_total, v_q.currency, p_language, false)');
+    expect(table).toContain('| Post | Antal | À-pris | Summa exkl. moms |');
+    expect(table).toContain('| Item | Quantity | Unit price | Amount excl. VAT |');
   });
   it('reads the cadence and the discount from both stores of lines', () => {
     expect(lines).toMatch(/billing_interval, 'month'/);

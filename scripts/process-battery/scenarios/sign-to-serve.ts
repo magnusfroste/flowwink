@@ -549,6 +549,65 @@ async function run(s: Scenario): Promise<void> {
   const second2 = await s.must('the next invoice is made', 'generate_contract_invoice', { contract_id: twoOrder });
   s.equal('one line per service, and the installation is not charged again', await linesOf(second2.invoice_id), `Battery Access ${s.tag} – Dedicated=250000; Battery Internet ${s.tag} × 2=600000`);
 
+  // ── An agreement straight from the deal ───────────────────────────────────
+  // FINDING 2026-12-17: prices, the recurring fee, the services and the one-off fees reached an agreement only through a
+  // quote. A business whose customer signs an order had to quote first, and the customer answered twice.
+  const kimId = (await s.one<{ id: string }>('select id from leads where email = $1', [contactEmail]))?.id ?? '';
+  const bareDeal = s.idOf(await s.must('a deal with nothing priced', 'manage_deal', { action: 'create', lead_id: kimId, stage: 'qualified', notes: `battery bare deal ${s.tag}` }), 'deal');
+  await s.mustRefuse('a deal that does not say what is sold gives no agreement', 'manage_contract', {
+    action: 'create', template_id: s.idOf(enTpl, 'template'), deal_id: bareDeal, counterparty_name: customerName, counterparty_email: contactEmail }, /no lines/i);
+  const directLines = [
+    { description: 'Installation', qty: 1, unit_price_cents: 500_000, recurrence: 'one_time' },
+    { description: `Battery Internet ${s.tag}`, qty: 2, unit_price_cents: 300_000, recurrence: 'month', product_id: monthly },
+    { description: 'Colocation 2U', qty: 1, unit_price_cents: 100_000, discount_pct: 10, recurrence: 'month' },
+  ];
+  const directDeal = s.idOf(await s.must('a deal says what is sold', 'manage_deal', {
+    action: 'create', lead_id: kimId, stage: 'qualified', term_months: 24, notes: `battery direct deal ${s.tag}`, line_items: directLines }), 'deal');
+  type DirectNext = { step?: string; has_lines?: boolean; because?: string; waiting?: number };
+  const directNext = async () => ((await s.must('the deal is read', 'manage_deal', { action: 'get', deal_id: directDeal })).next_step ?? {}) as DirectNext;
+  const before = await directNext();
+  s.equal('it says a quote is next, and that an agreement can be drafted from its lines', `${before.step}/${before.has_lines}`, 'create_quote/true');
+  const directOrder = s.idOf(await s.must('the agreement is drafted straight from the deal', 'manage_contract', {
+    action: 'create', template_id: s.idOf(enTpl, 'template'), deal_id: directDeal, counterparty_name: customerName, counterparty_email: contactEmail, title: `Order direkt ${s.tag}` }), 'contract');
+  const directRow = async () => await s.one<{ own: boolean; quote: string | null; n: number; b: string; months: string; v: string }>(
+    `select deal_id = $2 as own, quote_id as quote, jsonb_array_length(line_items) as n, body_markdown as b, value_cents::text as v,
+            (end_date = (start_date + interval '24 months')::date)::text as months from contracts where id = $1`, [directOrder, directDeal]);
+  const drafted = await directRow();
+  s.equal('it knows its deal, has no quote and carries the three lines', `${drafted?.own}/${drafted?.quote}/${drafted?.n}`, 'true/null/3');
+  // 5 000 once + (2 × 3 000 + 1 000 − 10 %) × 24 months.
+  s.equal('it runs the deal\'s term and is worth the deal', `${drafted?.months}/${drafted?.v}`, `true/${500_000 + 690_000 * 24}`);
+  const directText = drafted?.b ?? '';
+  s.check('its text prices the deal\'s lines, with the discount on the line',
+    /\| Item \| Quantity \| Unit price \| Amount excl\. VAT \|/.test(directText) && directText.includes(`| Battery Internet ${s.tag} | 2 | `)
+      && /1.000.00 per month, 10% discount \| 900.00 per month/.test(directText), directText.slice(0, 700));
+  s.check('one-off and monthly sums, and no quote is named', /One-off fees excl\. VAT:\*\* 5.000.00/.test(directText) && /Per month excl\. VAT:\*\* 6.900.00/.test(directText)
+    && !/quote|VAT is added/i.test(directText), directText.slice(-400));
+  s.equal('it bills what recurs, and not until somebody starts it', await bills(directOrder), '690000/month/false');
+
+  await s.must('the deal is changed afterwards', 'manage_deal', { action: 'update', deal_id: directDeal,
+    line_items: [{ description: 'Something else', qty: 1, unit_price_cents: 100, recurrence: 'month' }] });
+  s.equal('the agreement keeps what it was drafted with', `${(await directRow())?.n}/${await bills(directOrder)}`, '3/690000/month/false');
+  const stageOf = async () => (await s.one<{ st: string; src: string; n: number; q: string | null }>(
+    'select stage::text as st, value_source as src, jsonb_array_length(line_items) as n, value_quote_id as q from deals where id = $1', [directDeal]));
+  await s.must('it is sent for signature', 'send_contract_for_signature', { contract_id: directOrder });
+  s.equal('sent for signature moves the deal to negotiation', (await stageOf())?.st, 'negotiation');
+  const directToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [directOrder]))?.t ?? '';
+  const directSigned = await sign({ accept_token: directToken, action: 'accept', signer_name: 'Kim Kontakt', signer_email: contactEmail, signature_data: 'Kim Kontakt' });
+  s.check('the customer signs, once', directSigned.status === 200, JSON.stringify(directSigned));
+  const won = await stageOf();
+  s.equal('the signature wins the deal, and the deal\'s lines are what was signed', `${won?.st}/${won?.src}/${won?.n}/${won?.q}`, 'closed_won/signed/3/null');
+  await s.mustRefuse('what was signed is not edited on the deal', 'manage_deal', { action: 'update', deal_id: directDeal, term_months: 12 }, /what the customer signed/i);
+  const directServices = await s.sql<{ id: string; n: string; a: string; st: string; p: string | null }>(
+    'select id, product_name as n, unit_amount_cents as a, status::text as st, product_id as p from subscriptions where contract_id = $1 order by contract_line', [directOrder]);
+  s.equal('one service per recurring line of the deal, with its product', directServices.map((x) => `${x.n}/${x.a}/${x.st}/${x.p === monthly ? 'monthly' : '-'}`).join('; '),
+    `Battery Internet ${s.tag} × 2/600000/provisioning/monthly; Colocation 2U/90000/provisioning/-`);
+  const after = await directNext();
+  s.equal('the deal says deliver, two services waiting', `${after.step}/${after.waiting}`, 'deliver/2');
+  await s.must('the first is delivered', 'mark_service_delivered', { p_subscription_id: directServices[0]?.id });
+  const directInvoice = await s.must('the first invoice is made', 'generate_contract_invoice', { contract_id: directOrder });
+  s.equal('it has the delivered service and the deal\'s one-off fee, not the service on its way', await linesOf(directInvoice.invoice_id),
+    `Battery Internet ${s.tag} × 2=600000; Installation=500000`);
+
   const declined = await sign({ accept_token: secondToken, action: 'reject', signer_name: 'Nils Nej', signer_email: noEmail, comment: 'too expensive' });
   s.check('the customer declines', declined.status === 200, JSON.stringify(declined));
   const no = await s.one<{ status: string; services: string; sigs: string }>(
