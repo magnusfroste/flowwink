@@ -50,20 +50,27 @@ async function priceIsSaid(s: Scenario): Promise<void> {
   type Group = { recurrence: string; subtotal_cents: number; tax_cents: number; total_cents: number };
   const say = (split?: Group[]) => (split ?? []).map((g) => `${g.recurrence}=${g.subtotal_cents}+${g.tax_cents}=${g.total_cents}`).join('; ');
   const expected = 'month=240000+60000=300000; one_time=50000+12500=62500';
-  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] }; items: Array<{ description: string; recurrence: string }> } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
+  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] }; items: Array<{ description: string; recurrence: string; line_total_cents: number }> } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
   s.equal('the customer is told what is paid per month and what once, without the option not chosen', say(view?.quote.price_split), expected);
   s.equal('and for how long', view?.quote.default_term_months, 36);
   s.equal('each line says its period', view?.items.map((i) => `${i.description}=${i.recurrence}`).join('; '), 'Internet=month; Installation=one_time; Extra router=one_time');
+  // FINDING 2026-12-17: a line written by an agent showed its amount WITH tax (3 000 kr beside "1 × 2 400 kr");
+  // the same quote written by hand in the admin showed 2 400 kr.
+  s.equal('each line\'s amount is before tax: quantity × unit price, as beside it', view?.items.map((i) => `${i.description}=${i.line_total_cents}`).join('; '),
+    'Internet=240000; Installation=50000; Extra router=10000');
   const got = await s.must('an agent reads the quote', 'manage_quote', { action: 'get', id });
   s.equal('and is told the same', say(got.price_split as Group[]), expected);
   const whole = got.term_total as { net_cents: number; gross_cents: number } | null;
   s.equal('with the price of the whole 36 months', `${whole?.net_cents}/${whole?.gross_cents}`, '8690000/10862500');
   const mail = ((await s.mail(email))?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
   s.check('the mail says it too', /3.000[,.]00[^/]{0,8}\/ (month|månad)/.test(mail) && /36 (months|månader)/.test(mail) && /108.625[,.]00/.test(mail), mail.replace(/\s+/g, ' ').slice(0, 500));
+  const internetRow = mail.slice(mail.indexOf('Internet'), mail.indexOf('Installation'));
+  s.check('and its line says 2 400 twice — the unit price and the line — never the amount with tax',
+    (internetRow.match(/2.400[,.]00/g) ?? []).length === 2 && !/3.000[,.]00/.test(internetRow), internetRow.replace(/\s+/g, ' ').slice(0, 300));
   const answer = await signQuote(String(sent.accept_token), 'accept', email);
   s.check('the customer accepts it', answer.status === 200, `HTTP ${answer.status}: ${JSON.stringify(answer.body).slice(0, 200)}`);
   const hash = (await s.one<{ h: string }>('select content_hash as h from quote_signatures where quote_id = $1', [id]))?.h ?? '';
-  s.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24));
+  s.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v4:'), hash.slice(0, 24));
   const cert = (await s.one<{ c: { price_split: Group[]; default_term_months: number } }>('select public.get_quote_certificate($1) as c', [String(sent.accept_token)]))?.c;
   s.equal('the certificate states the accepted price per period', `${say(cert?.price_split)} / ${cert?.default_term_months}`, `${expected} / 36`);
 }

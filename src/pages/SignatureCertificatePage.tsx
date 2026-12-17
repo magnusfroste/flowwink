@@ -160,13 +160,13 @@ export default function SignatureCertificatePage() {
   const hashSeparator = rawHash?.indexOf(':') ?? -1;
   const hashAlg = rawHash && hashSeparator > 0 ? rawHash.slice(0, hashSeparator) : null;
   const hashDigest = rawHash && hashSeparator > 0 ? rawHash.slice(hashSeparator + 1) : rawHash;
-  // v2 covers the lines; v3 also their period and the contract term, which the
-  // page did not show before (quote-lines.ts).
+  // v2 covers the lines; v3 and v4 also their period and the contract term,
+  // which the page did not show before (quote-lines.ts).
   const hashCoverage = cert.kind === 'contract' ? 'lines_and_term' : quoteHashCoverage(hashAlg);
   const hashCoversLines = hashCoverage !== 'header_only';
   const split = readPriceSplit(cert.price_split);
   const overTerm = termFacts(split, cert.default_term_months, fmtAmount, t);
-  // Only a v3 hash evidences the period and the term. On an older signature they
+  // Only a v3 or v4 hash evidences the period and the term. On an older signature they
   // are what the quote says today, and are told as that.
   const priceIsSigned = hashCoverage === 'lines_and_term';
   const paidCents = payment?.paid_amount_cents ?? 0;
