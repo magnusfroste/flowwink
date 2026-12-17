@@ -275,6 +275,26 @@ export default function ContractEditorPage() {
             />
             {/* ONE line: with whom, where it stands, which version. */}
             <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+              {/* Which agreement, and the way back: the number the customer and the deal call it by,
+                  the deal it belongs to and the quote it was drafted from. */}
+              {contract.contract_number && (
+                <>
+                  <span className="font-mono" data-testid="contract-number">{contract.contract_number}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {contract.deal_id && (
+                <>
+                  <Link to={`/admin/deals/${contract.deal_id}`} className="underline-offset-2 hover:text-foreground hover:underline" data-testid="contract-back-to-deal">Open the deal</Link>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {contract.quote_id && contract.quotes?.quote_number && (
+                <>
+                  <Link to={`/admin/quotes/${contract.quote_id}`} className="underline-offset-2 hover:text-foreground hover:underline">From {contract.quotes.quote_number}</Link>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span>With {contract.counterparty_name}</span>
               {contract.counterparty_email && (
                 <>
@@ -302,7 +322,7 @@ export default function ContractEditorPage() {
               aiContext={`Contract "${contract.title}" with ${contract.counterparty_name}`}
             />
             <p className="text-xs text-muted-foreground">
-              Markdown is the source of truth. ClawWink (via MCP) and the counterparty signing page render from this exact text.
+              This is the text the customer signs: the signing page shows exactly this, and so does an agent that reads the agreement.
             </p>
           </section>
 

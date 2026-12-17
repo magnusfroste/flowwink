@@ -26,7 +26,8 @@ export function useContract(id: string | undefined) {
       if (!id) return null;
       const { data, error } = await supabase
         .from('contracts')
-        .select('*')
+        // The quote's number is joined so the page can say where the agreement came from.
+        .select('*, quotes(quote_number)')
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;

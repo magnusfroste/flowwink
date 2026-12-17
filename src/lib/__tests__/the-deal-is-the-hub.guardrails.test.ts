@@ -87,6 +87,10 @@ describe('the deal page shows the chain', () => {
     const quotePage = read('src/pages/admin/QuoteDetailPage.tsx');
     expect(quotePage).toContain("searchParams.get('draft') === 'agreement'");
     expect(quotePage).toMatch(/p\.delete\('draft'\)/);
+    // The dialog is prefilled from the form, so it opens when the form is seeded: opened on the quote's
+    // row alone (2026-12-17) it had no term, so the agreement had no dates and its services no commitment.
+    expect(quotePage).toContain('const formSeeded = loadedLineCount !== null;');
+    expect(quotePage).toMatch(/if \(!wantsAgreement \|\| quote\?\.status !== 'accepted' \|\| !formSeeded\) return;/);
   });
 });
 
