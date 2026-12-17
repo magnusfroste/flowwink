@@ -521,8 +521,9 @@ async function run(s: Scenario): Promise<void> {
   s.equal('then the second reminder is due', (await dueNow())?.offset_days, 14);
   await s.must('the agreement\'s reminders are switched off', 'manage_contract', { action: 'update', contract_id: twoOrder, billing_reminders_enabled: false });
   s.check('and its invoice is not reminded', !(await dueNow()), JSON.stringify(await dueNow()));
-  await s.must('…and on again, with a plan of its own', 'manage_contract', { action: 'update', contract_id: twoOrder, billing_reminders_enabled: true, billing_reminder_offsets: [10, 20] });
-  s.equal('the plan is the agreement\'s: ten days after', (await dueNow())?.offset_days, 10);
+  await s.must('…and on again, with a plan of its own', 'manage_contract', { action: 'update', contract_id: twoOrder, billing_reminders_enabled: true, billing_reminder_offsets: [12, 20] });
+  // The invoice is 14 days late: day 12 of this plan came two days ago, inside the three days a missed morning is made up for.
+  s.equal('the plan is the agreement\'s: twelve days after', (await dueNow())?.offset_days, 12);
   await s.sql('update invoices set due_date = public.platform_today() - 60 where id = $1', [invoiceId]);
   s.check('a day that passed long ago is never reminded in hindsight', !(await dueNow()), JSON.stringify(await dueNow()));
   await s.sql(`update invoices set due_date = public.platform_today() + 30 where id = $1`, [invoiceId]);
