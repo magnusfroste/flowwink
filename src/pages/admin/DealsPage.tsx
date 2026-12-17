@@ -225,7 +225,9 @@ export default function DealsPage() {
             icon={TrendingUp}
             variant="default"
             isLoading={!stats}
-            subtext="All open deals"
+            subtext={stats && stats.quotedPipeline > 0
+              ? `${formatCurrency(stats.quotedPipeline)} sent to customers · ${formatCurrency(stats.estimatedPipeline)} estimated`
+              : 'All open deals'}
           />
           <StatCard
             label="Weighted Forecast"

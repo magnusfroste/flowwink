@@ -8921,11 +8921,15 @@ async function executeDealsAction(
         return {
           error: current.value_quote_id
             ? `This deal's lines and term follow its quote (value_source: ${current.value_source}).`
-            : `This deal's lines and term are what the customer signed (value_source: ${current.value_source}).`,
+            : current.value_source === 'signed'
+              ? `This deal's lines and term are what the customer signed (value_source: ${current.value_source}).`
+              : `This deal's lines and term are what the customer was sent to sign (value_source: ${current.value_source}).`,
           code: 'INVALID_INPUT', retryable: false,
           hint: current.value_quote_id
             ? `Change the quote instead (manage_quote, quote_id ${current.value_quote_id}); the deal follows what the customer was sent. A rejected or expired quote makes the deal an estimate again.`
-            : 'The agreement was drafted straight from this deal and is signed. A change of what is sold is a new deal, or a new agreement on this one.',
+            : current.value_source === 'signed'
+              ? 'The agreement was drafted straight from this deal and is signed. A change of what is sold is a new deal, or a new agreement on this one.'
+              : 'An agreement drafted straight from this deal is out for signature (the deal\'s next_step names it). The customer is reading these lines: a declined or withdrawn agreement makes the deal an estimate again, and then its lines can be changed.',
         };
       }
       if (hasLines && !given.lines && (rest.value_cents !== undefined || rest.product_id !== undefined)) {
@@ -11330,13 +11334,19 @@ async function executeLeadPipelineReview(
   let forecast: Record<string, unknown> | null = null;
   const { data: deals, error: dealsError } = await supabase
     .from('deals')
-    .select('value_cents, stage_id, pipeline_stages(key, probability, is_won, is_lost)')
+    .select('value_cents, value_source, stage_id, pipeline_stages(key, probability, is_won, is_lost)')
     .not('stage_id', 'is', null);
   if (!dealsError && deals) {
     let weighted = 0;
     let openTotal = 0;
     let wonTotal = 0;
     const byStage: Record<string, { count: number; total_cents: number; weighted_cents: number; probability: number | null }> = {};
+    // Of the OPEN pipeline: what customers have in hand (a sent quote, an
+    // agreement out for signature) and what is the sellers' own estimate.
+    const bySource = {
+      quoted: { count: 0, total_cents: 0, weighted_cents: 0 },
+      estimate: { count: 0, total_cents: 0, weighted_cents: 0 },
+    };
     for (const d of deals as any[]) {
       const s = d.pipeline_stages;
       if (!s || s.is_lost) continue;
@@ -11344,7 +11354,14 @@ async function executeLeadPipelineReview(
       const prob = s.probability == null ? null : Number(s.probability);
       const w = prob == null ? value : Math.round(value * prob / 100);
       weighted += w;
-      if (s.is_won) wonTotal += value; else openTotal += value;
+      if (s.is_won) wonTotal += value;
+      else {
+        openTotal += value;
+        const side = d.value_source === 'quoted' || d.value_source === 'signed' ? bySource.quoted : bySource.estimate;
+        side.count += 1;
+        side.total_cents += value;
+        side.weighted_cents += w;
+      }
       const key = s.key ?? 'unknown';
       byStage[key] ??= { count: 0, total_cents: 0, weighted_cents: 0, probability: prob };
       byStage[key].count += 1;
@@ -11356,6 +11373,7 @@ async function executeLeadPipelineReview(
       open_pipeline_cents: openTotal,
       won_cents: wonTotal,
       by_stage: byStage,
+      open_by_source: bySource,
     };
     if (openTotal > 0) {
       suggestions.push(`Weighted deal forecast: ${(weighted / 100).toFixed(0)} (open pipeline ${(openTotal / 100).toFixed(0)}).`);

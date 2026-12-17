@@ -589,8 +589,28 @@ async function run(s: Scenario): Promise<void> {
   s.equal('the agreement keeps what it was drafted with', `${(await directRow())?.n}/${await bills(directOrder)}`, '3/690000/month/false');
   const stageOf = async () => (await s.one<{ st: string; src: string; n: number; q: string | null }>(
     'select stage::text as st, value_source as src, jsonb_array_length(line_items) as n, value_quote_id as q from deals where id = $1', [directDeal]));
+  // FINDING 2026-12-17: the deal still read "Estimate" with an agreement out for signature, and nothing told what
+  // customers had been offered from what sellers hoped for.
+  type Side = { count?: number; total_cents?: number };
+  const openBySource = async () => ((await s.must('the pipeline is reviewed', 'lead_pipeline_review', { status_filter: 'all', limit: 1 })).forecast as
+    { open_pipeline_cents?: number; open_by_source?: { quoted?: Side; estimate?: Side } } | undefined);
+  const forecastBefore = await openBySource();
+  const draftStand = await stageOf();
+  s.equal('a draft is nothing the customer has: the deal is still an estimate', `${draftStand?.src}/${draftStand?.n}`, 'estimate/1');
   await s.must('it is sent for signature', 'send_contract_for_signature', { contract_id: directOrder });
-  s.equal('sent for signature moves the deal to negotiation', (await stageOf())?.st, 'negotiation');
+  const sentStand = await stageOf();
+  s.equal('sent for signature moves the deal to negotiation', sentStand?.st, 'negotiation');
+  s.equal('and its figures are what the customer was sent: the agreement\'s three lines, with no quote', `${sentStand?.src}/${sentStand?.n}/${sentStand?.q}`, 'quoted/3/null');
+  await s.mustRefuse('what the customer is reading is not edited on the deal', 'manage_deal', { action: 'update', deal_id: directDeal, term_months: 12 }, /sent to sign/i);
+  const forecastAfter = await openBySource();
+  s.check('the forecast counts it among what customers have in hand, and the two sides add up to the open pipeline',
+    Number(forecastAfter?.open_by_source?.quoted?.count ?? 0) === Number(forecastBefore?.open_by_source?.quoted?.count ?? 0) + 1
+      && Number(forecastAfter?.open_by_source?.quoted?.total_cents ?? 0) + Number(forecastAfter?.open_by_source?.estimate?.total_cents ?? 0) === Number(forecastAfter?.open_pipeline_cents ?? -1),
+    JSON.stringify({ before: forecastBefore?.open_by_source, after: forecastAfter?.open_by_source, open: forecastAfter?.open_pipeline_cents }));
+  await s.sql("update contracts set status = 'draft' where id = $1", [directOrder]);
+  s.equal('withdrawn, the deal is an estimate again', (await stageOf())?.src, 'estimate');
+  await s.sql("update contracts set status = 'pending_signature' where id = $1", [directOrder]);
+  s.equal('…and sent again, quoted again', (await stageOf())?.src, 'quoted');
   const directToken = (await s.one<{ t: string }>('select accept_token as t from contracts where id = $1', [directOrder]))?.t ?? '';
   const directSigned = await sign({ accept_token: directToken, action: 'accept', signer_name: 'Kim Kontakt', signer_email: contactEmail, signature_data: 'Kim Kontakt' });
   s.check('the customer signs, once', directSigned.status === 200, JSON.stringify(directSigned));

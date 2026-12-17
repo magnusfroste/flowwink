@@ -353,8 +353,22 @@ export function useDeleteDeal() {
 
 export interface DealStageStats { count: number; value: number }
 
+/**
+ * Which side of the pipeline an open deal's figures are on: `quoted` when the
+ * customer has them in hand (a sent quote, an agreement out for signature —
+ * and a signed one that is not yet moved to won), `estimate` otherwise.
+ */
+export function pipelineSide(valueSource: string | null | undefined): 'quoted' | 'estimate' {
+  return valueSource === 'quoted' || valueSource === 'signed' ? 'quoted' : 'estimate';
+}
+
 export interface DealStats {
   totalPipeline: number;
+  /** Of the open pipeline: what customers have in hand (a sent quote, or an
+   *  agreement out for signature) … */
+  quotedPipeline: number;
+  /** … and what is the sellers' own estimate. The two add up to totalPipeline. */
+  estimatedPipeline: number;
   weightedForecast: number;
   wonThisMonth: number;
   // Every enum stage is always present so consumers can read
@@ -390,7 +404,7 @@ export function useDealStats() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('deals')
-        .select('stage, value_cents, line_items, term_months, currency, closed_at, product:products(type, billing_interval, default_term_months)');
+        .select('stage, value_cents, line_items, term_months, currency, closed_at, value_source, product:products(type, billing_interval, default_term_months)');
 
       if (error) throw error;
 
@@ -425,6 +439,8 @@ export function useDealStats() {
 
       const stats = {
         totalPipeline: 0,
+        quotedPipeline: 0,
+        estimatedPipeline: 0,
         weightedForecast: 0,
         wonThisMonth: 0,
       } as DealStats;
@@ -457,6 +473,10 @@ export function useDealStats() {
 
         if (openStages.has(stage)) {
           stats.totalPipeline += value;
+          // FINDING 2026-12-17: one sum of what customers had been offered and
+          // what sellers hoped for. An open deal is one or the other.
+          if (pipelineSide((deal as { value_source?: string | null }).value_source) === 'quoted') stats.quotedPipeline += value;
+          else stats.estimatedPipeline += value;
           stats.weightedForecast += value * probabilityOf(stage);
         }
 
