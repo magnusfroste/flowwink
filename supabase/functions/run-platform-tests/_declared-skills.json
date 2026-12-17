@@ -610,6 +610,7 @@
     "send_channel_message",
     "send_contract_for_signature",
     "send_contract_invoice",
+    "send_contract_invoice_reminders",
     "send_due_surveys",
     "send_dunning_reminders",
     "send_einvoice",
