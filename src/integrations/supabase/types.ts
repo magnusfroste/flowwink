@@ -4892,9 +4892,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           currency: string
+          deal_id: string | null
           end_date: string | null
           file_url: string | null
           id: string
+          line_items: Json | null
           notes: string | null
           partner_id: string | null
           quote_id: string | null
@@ -4937,9 +4939,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           currency?: string
+          deal_id?: string | null
           end_date?: string | null
           file_url?: string | null
           id?: string
+          line_items?: Json | null
           notes?: string | null
           partner_id?: string | null
           quote_id?: string | null
@@ -4982,9 +4986,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           currency?: string
+          deal_id?: string | null
           end_date?: string | null
           file_url?: string | null
           id?: string
+          line_items?: Json | null
           notes?: string | null
           partner_id?: string | null
           quote_id?: string | null

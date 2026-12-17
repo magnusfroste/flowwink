@@ -43,6 +43,19 @@ describe('an agreement drafted from a quote', () => {
     expect(screen.queryByText('Value (EUR)')).not.toBeNull();
   });
 
+  // FINDING 2026-12-17: an agreement could only take its prices from a quote.
+  it('drafted straight from a deal, it says where the prices come from — and says nothing of it from a quote', () => {
+    open();
+    expect(screen.queryByTestId('contract-from-deal')).toBeNull();
+    cleanup();
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+      <NewContractDialog open onOpenChange={() => {}} prefill={{ counterparty_name: 'Acme', deal_id: 'd1', company_id: 'co1', currency: 'SEK', term_months: 24 }} />
+    </QueryClientProvider></MemoryRouter>);
+    expect(screen.getByTestId('contract-from-deal').textContent).toContain("come from the deal's lines");
+    // The deal's term is shown as dates, as a quote's is.
+    expect((screen.getByLabelText('End Date') as HTMLInputElement).value).not.toBe('');
+  });
+
   // FINDING 2026-12-16: the draft dialog showed Type, Status, Renewal, Notice
   // days and Notes. The draft took none of them: the template decides them.
   it('asks only for what the draft takes', () => {

@@ -12,6 +12,8 @@ export interface DealTrailNext {
   because?: string;
   /** The quote before this one ended as: rejected | expired. */
   after?: string;
+  /** With `create_quote`: the deal has lines, so the agreement can be drafted straight from it. */
+  has_lines?: boolean;
   quote_id?: string;
   contract_id?: string;
   number?: string | null;
@@ -31,7 +33,7 @@ export interface DealTrail {
 }
 
 /**
- * A deal's chain — the agreements built on its quotes, the services they
+ * A deal's chain — its agreements (on a quote, or straight from the deal), the services they
  * started, the invoices — and the next step. One read (`deal_trail`), the same
  * an agent gets; each part is listed for a role that has its module.
  */

@@ -1012,6 +1012,23 @@ beside its payload, so an operator branches instead of guessing:
   deliver and links to the deal; a waiting service is marked delivered on the
   deal (`DealTrailCard`), and the dialog says what the customer is told only
   while that automation is on.
+- **An agreement straight from the deal (2026-12-17).** Prices, the recurring
+  fee, the services and the first invoice's one-off fees reached an agreement
+  only through a quote. An agreement knows its deal (`contracts.deal_id`,
+  given or its quote's), and one drafted from a deal with no quote takes a COPY
+  of the deal's lines (`contracts.line_items`, trigger
+  `a_contract_takes_its_deal`): the copy is what is offered and signed, so a
+  deal edited afterwards changes nothing. One reader says what an agreement's
+  agreed lines are — its quote's, else its own (`_contract_agreed_lines`,
+  `_contract_service_lines`); a new reader of an agreement's services or fees
+  asks it, never `_quote_service_lines` (a guard scans later migrations). The
+  price table has one writer (`_price_lines_text`): a quote's lines with the
+  quote's VAT sums, the agreement's own lines excluding VAT only. Sent for
+  signature moves the deal to Negotiation, signed wins it and makes the deal's
+  lines what was signed (`value_source: signed`, no `value_quote_id`).
+  `manage_contract create` takes `deal_id` and refuses a deal with no lines;
+  on the deal, "Draft agreement" stands beside "Create quote" while the deal
+  has lines and no quote was declined (`deal_trail` → `next.has_lines`).
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

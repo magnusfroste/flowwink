@@ -781,6 +781,102 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
   return step.result();
 }
 
+// ── an agreement straight from the deal ──────────────────────────────────────
+
+/**
+ * FINDING 2026-12-17: prices, the fee and the services reached an agreement only
+ * through a quote. A seller whose customer signs an order had to quote first.
+ * The deal says what is sold; the agreement is drafted from it.
+ */
+async function agreementFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
+  const step = new Step('agreement: a deal with lines → Draft agreement → the deal\'s prices in the text → next: send it');
+  const email = `hand-direct-${s.tag}@example.test`;
+  const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const r = await s.skill(skill, args);
+    return step.check(name, r.ok, r.error) ? r.data : null;
+  };
+  const lead = await must('there is a lead', 'add_lead', { email, name: `Handväg Direkt ${s.tag}`, source: 'form' });
+  const customer = await must('the contact\'s company is known by name only', 'manage_company', { action: 'create', name: `Handväg Direkt AB ${s.tag}` });
+  if (!lead || !customer) return step.result();
+  const companyId = s.idOf(customer, 'company');
+  await s.sql('update leads set company_id = $1 where id = $2', [companyId, s.idOf(lead, 'lead')]);
+  if (!await must('there is an order template', 'manage_contract_template', { action: 'create', name: `Order direkt ${s.tag}`, contract_type: 'service', language: 'sv',
+    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}}, org.nr {{counterparty.org_number}}, {{counterparty.address}}, beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
+  const deal = await must('there is a deal that says what is sold', 'manage_deal', {
+    action: 'create', lead_id: s.idOf(lead, 'lead'), title: `Direkt ${s.tag}`, term_months: 36,
+    line_items: [
+      { description: 'Installation', qty: 1, unit_price_cents: 500_000, recurrence: 'one_time' },
+      { description: `Internet direkt ${s.tag}`, qty: 1, unit_price_cents: 1_250_000, recurrence: 'month' },
+      { description: `Colocation direkt ${s.tag}`, qty: 1, unit_price_cents: 400_000, recurrence: 'month' },
+    ] });
+  if (!deal) return step.result();
+  const dealId = s.idOf(deal, 'deal');
+
+  const ctx = await signedIn(browser, cfg, admin);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
+  try {
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const next = page.getByTestId('deal-next-step');
+    const draft = next.getByRole('button', { name: 'Draft agreement' });
+    if (!step.check('the deal offers the agreement beside the quote', await draft.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false),
+      errors.join(' | ') || `the next step reads: ${await next.innerText().catch(() => 'nothing')}`)) { await snap(page, 'deal-direct-missing'); return step.result(); }
+    step.check('and says both are a way forward', /Next: a quote for the customer, or the agreement directly/.test(await next.innerText())
+      && await next.getByRole('button', { name: /^Create quote/ }).isVisible(), await next.innerText());
+    await draft.click();
+    const dialog = page.getByRole('dialog');
+    if (!step.check('the agreement dialog opens on the deal', await dialog.getByRole('combobox', { name: 'Template' }).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false)
+      && new RegExp(`/admin/deals/${dealId}$`).test(page.url()), `${page.url()} ${errors.join(' | ')}`)) { await snap(page, 'deal-direct-dialog'); return step.result(); }
+    await dialog.getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: `Order direkt ${s.tag}` }).click();
+    step.check('it is filled in from the deal: the customer\'s company, the contact\'s address, the term as dates',
+      await dialog.getByLabel('Counterparty', { exact: true }).inputValue() === `Handväg Direkt AB ${s.tag}`
+        && await dialog.getByLabel('Email', { exact: true }).inputValue() === email
+        && !!(await dialog.getByLabel('End Date', { exact: true }).inputValue()),
+      `${await dialog.getByLabel('Counterparty', { exact: true }).inputValue()} / ${await dialog.getByLabel('Email', { exact: true }).inputValue()} / ${await dialog.getByLabel('End Date', { exact: true }).inputValue()}`);
+    step.check('it says where the prices come from', (await dialog.getByTestId('contract-from-deal').innerText().catch(() => '')).includes('come from the deal\'s lines'),
+      await dialog.innerText());
+    const asked = await dialog.getByTestId('contract-draft-asks').waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    step.check('it asks for the org number and the address the text needs, kept on the deal\'s company',
+      asked && (await dialog.getByTestId('contract-draft-asks').innerText()).includes(`Saved on Handväg Direkt AB ${s.tag}`),
+      asked ? await dialog.getByTestId('contract-draft-asks').innerText() : errors.join(' | ') || 'the dialog asked for nothing');
+    if (asked) {
+      await dialog.getByLabel('Org number', { exact: true }).fill('556677-8899');
+      await dialog.getByLabel('Address', { exact: true }).fill('Storgatan 1, 111 22 Stockholm');
+    }
+    await snap(page, 'deal-draft-agreement');
+    await dialog.getByRole('button', { name: /draft from template/i }).click();
+    const contract = await until(
+      () => s.one<{ id: string; q: string | null; n: number | null; a: string | null; i: string | null; b: string; number: string }>(
+        'select id, quote_id as q, jsonb_array_length(line_items) as n, billing_amount_cents as a, billing_interval as i, body_markdown as b, contract_number as number from contracts where deal_id = $1', [dealId]),
+      (c) => !!c.id);
+    if (!step.check('the agreement is the deal\'s: no quote, the three lines, both services billed by the month',
+      !!contract && contract.q === null && `${contract.n}/${contract.a}/${contract.i}` === '3/1650000/month', `the agreement: ${JSON.stringify(contract).slice(0, 300)}`)) { await snap(page, 'deal-direct-not-drafted'); return step.result(); }
+    step.check('the draft opens: it is the next thing to read', await page.waitForURL(new RegExp(`/admin/contracts/${contract!.id}$`), { timeout: 30_000 }).then(() => true, () => false), page.url());
+    step.check('its text names the customer and prices the deal\'s lines, with no bracket left and no quote named',
+      contract!.b.includes(`Handväg Direkt AB ${s.tag}, org.nr 556677-8899, Storgatan 1, 111 22 Stockholm,`)
+        && new RegExp(`^\\| Internet direkt ${s.tag} \\| 1 \\| 12.500,00 per månad \\| 12.500,00 per månad \\|$`, 'm').test(contract!.b)
+        && /\*\*Engångsavgifter exkl\. moms:\*\* 5.000,00/.test(contract!.b) && /\*\*Per månad exkl\. moms:\*\* 16.500,00/.test(contract!.b)
+        && !/KUNDENS|PRISER ENLIGT|offert/i.test(contract!.b), contract!.b.slice(0, 900));
+    const table = await page.locator('.ProseMirror').first().locator('table tr').nth(3).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    await snap(page, 'deal-agreement-text');
+    step.check('and the page shows the price list as a table', table, 'no table with the three lines in the editor');
+
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const after = await until(async () => await page.getByTestId('deal-next-step').innerText().catch(() => null), (t) => /send it for signature/.test(t));
+    step.check('back on the deal, the next step is to read the agreement through and send it',
+      new RegExp(`Next: read agreement ${contract!.number} through and send it for signature\\.`).test(after ?? ''), after ?? 'no next step');
+    step.check('and the empty quote list says why', (await page.getByLabel('Quotes').innerText().catch(() => '')).includes('No quote: the agreement was drafted straight from the deal.'),
+      await page.getByLabel('Quotes').innerText().catch(() => 'no quotes section'));
+    await snap(page, 'deal-agreement-drafted');
+    step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    await ctx.close();
+  }
+  return step.result();
+}
+
 // ── run ─────────────────────────────────────────────────────────────────────
 
 const cfg = readStackConfig();
@@ -803,7 +899,7 @@ try {
   const base = baseUrlArg ?? (vite = await startVite(cfg, await freePort(5196))).baseUrl;
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, dealByHand, ticketByHand, serviceFromDeal]) {
+  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, dealByHand, ticketByHand, serviceFromDeal, agreementFromDeal]) {
     try {
       results.push(await run(s, browser, cfg, admin, base));
     } catch (e) {
