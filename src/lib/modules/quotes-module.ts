@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
 import { defineModule } from '@/lib/module-def';
 import type { SkillSeed, AutomationSeed } from '@/lib/module-bootstrap';
+import { effectiveCents, type DealLine } from '@/lib/recurring-value';
 
 const quotesInputSchema = z.object({
   action: z.enum([
@@ -40,6 +41,8 @@ const quotesInputSchema = z.object({
   unit_price_cents: z.number().int().optional(),
   tax_rate_pct: z.number().optional(),
   discount_pct: z.number().min(0).max(100).optional(),
+  product_id: z.guid().optional(),
+  variant_id: z.guid().optional(),
   status: z.string().optional(),
 });
 
@@ -105,7 +108,7 @@ const QUOTES_SKILLS: SkillSeed[] = [
             customer_email: { type: 'string', description: 'Create: customer email. Satisfies the create requirement without a lead/deal.' },
             items: {
               type: 'array',
-              description: 'Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.',
+              description: 'Create/update: line items in one call — [{description, quantity, unit_price_cents, tax_rate_pct?, discount_pct?, product_id?, variant_id?}]. A line may instead reference the catalogue with product_id (preferred) or product_name, and the description and price are taken from the product; variant_id (manage_variant list) says which of the product\'s variants is sold and adds its price; a product that cannot be found is an ERROR, never a blank line. On UPDATE, items[] REPLACES every existing line — all lines are validated before any are deleted, so a bad line leaves the quote untouched. Alternative to calling add_item repeatedly. On create you may instead pass a single line via the flat description/quantity/unit_price_cents fields below.',
               items: { type: 'object' },
             },
             template_id: { type: 'string', description: 'Optional template to seed the quote with' },
@@ -115,12 +118,15 @@ const QUOTES_SKILLS: SkillSeed[] = [
             notes: { type: 'string' },
             currency: { type: 'string', description: 'Defaults to the business currency (get_business_home)' },
             valid_until: { type: 'string', description: 'YYYY-MM-DD' },
+            default_term_months: { type: 'integer', description: 'Contract term in months for the recurring lines (36 = three years). The customer reads it on the quote, in the mail and in the signature. Set it whenever something is sold per month or year.' },
             prepayment_pct: {
               type: 'number',
               description:
                 'Optional prepayment percentage (1-100) for the sign-and-pay flow: after the customer accepts online, "Pay now" charges only this share of the auto-created invoice as a deposit (invoice stays partially paid, balance open). Omit/null = Pay now charges the full amount. Settable on create and update.',
             },
             description: { type: 'string', description: 'For add_item' },
+            product_id: { type: 'string', description: 'For add_item — the catalogue product; description and price are read from it when omitted' },
+            variant_id: { type: 'string', description: 'For add_item — which of the product\'s variants is sold (manage_variant list). Its product is implied.' },
             quantity: { type: 'number', description: 'For add_item' },
             unit_price_cents: { type: 'number', description: 'For add_item' },
             tax_rate_pct: { type: 'number', description: 'For add_item — defaults to 25' },
@@ -132,7 +138,7 @@ const QUOTES_SKILLS: SkillSeed[] = [
       },
     },
     instructions:
-      'Workflow: 1) create with lead_id (and optionally deal_id to link to a CRM opportunity) → returns draft quote. 2) add_item one or more times. 3) request_approval puts the quote up for sign-off. With an approval CHAIN for quotes (manage_approval_chain, entity_type "quote") the request enters the chain and the answer says chain:true and chain_steps — decide each step with advance_approval_step({p_request_id, p_decision}); without a chain it is one request for the role the approval rule names, decided in /admin/approvals. The decision lands on the quote: approved OR rejected returns it to draft (ready to send, or ready to rework). 4) send generates the public accept_token and emails the customer the link. THE TABLE ENFORCES THE RULE: when a chain or an approval rule applies to the amount, a send is refused until an APPROVED request COVERS the quote\'s current total — raising a quote after approval means asking again, lowering it back does not. The refusal names the next call. 5) convert_to_invoice once the customer accepts — or convert_to_order when the sale needs fulfilling first. LINE ITEMS: a line is either free text (description + unit_price_cents) or a catalogue reference (product_id, or product_name matched against products) whose description and price are read from the product; an unresolvable product raises an error instead of writing an empty 0 kr line. update with items[] replaces the whole set and validates every new line BEFORE removing the old ones, so a rejected line leaves the quote exactly as it was. CONVERT_TO_ORDER: copies each accepted line (unit price, quantity, product link) into order_items, stamps orders.quote_id, and carries the accepted total INCLUDING tax plus the effective tax rate on the order — send_invoice_for_order then reads that rate, so quote, order and invoice all state the same amount. It is idempotent (one order per quote) and refuses rejected/cancelled/expired quotes. Never rebuild an order by hand from the product catalogue: that is how a quote total loses its VAT on the way to the invoice. EXPIRY: the public signing endpoint (quote-sign) rejects acceptance after valid_until with HTTP 410 code=quote_expired — an expired quote can no longer be accepted online (declining still works). To revive an expired offer, update valid_until to a future date (or create a new version) and send again. EVIDENCE: on accept/decline the signer, timestamp, IP, user-agent, optional drawn signature image, and a SHA-256 content_hash of the quote body are stored in quote_signatures; a printable signature certificate is available at /quote/{accept_token}/certificate. SIGN-AND-PAY: accepting auto-creates a draft invoice, and the public quote page then offers "Pay now" (Stripe Checkout via the quote-pay edge function, resolved from the accept_token — no invoice id is ever taken from the client). Payment is confirmed by stripe-webhook through record_invoice_payment (partial-payment semantics: paid_amount_cents accumulates, status flips to paid only at full balance) and stamps quotes.paid_at. PREPAYMENT: set prepayment_pct (1-100, nullable) on create/update to charge only that share as a deposit — e.g. prepayment_pct=20 means the customer confirms with a 20% down payment and the invoice stays partially paid with the balance visible; NULL means Pay now charges the full amount. If Stripe is not configured on the instance, the page shows a graceful "payment not configured" notice and the invoice is handled manually — explain this to customers when relevant.',
+      'WHAT THE PRICE IS: a line whose product is sold per month or year is shown to the customer as "/ month" or "/ year", and sums are told per period and once; state the contract term with default_term_months. When you quote a figure, read price_split from get, and term_total for the whole contract term: total_cents adds a monthly and a one-time amount together. Workflow: 1) create with lead_id (and optionally deal_id to link to a CRM opportunity) → returns draft quote. 2) add_item one or more times. 3) request_approval puts the quote up for sign-off. With an approval CHAIN for quotes (manage_approval_chain, entity_type "quote") the request enters the chain and the answer says chain:true and chain_steps — decide each step with advance_approval_step({p_request_id, p_decision}); without a chain it is one request for the role the approval rule names, decided in /admin/approvals. The decision lands on the quote: approved OR rejected returns it to draft (ready to send, or ready to rework). 4) send generates the public accept_token and emails the customer the link. THE TABLE ENFORCES THE RULE: when a chain or an approval rule applies to the amount, a send is refused until an APPROVED request COVERS the quote\'s current total — raising a quote after approval means asking again, lowering it back does not. The refusal names the next call. 5) convert_to_invoice once the customer accepts — or convert_to_order when the sale needs fulfilling first. LINE ITEMS: a line is either free text (description + unit_price_cents) or a catalogue reference (product_id, or product_name matched against products) whose description and price are read from the product; an unresolvable product raises an error instead of writing an empty 0 kr line. update with items[] replaces the whole set and validates every new line BEFORE removing the old ones, so a rejected line leaves the quote exactly as it was. CONVERT_TO_ORDER: copies each accepted line (unit price, quantity, product link) into order_items, stamps orders.quote_id, and carries the accepted total INCLUDING tax plus the effective tax rate on the order — send_invoice_for_order then reads that rate, so quote, order and invoice all state the same amount. It is idempotent (one order per quote) and refuses rejected/cancelled/expired quotes. Never rebuild an order by hand from the product catalogue: that is how a quote total loses its VAT on the way to the invoice. EXPIRY: the public signing endpoint (quote-sign) rejects acceptance after valid_until with HTTP 410 code=quote_expired — an expired quote can no longer be accepted online (declining still works). To revive an expired offer, update valid_until to a future date (or create a new version) and send again. EVIDENCE: on accept/decline the signer, timestamp, IP, user-agent, optional drawn signature image, and a SHA-256 content_hash of the quote body are stored in quote_signatures; a printable signature certificate is available at /quote/{accept_token}/certificate. SIGN-AND-PAY: accepting auto-creates a draft invoice, and the public quote page then offers "Pay now" (Stripe Checkout via the quote-pay edge function, resolved from the accept_token — no invoice id is ever taken from the client). Payment is confirmed by stripe-webhook through record_invoice_payment (partial-payment semantics: paid_amount_cents accumulates, status flips to paid only at full balance) and stamps quotes.paid_at. PREPAYMENT: set prepayment_pct (1-100, nullable) on create/update to charge only that share as a deposit — e.g. prepayment_pct=20 means the customer confirms with a 20% down payment and the invoice stays partially paid with the balance visible; NULL means Pay now charges the full amount. If Stripe is not configured on the instance, the page shows a graceful "payment not configured" notice and the invoice is handled manually — explain this to customers when relevant.',
   },
   {
     name: 'send_quote_expiry_reminders',
@@ -322,23 +328,41 @@ export const quotesModule = defineModule<QuotesInput, QuotesOutput>({
       if (!seededItems && v.deal_id) {
         const { data: deal } = await supabase
           .from('deals')
-          .select('value_cents, product_id, notes, products(name, description)')
+          .select('value_cents, line_items, term_months, notes')
           .eq('id', v.deal_id)
           .single();
-        if (deal && ((deal as { value_cents: number }).value_cents > 0 || (deal as { product_id: string | null }).product_id)) {
-          const product = (deal as { products?: { name?: string; description?: string } | null }).products;
-          const description =
-            product?.name ||
-            (deal as { notes?: string | null }).notes ||
-            'Service';
+        const dealLines = (Array.isArray(deal?.line_items) ? deal.line_items : []) as unknown as DealLine[];
+        if (deal && dealLines.length > 0) {
+          // The quote starts as the deal: every line with its period, at the
+          // price agreed on the deal, and the contract term (2026-12-16). The
+          // lines go where the admin keeps them — a line written by hand has a
+          // period only there.
+          const lines = dealLines.map((l) => ({ ...l, unit_price_locked: l.unit_price_cents > 0 }));
+          const subtotal = lines.reduce((sum, l) => sum + effectiveCents(l), 0);
+          const tax = Math.round(subtotal * 0.25);
+          const { error: seedErr } = await supabase
+            .from('quotes')
+            .update({
+              line_items: lines as never,
+              default_term_months: deal.term_months ?? null,
+              subtotal_cents: subtotal,
+              tax_cents: tax,
+              total_cents: subtotal + tax,
+            } as never)
+            .eq('id', (data as { id: string }).id);
+          if (seedErr) {
+            return { success: false, quote_id: data.id, quote_number: data.quote_number, error: `Draft quote ${data.quote_number} was created, but the deal's lines could not be added: ${seedErr.message}` };
+          }
+        } else if (deal && deal.value_cents > 0) {
+          // A deal that is only an estimate: one line to rewrite, at the figure.
           const { data: dealItemRows, error: dealItemErr } = await supabase
             .from('quote_items')
             .insert({
               quote_id: (data as { id: string }).id,
               position: 0,
-              description,
+              description: deal.notes || 'Service',
               quantity: 1,
-              unit_price_cents: (deal as { value_cents: number }).value_cents ?? 0,
+              unit_price_cents: deal.value_cents,
               tax_rate_pct: 25,
             } as never)
             .select('id');
@@ -365,6 +389,8 @@ export const quotesModule = defineModule<QuotesInput, QuotesOutput>({
           unit_price_cents: v.unit_price_cents ?? 0,
           tax_rate_pct: v.tax_rate_pct ?? 25,
           discount_pct: v.discount_pct ?? 0,
+          product_id: v.product_id ?? null,
+          variant_id: v.variant_id ?? null,
         } as never)
         .select('id');
       if (error) return { success: false, error: error.message };

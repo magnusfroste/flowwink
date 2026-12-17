@@ -188,6 +188,228 @@ async function contractSigned(s: Scenario, browser: Browser, base: string): Prom
   return step.result();
 }
 
+/**
+ * A quote becomes an order with its terms, and the customer signs it — in the
+ * order's language, whatever the site speaks (optic, 2026-12-15: a Swedish site
+ * that sells to English-speaking customers). The whole chain as the customer
+ * meets it: accept the quote, get the mail, read and sign the order, get the
+ * receipt and the way into the portal, open the certificate.
+ */
+const ORDER_WORDS = {
+  sv: {
+    perMonth: '/ månad', once: 'engångsbelopp', onceTotal: 'Totalt engångsbelopp', monthTotal: 'Totalt per månad', term: 'Avtalstid', months: '36 månader', termTotal: 'Totalt under avtalstiden, inkl. moms', covers: 'faktureringsperiod', today: 'Offerten i dag', quoteForeign: /\b(Items|Tax|Total|Subtotal|Terms|Valid until|Quote|month|Contract term|Decline|Awaiting)\b/,
+    order: 'Order', terms: 'Allmänna villkor', parent: '*Bilaga till Order nr [HUVUDAVTALETS NUMMER]*', termsText: 'Fel avhjälps inom fem arbetsdagar.',
+    contact: 'Kontaktperson', fees: 'Avgifter', month: /per månad/, mail: /klart att signera/, status: 'väntar på signatur', covered: 'Bilagorna ingår i avtalet',
+    accept: 'Godkänn och signera', binding: /bindande elektronisk signatur/, signed: 'signerat', portal: 'Kom åt din tjänst', certificate: 'Signeringsintyg',
+    foreign: /Accept & Sign|awaiting signature|covered by your signature|Your full name|Cancel/,
+  },
+  en: {
+    perMonth: '/ month', once: 'one-time', onceTotal: 'One-time total', monthTotal: 'Total per month', term: 'Contract term', months: '36 months', termTotal: 'Total over the contract term, incl. VAT', covers: 'billing period', today: 'The quote today', quoteForeign: /\b(Moms|Totalt|Villkor|Offert|månad|Avtalstid|Avböj)\b/,
+    order: 'Order', terms: 'General Terms', parent: '*Annex to Order no. [HUVUDAVTALETS NUMMER]*', termsText: 'Faults are repaired within five working days.',
+    contact: 'Contact person', fees: 'Fees', month: /per month/, mail: /ready to sign/, status: 'awaiting signature', covered: 'covered by your signature',
+    accept: 'Accept & Sign', binding: /binding electronic signature/, signed: 'signed', portal: 'Access your service', certificate: 'Signature certificate',
+    foreign: /Godkänn|väntar på signatur|Bilagorna|Avbryt|Ditt namn/,
+  },
+} as const;
+
+const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, browser: Browser, base: string): Promise<StepResult> {
+  const w = ORDER_WORDS[lang];
+  const step = new Step(`order (${lang}): quote → order with its terms → signature, in the order's language`);
+  const tag = `${lang} ${s.tag}`;
+  const email = `kund-order-${lang}-${s.tag}@example.test`;
+  const company = `Kundväg Order ${tag}`;
+  const person = `Kim Kontakt ${tag}`;
+  const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const r = await s.skill(skill, args);
+    return step.check(name, r.ok, r.error) ? r.data : null;
+  };
+
+  // The organisation's side: the terms, the order that brings them, the customer's person.
+  if (!await must('the customer has a contact person', 'add_lead', { email, name: person })) return step.result();
+  if (!await must('the terms are a template', 'manage_contract_template', { action: 'create', name: `${w.terms} ${tag}`, contract_type: 'other', language: lang,
+    body_markdown: `# ${w.terms}\n\n${w.parent}\n\n${w.termsText}` })) return step.result();
+  const template = await must('the order template brings them', 'manage_contract_template', { action: 'create', name: `${w.order} mall ${tag}`, contract_type: 'service', language: lang,
+    attached_templates: [`${w.terms} ${tag}`],
+    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}` });
+  if (!template) return step.result();
+  const product = await must('a service is sold by the month', 'manage_product', { action: 'create', name: `Internet ${tag}`, price_cents: 300_000, type: 'recurring' });
+  if (!product) return step.result();
+  const second = await must('and another one', 'manage_product', { action: 'create', name: `Colocation ${tag}`, price_cents: 100_000, type: 'recurring' });
+  if (!second) return step.result();
+  const quote = await must('the quote has a one-off fee and two monthly services', 'manage_quote', { action: 'create', customer_name: company, customer_email: email, title: `Internet ${tag}`, default_term_months: 36,
+    items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
+      { product_id: s.idOf(product, 'product'), description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 },
+      { product_id: s.idOf(second, 'product'), description: 'Colocation 2U', quantity: 1, unit_price_cents: 100_000, tax_rate_pct: 25 }] });
+  if (!quote) return step.result();
+  const quoteId = s.idOf(quote, 'quote');
+  // The quote goes out, the customer reads what the price is, and accepts it.
+  const answerTheQuote = async (): Promise<boolean> => {
+    if (!await must('the quote is sent', 'manage_quote', { action: 'send', id: quoteId })) return false;
+
+    // FINDING 2026-12-16: 24 000 kr a month for 36 months was mailed and shown as "Total 24 000 kr".
+    const offer = await s.mail(email);
+    const plain = (offer?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ').replace(/\s+/g, ' ');
+    step.check('the mail has the lines, the monthly one as monthly', plain.includes('Internet 1 Gbit/s') && plain.includes('Installation') && plain.includes(w.perMonth), plain.slice(0, 900));
+    step.check('the mail says what is paid each month and what once', new RegExp(`5.000[,.]00[^/]{0,8}${w.perMonth}`).test(plain) && new RegExp(`6.250[,.]00.{0,8}${w.once}`).test(plain), plain.slice(0, 900));
+    step.check('…never the two added together', !/11.250[,.]00/.test(plain), 'the mail has a total of monthly and one-time');
+    step.check('…and for how long', plain.includes(w.term) && plain.includes(w.months), `"${w.months}" is not in the mail`);
+    // 5 000 × 36 + 6 250: what the customer says yes to is the whole deal.
+    const wholeDeal = (text: string) => text.includes(w.termTotal) && /186.250[,.]00/.test(text) && /149.000[,.]00/.test(text);
+    step.check('…and what the whole deal costs', wholeDeal(plain), plain.slice(0, 900));
+
+    // The customer accepts the quote.
+    const quoteLink = offer?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
+    if (!step.check('the customer is mailed the quote', !!quoteLink, `no quote link in the rail for ${email}`)) return false;
+    const q = await visit(browser, onThisStack(quoteLink!, base), /accept quote|approve quote|acceptera|godkänn/i);
+    try {
+      if (!step.check('the quote page opens', q.rendered, q.errors.join(' | ') || 'the accept button never showed')) { await snap(q.page, `order-${lang}-quote`); return false; }
+      await snap(q.page, `order-${lang}-quote`);
+      // The mail as the customer's mail client draws it.
+      const drawn = async (html: string, name: string) => {
+        const m = await q.page.context().newPage();
+        await m.setContent(html, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await snap(m, name);
+        await m.close();
+      };
+      await drawn(offer!.html, `order-${lang}-quote-mail`);
+      const read = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the quote page says which price is per month', read.includes(w.monthTotal) && /5.000[,.]00[^\n]*\/ /.test(read) && read.includes(w.perMonth), read.slice(0, 900));
+      step.check('…which is paid once, and never the two added together', read.includes(w.onceTotal) && /6.250[,.]00/.test(read) && !/11.250[,.]00/.test(read), read.slice(0, 900));
+      step.check('…and for how long', read.includes(w.term) && read.includes(w.months), `"${w.months}" is not on the page`);
+      step.check('…and what the whole deal costs', wholeDeal(read), read.slice(0, 900));
+      step.check('…all in the site\'s language', !w.quoteForeign.test(read.replaceAll(tag, '')), (read.match(w.quoteForeign) ?? [''])[0]);
+      await q.page.getByRole('button', { name: /accept quote|approve quote|acceptera|godkänn/i }).first().click();
+      await signAs(q.page, person, email, /accept & sign|approve quote|acceptera|godkänn/i);
+      const accepted = async () => (await s.one<{ status: string }>('select status from quotes where id = $1', [quoteId]))?.status === 'accepted';
+      let ok = false;
+      for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
+      if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return false;
+      const hash = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))?.h ?? '';
+      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24) || 'no hash');
+      // The receipt is mailed after the answer: wait for it.
+      let receipt = '';
+      let receiptHtml = '';
+      for (let i = 0; i < 30 && !receipt; i++) {
+        const m = await s.mail(email);
+        if (m && m.subject !== offer?.subject) receipt = (receiptHtml = m.html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
+        else await q.page.waitForTimeout(500);
+      }
+      if (receiptHtml) await drawn(receiptHtml, `order-${lang}-quote-receipt`);
+      step.check('the receipt says the price per month, the one-time fee and the term', receipt.includes(w.perMonth) && receipt.includes(w.once) && receipt.includes(w.months) && wholeDeal(receipt) && !/11.250[,.]00/.test(receipt), receipt.replace(/\s+/g, ' ').slice(0, 600) || 'no receipt in the rail');
+      // FINDING 2026-12-16: the certificate printed one unlabelled amount for a monthly price.
+      await q.page.goto(`${onThisStack(quoteLink!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
+      const signed = await q.page.getByText(w.termTotal).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      await snap(q.page, `order-${lang}-quote-certificate`);
+      const record = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the certificate says the price per period, the term and the whole deal', signed && wholeDeal(record) && record.includes(w.perMonth) && record.includes(w.once) && record.includes(w.months) && !/11.250[,.]00/.test(record), record.slice(0, 1200));
+      step.check('…and that the hash covers them', record.includes(w.covers), record.slice(0, 1500));
+      // A signature from before: the period and the term are the quote's today, never what was signed.
+      const { h } = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))!;
+      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v3:', 'quote-v2:') where quote_id = $1", [quoteId]);
+      await q.page.reload({ waitUntil: 'domcontentloaded' });
+      const older = await q.page.getByText(w.today).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      await snap(q.page, `order-${lang}-quote-certificate-older`);
+      step.check('an older signature says the period and the term only as the quote\'s today', older && !(await q.page.locator('body').innerText()).includes(w.covers + ','), `no "${w.today}"`);
+      await s.sql('update quote_signatures set content_hash = $2 where quote_id = $1', [quoteId, h]);
+      return true;
+    } finally {
+      await q.page.context().close();
+    }
+  };
+
+  // The quote speaks the site's language: say which one it is while the customer answers.
+  const languages = await s.one<{ value: Record<string, unknown> }>("select value from site_settings where key = 'site_languages'");
+  await s.sql(`insert into site_settings (key, value) values ('site_languages', jsonb_build_object('default', $1::text, 'enabled', jsonb_build_array('en', 'sv')))
+    on conflict (key) do update set value = coalesce(site_settings.value, '{}'::jsonb) || excluded.value`, [lang]);
+  let quoteAnswered = false;
+  try {
+    quoteAnswered = await answerTheQuote();
+  } finally {
+    if (languages) await s.sql("update site_settings set value = $1::jsonb where key = 'site_languages'", [JSON.stringify(languages.value)]);
+    else await s.sql("delete from site_settings where key = 'site_languages'");
+  }
+  if (!quoteAnswered) return step.result();
+
+  // The order is drafted from it and sent.
+  const start = new Date().toISOString().slice(0, 10);
+  const drafted = await must('the order is drafted from the quote', 'manage_contract', { action: 'create', template_id: s.idOf(template, 'template'), quote_id: quoteId,
+    counterparty_name: company, counterparty_email: email, title: `Internet order ${tag}`, start_date: start, end_date: `${Number(start.slice(0, 4)) + 2}-06-30` });
+  if (!drafted) return step.result();
+  const contractId = s.idOf(drafted, 'contract');
+  const number = (await s.one<{ n: string }>('select contract_number as n from contracts where id = $1', [contractId]))?.n ?? '#';
+  const sent = await s.skill('send_contract_for_signature', { contract_id: contractId });
+  if (!step.check('the order is sent and the customer mailed', sent.ok && sent.data.email_sent === true, sent.error || String(sent.data.email_error ?? ''))) return step.result();
+  const mail = await s.mail(email, number);
+  step.check('the mail is in the order\'s language', !!mail && w.mail.test(mail.subject), `subject: ${mail?.subject ?? 'no mail'}`);
+  const link = mail?.links.find((l) => /\/contract\/[^/]+$/.test(new URL(l).pathname));
+  if (!step.check('the mail carries the signing link', !!link, JSON.stringify(mail?.links ?? []))) return step.result();
+  step.link = link;
+
+  let businessAdmin: FixtureUser | null = null;
+  const { page, errors, rendered } = await visit(browser, onThisStack(link!, base), new RegExp(`^\\s*${esc(w.accept)}`));
+  try {
+    const onPage = async (text: string | RegExp) => page.getByText(text).first().waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
+    if (!step.check('the signing page opens with its button in the order\'s language', rendered, `no "${w.accept}" button; page errors: ${errors.join(' | ') || 'none'}`)) { await snap(page, `order-${lang}-not-rendered`); return step.result(); }
+    await snap(page, `order-${lang}-to-sign`);
+    const text = await page.locator('body').innerText();
+    step.check('the page says it awaits the signature', text.includes(w.status), `"${w.status}" is not on the page`);
+    step.check('the order names the customer\'s person', text.includes(person), `"${person}" is not on the page`);
+    step.check('it carries the quote\'s prices, the monthly one as monthly', text.includes('Installation') && text.includes('Internet 1 Gbit/s') && w.month.test(text), text.slice(0, 800));
+    step.check('the terms are on the page, and they name this order', text.includes(w.termsText) && text.includes(w.covered) && text.split(number).length > 2, `terms, "${w.covered}" or a second "${number}" is missing`);
+    step.check('nothing is left undecided or unfilled', !/HUVUDAVTALETS|\{\{/.test(text), (text.match(/.{0,40}(HUVUDAVTALETS|\{\{).{0,40}/) ?? [''])[0]);
+    await page.getByRole('button', { name: w.accept }).first().click();
+    step.check('the form says what signing means, in the same language', await onPage(w.binding), `${w.binding} is not on the page`);
+    await snap(page, `order-${lang}-form`);
+    const form = await page.locator('body').innerText();
+    step.check('no word of the other language is around it', !w.foreign.test(form), (form.match(w.foreign) ?? [''])[0]);
+    // Somebody at the business to tell: the notice goes to the admins.
+    businessAdmin = await createFixtureUser(cfg, db, s.tag, `order-admin-${lang}`, ['admin']);
+    await signAs(page, person, email, new RegExp(esc(w.accept)));
+    const signed = async () => (await s.one<{ status: string }>('select status from contracts where id = $1', [contractId]))?.status === 'active';
+    let ok = false;
+    for (let i = 0; i < 30 && !(ok = await signed()); i++) await page.waitForTimeout(500);
+    if (!step.check('the signature lands on the order', ok, 'the order is not active')) { await snap(page, `order-${lang}-not-signed`); return step.result(); }
+
+    const born = (await s.sql<{ n: string; a: string; i: string }>('select product_name as n, unit_amount_cents as a, billing_interval as i from subscriptions where contract_id = $1 order by contract_line', [contractId]))
+      .map((b) => `${b.n}=${b.a}/${b.i}`).join('; ');
+    step.check('each service has its own name and the monthly fee the customer signed', born === 'Internet 1 Gbit/s=300000/month; Colocation 2U=100000/month', `the services are ${born || 'none'}`);
+
+    // The signature is answered before the mails are sent: wait for them.
+    let receipt: Awaited<ReturnType<typeof s.mail>>; let portal: Awaited<ReturnType<typeof s.mail>>;
+    for (let i = 0; i < 30 && !(receipt && portal); i++) {
+      receipt = await s.mail(email, `${w.signed} — Internet order`); portal = await s.mail(email, w.portal);
+      if (!(receipt && portal)) await page.waitForTimeout(500);
+    }
+    const subjects = (await s.sql<{ subject: string }>(`select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%' order by created_at`, [email])).map((r) => r.subject).join(' | ');
+    step.check('the receipt is in the order\'s language', !!receipt, `subjects: ${subjects}`);
+    step.check('the way into the portal is too', !!portal, `subjects: ${subjects}`);
+    step.check('two services, one invitation', subjects.split(w.portal).length === 2, `subjects: ${subjects}`);
+
+    // FINDING 2026-12-17: the business heard "Agreement signed" with a link to the list of agreements — nothing said
+    // what was now to be delivered. The notice is found by the link it carries, whatever language the site speaks.
+    const dealOfQuote = (await s.one<{ d: string | null }>('select deal_id as d from quotes where id = $1', [quoteId]))?.d ?? null;
+    const door = dealOfQuote ? `/admin/deals/${dealOfQuote}` : `/admin/contracts/${contractId}`;
+    const notice = async () => await s.one<{ html: string }>(
+      `select body_html as html from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
+          and body_html like '%' || $2 || '%' order by created_at desc limit 1`, [businessAdmin!.email, door]);
+    let told = await notice();
+    for (let i = 0; i < 30 && !told; i++) { await page.waitForTimeout(500); told = await notice(); }
+    step.check('the business is told what the signature started, with the place to deliver from',
+      !!told && told.html.includes('Internet 1 Gbit/s') && told.html.includes('Colocation 2U'),
+      told ? told.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) : `no mail to ${businessAdmin!.email} links to ${door}`);
+
+    await page.goto(`${onThisStack(link!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
+    step.check('the certificate is too', await onPage(new RegExp(w.certificate, 'i')) && await onPage(person), `"${w.certificate}" is not on the certificate`);
+    await snap(page, `order-${lang}-certificate`);
+    step.check('its status is a word for the reader', !/\bactive\b/.test(await page.locator('body').innerText()), 'the certificate says "active"');
+    step.check('the pages raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    await page.context().close();
+    if (businessAdmin) await deleteFixtureUser(cfg, businessAdmin).catch(() => {});
+  }
+  return step.result();
+};
+
 /** The business issues an invoice; the customer opens the mail's link, sees who to pay and how, and the payment shows. */
 async function invoicePaid(s: Scenario, browser: Browser, base: string): Promise<StepResult> {
   const step = new Step('invoice: the customer sees who is asking and how to pay');
@@ -526,6 +748,23 @@ async function shopPurchase(s: Scenario, browser: Browser, base: string): Promis
       await receipt.page.context().close();
     }
     step.check('the shop raised no error', errors.length === 0, errors.join(' | '));
+
+    // FINDING 2026-12-15: a site that does not sell hid its cart, and the checkout still took the order — marked paid, Stripe being off.
+    const sells = async (storefront: boolean) => (await s.skill('manage_site_settings', { action: 'update', key: 'store', value: { storefront } })).ok;
+    const direct = `kund-direkt-${s.tag}@example.test`;
+    if (step.check('the business switches off "Sell on the website"', await sells(false), 'the setting was not saved')) {
+      try {
+        const res = await fetch(`${process.env.BATTERY_FN_URL ?? `${readStackConfig().supabaseUrl}/functions/v1`}/create-checkout`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: [{ productId, productName, priceCents: 1, quantity: 1 }], customerName: name, customerEmail: direct, currency: 'SEK' }),
+        });
+        const answer = await res.text();
+        step.check('the checkout then refuses an order sent straight to it', res.status === 403 && answer.includes('STORE_NOT_SELLING'), `${res.status} ${answer.slice(0, 200)}`);
+        step.check('…and no order is made', (await s.one<{ n: string }>('select count(*) as n from orders where lower(customer_email) = lower($1)', [direct]))?.n === '0', 'an order exists');
+      } finally {
+        step.check('and on again', await sells(true), 'the setting was not restored');
+      }
+    }
   } finally {
     await page.context().close();
   }
@@ -553,7 +792,7 @@ try {
   // The same browser the view sweep and the public blocks use: the runner's Chrome, or the one named.
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas]) {
+  for (const run of [quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas, orderInItsLanguage('sv'), orderInItsLanguage('en')]) {
     try {
       results.push(await run(s, browser, base));
     } catch (e) {

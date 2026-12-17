@@ -47,8 +47,10 @@ export interface QuoteFacts {
   accepted: boolean;
   signer_name: string;
   signer_email: string;
-  /** Already formatted in the site's language. */
+  /** Already formatted in the site's language, per period when something recurs. */
   total: string;
+  /** "36 months", when something recurs and the quote states a term. */
+  term?: string | null;
   comment?: string | null;
   invoice_number?: string | null;
 }
@@ -60,6 +62,13 @@ export interface ContractFacts {
   signer_name: string;
   signer_email: string;
   comment?: string | null;
+  /** The agreement's own page, and the deal it closes when it has one: where the next step is taken. */
+  contract_id?: string | null;
+  deal_id?: string | null;
+  /** The services the signature started, still to be delivered. */
+  to_deliver?: string[];
+  /** Why no service was started, when the signature stands but the services do not. */
+  service_error?: string | null;
 }
 
 export type AdminNoticeInput =
@@ -122,6 +131,7 @@ export function renderAdminNotice(input: AdminNoticeInput, ctx: AdminNoticeConte
     const rows = [
       `${escapeHtml(t('admin.mail.signer', 'Answered by'))}: ${strong(q.signer_name)} (${escapeHtml(q.signer_email)})`,
       `${escapeHtml(t('admin.mail.total', 'Total'))}: ${strong(q.total)}`,
+      q.term ? `${escapeHtml(t('quote.term', 'Contract term'))}: ${strong(q.term)}` : '',
       q.comment ? `${escapeHtml(t('admin.mail.comment', 'Their message'))}: ${escapeHtml(q.comment)}` : '',
       q.invoice_number ? escapeHtml(fill(t('admin.mail.quoteInvoiceDraft', 'Invoice {invoice} was created as a draft — check it and send it.'), v)) : '',
     ];
@@ -138,8 +148,22 @@ export function renderAdminNotice(input: AdminNoticeInput, ctx: AdminNoticeConte
       c.counterparty_name ? `${escapeHtml(t('admin.mail.counterparty', 'Counterparty'))}: ${strong(c.counterparty_name)}` : '',
       `${escapeHtml(t('admin.mail.signer', 'Answered by'))}: ${strong(c.signer_name)} (${escapeHtml(c.signer_email)})`,
       c.comment ? `${escapeHtml(t('admin.mail.comment', 'Their message'))}: ${escapeHtml(c.comment)}` : '',
+      // What the signature started, and what somebody now has to do. "Signed"
+      // alone left the delivery to whoever remembered it.
+      c.signed && c.to_deliver?.length
+        ? `${escapeHtml(t('admin.mail.toDeliver', 'To deliver'))}: ${strong(c.to_deliver.join(', '))}`
+        : '',
+      c.signed && c.to_deliver?.length
+        ? escapeHtml(t('admin.mail.deliverHint', 'Mark each service as delivered when the customer has it. That starts the invoicing and tells the customer.'))
+        : '',
+      c.signed && c.service_error
+        ? escapeHtml(fill(t('admin.mail.servicesNotStarted', 'The agreement is signed, but its services were not started: {error}'), { error: c.service_error }))
+        : '',
     ];
-    return { subject, html: shell(subject, rows, linkTo('/admin/contracts', t('admin.mail.openContracts', 'Open agreements')), footer) };
+    const link = c.signed && c.deal_id ? linkTo(`/admin/deals/${c.deal_id}`, t('admin.mail.openDeal', 'Open the deal'))
+      : c.contract_id ? linkTo(`/admin/contracts/${c.contract_id}`, t('admin.mail.openAgreement', 'Open the agreement'))
+      : linkTo('/admin/contracts', t('admin.mail.openContracts', 'Open agreements'));
+    return { subject, html: shell(subject, rows, link, footer) };
   }
 
   const b = input.booking;

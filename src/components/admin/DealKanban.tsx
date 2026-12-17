@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Briefcase } from 'lucide-react';
 import { DealKanbanCard } from './DealKanbanCard';
-import { useUpdateDeal, type Deal, type DealStage } from '@/hooks/useDeals';
+import { useUpdateDeal, useDealValue, type Deal, type DealStage } from '@/hooks/useDeals';
 import { usePipelineStages, getStageColor, type PipelineStage } from '@/hooks/usePipelineStages';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
@@ -118,6 +118,8 @@ function KanbanColumn({ stage, index, deals, totalValue, startCollapsed }: Kanba
 
 export function DealKanban({ deals, isLoading, onStageChanged }: DealKanbanProps) {
   const { formatCurrency } = usePlatformFormat();
+  // A column's total is in the pipeline's basis, like the cards under it.
+  const valueOf = useDealValue();
   const updateDeal = useUpdateDeal();
   const { data: stages = [], isLoading: stagesLoading } = usePipelineStages('deal');
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export function DealKanban({ deals, isLoading, onStageChanged }: DealKanbanProps
 
   const totals: Record<string, CurrencyTotals> = {};
   for (const stage of stages) {
-    totals[stage.id] = sumByCurrency(dealsByStage[stage.id], (d) => d.value_cents, (d) => d.currency);
+    totals[stage.id] = sumByCurrency(dealsByStage[stage.id], (d) => valueOf(d).cents, (d) => d.currency);
   }
 
   const handleDragStart = (event: DragStartEvent) => setActiveId(event.active.id as string);
@@ -243,7 +245,10 @@ export function DealKanban({ deals, isLoading, onStageChanged }: DealKanbanProps
                 <p className="text-xs text-muted-foreground">{activeDeal.lead.company.name}</p>
               )}
               <p className="text-lg font-bold">
-                {formatCurrency(activeDeal.value_cents, activeDeal.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                {formatCurrency(valueOf(activeDeal).cents, activeDeal.currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                {valueOf(activeDeal).suffix && (
+                  <span className="text-xs font-medium text-muted-foreground ml-1">{valueOf(activeDeal).suffix}</span>
+                )}
               </p>
             </CardContent>
           </Card>

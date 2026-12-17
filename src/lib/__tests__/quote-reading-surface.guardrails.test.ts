@@ -40,7 +40,7 @@ describe('a quote is a page', () => {
   it('the links into it name the page', () => {
     expect(read('src/lib/entity-link.ts')).toContain('`/admin/quotes/${entityId}`');
     expect(read('src/lib/agent-work.ts')).toContain('`/admin/quotes/${id}`');
-    expect(read('src/components/admin/deals/DealQuotesCard.tsx')).toContain('`/admin/quotes/${q.id}`');
+    expect(read('src/components/admin/deals/DealTrailCard.tsx')).toContain('`/admin/quotes/${q.id}`');
   });
 });
 

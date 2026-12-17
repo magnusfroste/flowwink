@@ -8,8 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useDeal, useUpdateDeal, useDeleteDeal, type DealStage } from '@/hooks/useDeals';
+import { useDeal, useUpdateDeal, useDeleteDeal, getDealStageInfo, type DealStage } from '@/hooks/useDeals';
 import { useAuth } from '@/hooks/useAuth';
+import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +27,9 @@ import { ActivityTimeline } from '@/components/admin/ActivityTimeline';
 import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimeline';
 import { EntityTags } from '@/components/admin/EntityTags';
 import { EntityFollowers } from '@/components/admin/EntityFollowers';
-import { DealQuotesCard } from '@/components/admin/deals/DealQuotesCard';
+import { DealTrailCard } from '@/components/admin/deals/DealTrailCard';
+import { DealValueCard } from '@/components/admin/deals/DealValueCard';
+import { dealProductsLabel, dealValue, dealValueContext } from '@/lib/recurring-value';
 import { CrmTasksCard } from '@/components/admin/crm/CrmTasksCard';
 import { DealHistoryTimeline } from '@/components/admin/deals/DealHistoryTimeline';
 import { LostReasonDialog, lostReasonLabel } from '@/components/admin/crm/LostReasonDialog';
@@ -37,7 +40,7 @@ import { useCrmTasks } from '@/hooks/useCrmTasks';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
-import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount } from '@/hooks/useDealsParity';
+import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount, useDealHistory } from '@/hooks/useDealsParity';
 import { Activity, Building, Calendar, DollarSign, Package, PanelRight, Share, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
@@ -77,6 +80,12 @@ export default function DealDetailPage() {
   const panel = useSidePanelState('deal-activity', 'tasks', true);
   const detailsPanel = useSidePanelState('deal', 'info');
   const { data: openTasks = [] } = useCrmTasks({ dealId: id });
+  const stageOptions = useDealStageOptions();
+  // Why the deal stands where it does, when a fact moved it there (a quote
+  // sent or accepted, an agreement signed) and nobody has moved it since.
+  const { data: history = [] } = useDealHistory(id);
+  const lastMove = history.find((h) => h.field === 'stage');
+  const movedBecause = lastMove?.reason && lastMove.new_value === deal?.stage ? lastMove.reason : null;
   // Both remembered open, then the window shrank: keep the Activity panel.
   useEffect(() => {
     if (panel.open && detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
@@ -106,10 +115,16 @@ export default function DealDetailPage() {
     );
   }
 
-  const formattedValue = formatCurrency(deal.value_cents, deal.currency, { minimumFractionDigits: 0 });
+  // The amount says what it is: the order value, with the price per month and
+  // the term beside it when something recurs; an estimate is called one.
+  const worth = dealValue(deal, 'tcv');
+  const money = (cents: number) => formatCurrency(cents, deal.currency, { minimumFractionDigits: 0 });
+  const formattedValue = money(worth.orderValueCents);
+  const valueKind = !worth.hasLines ? 'estimated' : worth.termAssumed ? 'order value over 12 months' : 'order value';
+  const valueContext = dealValueContext(worth, money);
   const convertedCents =
     deal.currency && deal.currency.toUpperCase() !== baseCurrency.toUpperCase()
-      ? convertAmount(deal.value_cents, deal.currency, baseCurrency, rates)
+      ? convertAmount(worth.orderValueCents, deal.currency, baseCurrency, rates)
       : null;
   const convertedLabel =
     convertedCents != null
@@ -144,7 +159,7 @@ export default function DealDetailPage() {
     });
   };
 
-  const title = deal.product?.name || 'Unnamed Deal';
+  const title = dealProductsLabel(deal, deal.product?.name) || 'Unnamed Deal';
   const contactName = lead?.name || lead?.email || null;
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
   // A timestamp as a short day ("3 dec") — the line under the title is a glance.
@@ -221,17 +236,18 @@ export default function DealDetailPage() {
       label: 'Deal',
       content: (
         <div className="space-y-2.5 text-[13px]">
-            {deal.product && (
+            {(deal.line_items?.length || deal.product) && (
               <div className="flex items-center gap-2.5">
                 <Package className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>{deal.product.name}</span>
+                <span>{dealProductsLabel(deal, deal.product?.name)}</span>
               </div>
             )}
-            <div className="flex items-center gap-2.5">
-              <DollarSign className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <div className="flex items-start gap-2.5">
+              <DollarSign className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="tabular-nums">
-                {formattedValue}
-                {convertedLabel && <span className="text-muted-foreground"> · ≈ {convertedLabel} ({baseCurrency})</span>}
+                {formattedValue} <span className="text-muted-foreground">{valueKind}</span>
+                {valueContext && <span className="block text-muted-foreground">{valueContext}</span>}
+                {convertedLabel && <span className="block text-muted-foreground">≈ {convertedLabel} ({baseCurrency})</span>}
               </span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -392,7 +408,9 @@ export default function DealDetailPage() {
                   <span aria-hidden="true">·</span>
                 </>
               )}
-              <span className="tabular-nums">{formattedValue}</span>
+              <span className="tabular-nums" data-testid="deal-header-value">
+                {formattedValue} {valueKind}{valueContext ? ` (${valueContext})` : ''}
+              </span>
               {deal.expected_close && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -409,12 +427,21 @@ export default function DealDetailPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="proposal">Proposal</SelectItem>
-                  <SelectItem value="negotiation">Negotiation</SelectItem>
-                  <SelectItem value="closed_won">Closed Won</SelectItem>
-                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                  {/* The business's own board — the columns of the kanban. */}
+                  {stageOptions.map((s) => (
+                    <SelectItem key={s.key} value={s.key}>{s.name}</SelectItem>
+                  ))}
+                  {/* A stage taken off the board still names the deals left in it. */}
+                  {!stageOptions.some((s) => s.key === deal.stage) && (
+                    <SelectItem value={deal.stage}>{getDealStageInfo(deal.stage).label}</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
+              {movedBecause && (
+                <span className="text-[13px] text-muted-foreground" data-testid="deal-moved-because">
+                  Moved here by itself: {movedBecause}
+                </span>
+              )}
             </div>
           </header>
 
@@ -431,9 +458,14 @@ export default function DealDetailPage() {
             </section>
           )}
 
-          {/* Quotes attached to this deal — part of the deal itself. Its
-              tasks, log and notes are the Activity panel's. */}
-          <DealQuotesCard dealId={deal.id} leadId={deal.lead_id} />
+          {/* What is being sold: lines, term, the calculation, and whether the
+              figures are the seller's estimate or a quote's. */}
+          <DealValueCard deal={deal} canEdit={isWriter} />
+
+          {/* The deal's chain — quotes, the agreement, the services, the
+              invoices — and the step that is next: part of the deal itself.
+              Its tasks, log and notes are the Activity panel's. */}
+          <DealTrailCard dealId={deal.id} leadId={deal.lead_id} canEdit={isWriter} />
           </ReadingColumn>
         </main>
 

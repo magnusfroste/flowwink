@@ -7,6 +7,10 @@ import { renderTemplate } from '../_shared/template-render.ts';
 import { homeFormat, type HomeFormat } from '../_shared/locale/home.ts';
 import { loadHome } from '../_shared/locale/load-home.ts';
 import { loadOrgName } from '../_shared/org-name.ts';
+import { QUOTE_ITEM_COLUMNS, resolveSignedQuoteLines, type QuoteItemRow, type SignedQuoteLine } from '../_shared/quote-lines.ts';
+import { loadPriceSplit, perPeriod, priceParts, termFacts, type PriceGroup } from '../_shared/quote-price.ts';
+import { resolveUiText, type UiText } from '../_shared/locale/ui-text.ts';
+import { loadUiText } from '../_shared/locale/load-ui-text.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,9 +28,52 @@ interface Body {
 /** Numeric date, as invoices write it: 2026-07-03 in sv-SE and en-SE, 03/07/2026 in en-GB. */
 const NUMERIC_DATE = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
 
+const CELL = 'padding:8px 0;border-bottom:1px solid #eef0f3;font-size:13px;vertical-align:top';
+const AMOUNT_CELL = `${CELL};text-align:right;font-family:ui-monospace,monospace;white-space:nowrap`;
+
+/**
+ * The mail's rows: every line with what its price is (per month, per year or
+ * once), then the contract term and what the whole deal costs over it. They ride
+ * with the rows so that a template the business has edited says it without being
+ * edited again.
+ */
+function quoteRows(lines: SignedQuoteLine[], overTerm: { label: string; value: string }[], t: UiText, money: (cents: number) => string): string {
+  const rows = lines.map((l) => {
+    const per = perPeriod(t, l.recurrence);
+    const notes = [
+      `${l.quantity} ${l.unit ?? ''} × ${money(l.unit_price_cents)}${per}`,
+      l.discount_pct > 0 ? `−${l.discount_pct} %` : '',
+      l.is_optional ? t('quote.optional', 'Optional') : '',
+    ].filter(Boolean).map(escapeHtml).join(' · ');
+    return `
+    <tr>
+      <td style="${CELL}">
+        <div>${escapeHtml(l.description || '')}</div>
+        <div style="color:#6b7280;font-size:11px;margin-top:2px">${notes}</div>
+      </td>
+      <td style="${AMOUNT_CELL}">${escapeHtml(`${money(l.line_total_cents)}${per}`)}</td>
+    </tr>`;
+  });
+  for (const fact of overTerm) {
+    rows.push(`
+    <tr>
+      <td style="${CELL}"><strong>${escapeHtml(fact.label)}</strong></td>
+      <td style="${CELL};text-align:right;white-space:nowrap"><strong>${escapeHtml(fact.value)}</strong></td>
+    </tr>`);
+  }
+  return rows.join('');
+}
+
+/** An amount per period, one under the other, at the right edge of the template's own row. */
+function stacked(parts: string[]): string {
+  if (parts.length === 1) return escapeHtml(parts[0]);
+  return `<span style="display:inline-block;text-align:right">${parts.map(escapeHtml).join('<br/>')}</span>`;
+}
+
 function buildHtml(opts: {
   quote: any;
-  items: any[];
+  lines: SignedQuoteLine[];
+  split: PriceGroup[] | null;
   url: string;
   reminder: boolean;
   custom: string;
@@ -34,29 +81,22 @@ function buildHtml(opts: {
   fmt: HomeFormat;
   contractMode: boolean;
 }) {
-  const { fmt, quote, items, url, reminder, custom, siteName, contractMode } = opts;
-  const currency = quote.currency;
-  const total = fmt.money(quote.total_cents, currency);
-  const subtotal = fmt.money(quote.subtotal_cents, currency);
-  const tax = fmt.money(quote.tax_cents, currency);
+  const { fmt, quote, lines, split, url, reminder, custom, siteName, contractMode } = opts;
+  // The built-in mail is English: the call site's own words.
+  const t: UiText = resolveUiText({}, 'en', 'en');
+  const money = (cents: number) => fmt.money(cents, quote.currency);
+  const total = stacked(priceParts(split, 'total_cents', money, t, quote.total_cents));
+  const subtotal = stacked(priceParts(split, 'subtotal_cents', money, t, quote.subtotal_cents));
+  const tax = stacked(priceParts(split, 'tax_cents', money, t, quote.tax_cents));
   const validUntil = quote.valid_until ? fmt.date(quote.valid_until, NUMERIC_DATE) : null;
   const heading = reminder ? `Reminder: Quote ${quote.quote_number}` : `Your quote ${quote.quote_number}`;
   const intro = reminder
     ? `This is a friendly reminder regarding the quote we sent you.`
     : `Thank you for your interest. Please find your quote below.`;
 
-  const itemRows = (items || []).map((it: any) => `
-    <tr>
-      <td style="padding:8px 0;border-bottom:1px solid #eef0f3;font-size:13px;vertical-align:top">
-        <div>${escapeHtml(it.description || '')}</div>
-        <div style="color:#6b7280;font-size:11px;margin-top:2px">${it.quantity} ${escapeHtml(it.unit || '')} × ${fmt.money(it.unit_price_cents, currency)}</div>
-      </td>
-      <td style="padding:8px 0;border-bottom:1px solid #eef0f3;text-align:right;font-family:ui-monospace,monospace;font-size:13px;white-space:nowrap;vertical-align:top">
-        ${fmt.money(it.line_total_cents, currency)}
-      </td>
-    </tr>`).join('');
+  const itemRows = quoteRows(lines, termFacts(split, quote.default_term_months, money, t), t, money);
 
-  const itemsBlock = items && items.length > 0 ? `
+  const itemsBlock = lines.length > 0 ? `
     <table style="width:100%;border-collapse:collapse;margin:12px 0 4px">
       <thead><tr>
         <th style="text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;padding-bottom:6px;border-bottom:1px solid #e6e8ec">Item</th>
@@ -151,11 +191,24 @@ export async function handler(req: Request): Promise<Response> {
       .maybeSingle();
     const contractMode = ((qproc?.value as any)?.accept_behavior as string) === 'contract';
 
-    const { data: items } = await supabase
+    // The lines the customer will read on the page: the table's, else the ones
+    // kept on the quote itself. The mail read the table only, so a quote written
+    // in the admin reached its customer without a single line (2026-12-16).
+    const { data: itemRows, error: itemsErr } = await supabase
       .from('quote_items')
-      .select('*')
+      .select(QUOTE_ITEM_COLUMNS)
       .eq('quote_id', quote.id)
       .order('position', { ascending: true });
+    const resolved = resolveSignedQuoteLines({
+      itemsReadOk: !itemsErr,
+      itemRows: itemRows as unknown as QuoteItemRow[] | null,
+      jsonbLines: quote.line_items,
+      totalCents: Number(quote.total_cents ?? 0),
+    });
+    // The customer answers on the page; a mail that cannot list the lines still opens it.
+    if (!resolved.ok) console.warn(`[quote-email] ${quote.quote_number} is mailed without its lines: ${resolved.code}`);
+    const lines = resolved.ok ? resolved.lines : [];
+    const split = await loadPriceSplit(supabase, quote.id);
 
     // ── Mallen är sajtinnehåll, på mottagarens språk ─────────────────────
     // Mejlet i själva AFFÄREN var hårdkodad engelska: en svensk kund fick sin
@@ -184,37 +237,35 @@ export async function handler(req: Request): Promise<Response> {
     if (tpl?.ok && tpl.html) {
       // Amounts and dates in the template's language, in the business's region.
       const fmt = homeFormat(home, tpl.locale ?? recipientLang);
-      // Prerendrade DATA-block — inga ord, bara rader, belopp och länkar.
-      const itemsRows = (items || []).map((it: any) => `
-    <tr>
-      <td style="padding:8px 0;border-bottom:1px solid #eef0f3;font-size:13px;vertical-align:top">
-        <div>${escapeHtml(it.description || '')}</div>
-        <div style="color:#6b7280;font-size:11px;margin-top:2px">${it.quantity} ${escapeHtml(it.unit || '')} × ${fmt.money(it.unit_price_cents, quote.currency)}</div>
-      </td>
-      <td style="padding:8px 0;border-bottom:1px solid #eef0f3;text-align:right;font-family:ui-monospace,monospace;font-size:13px;white-space:nowrap;vertical-align:top">${fmt.money(it.line_total_cents ?? (it.quantity * it.unit_price_cents), quote.currency)}</td>
-    </tr>`).join('');
+      const texts = await loadUiText(supabase);
+      const t = resolveUiText(texts.map, tpl.locale ?? recipientLang ?? texts.siteLang, texts.siteLang);
+      const money = (cents: number) => fmt.money(cents, quote.currency);
+      const parts = (field: 'subtotal_cents' | 'tax_cents' | 'total_cents') => priceParts(split, field, money, t, quote[field]);
       const vars: Record<string, string> = {
         quote_number: String(quote.quote_number ?? ''),
         quote_title: escapeHtml(quote.title || ''),
         site_name: escapeHtml(siteName),
-        items_rows: itemsRows,
-        subtotal: fmt.money(quote.subtotal_cents, quote.currency),
-        tax: fmt.money(quote.tax_cents, quote.currency),
-        total: fmt.money(quote.total_cents, quote.currency),
+        items_rows: quoteRows(lines, termFacts(split, quote.default_term_months, money, t), t, money),
+        subtotal: stacked(parts('subtotal_cents')),
+        tax: stacked(parts('tax_cents')),
+        total: stacked(parts('total_cents')),
         valid_until: quote.valid_until ? fmt.date(quote.valid_until, NUMERIC_DATE) : '—',
         cta_url: body.public_url,
         custom_block: body.custom_message
           ? `<p style="margin:0 0 16px;white-space:pre-wrap">${escapeHtml(body.custom_message)}</p>` : '',
       };
       html = renderTemplate(tpl.html, vars);
-      subject = tpl.subject ? renderTemplate(tpl.subject, vars) : `Quote ${quote.quote_number} from ${siteName}`;
+      // A subject is plain text: an amount in it is written on one line.
+      const plain = { ...vars, quote_title: String(quote.title ?? ''), site_name: siteName, subtotal: parts('subtotal_cents').join(' + '), tax: parts('tax_cents').join(' + '), total: parts('total_cents').join(' + ') };
+      subject = tpl.subject ? renderTemplate(tpl.subject, plain) : `Quote ${quote.quote_number} from ${siteName}`;
       if (recipientLang && tpl.locale && tpl.locale !== recipientLang.toLowerCase()) {
         console.warn(`[quote-email] no ${recipientLang} template for ${templateKind} — sent the ${tpl.locale} one`);
       }
     } else {
       html = buildHtml({
         quote,
-        items: items || [],
+        lines,
+        split,
         url: body.public_url,
         reminder: !!body.reminder,
         custom: body.custom_message || '',

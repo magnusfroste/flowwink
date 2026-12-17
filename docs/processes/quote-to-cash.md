@@ -64,9 +64,34 @@ here and never restate them.*
 
 ### The work story
 
+It usually starts on a deal. A deal carries what is being sold — lines (product
+or free text, quantity, price, paid once / per month / per year) and, when
+something recurs, the contract term — and its value is what they add up to over
+that term (`deals.value_cents`, the order value; a deal without lines is a typed
+estimate). The dialog shows the sum while the seller types: "24 000 kr per month
+× 36 months = 864 000 kr". A quote made from the deal starts with those lines
+and that term; once it is sent the deal says **Quoted** and follows the quote
+(its lines are then changed on the quote), and if the customer declines or the
+quote runs out the deal is the seller's **Estimate** again.
+
+The deal also moves by itself, so the board shows what has happened and not what
+somebody remembered to drag. Sending a quote of the deal moves it to
+**Proposal**. When the customer accepts, it moves to **Negotiation** where an
+agreement follows (Quotes → Settings: "accept means a contract"), and to **Won**
+where the accepted quote is the order. When the agreement is signed the deal is
+**Won**, its figures say **Signed**, and the contact becomes a customer. A move
+like this only goes forward and happens once: a seller who moves the deal
+somewhere else afterwards is not moved back, and the deal page says why it
+stands where it does ("Moved here by itself: Quote QUO-0001 was sent to the
+customer."). A deal marked lost stays lost when a quote goes out; a signature
+wins it.
+
 An admin (or the agent) drafts a quote: line items, a validity date, optionally
 a prepayment percentage. Above the approval threshold it first goes to a
 manager for sign-off. Sending mints a personal link and emails the customer.
+The mail and the page say what the price is: per month, per year or once, each
+with its own total, and the contract term (`default_term_months`)
+with what the whole deal costs over it.
 The customer opens the link (the quote flips to *viewed*), reads the offer, and
 signs — by drawing a signature or typing their name. Acceptance is stored with
 tamper evidence (signer, IP, a hash of exactly what was signed) on a printable
@@ -160,6 +185,7 @@ the public page; approval sign-off requires an admin/approver.
 - ✅ **Quotes in the customer portal (2026-09-19)** — `/account/quotes` lists what has been sent to the signed-in address (`my_quotes()`: sent quotes only, mailed fields only) and opens the public page to read, sign and pay.
 - ✅ Amount-threshold approvals — generic `approvals` engine (rules per entity type incl. invoice and quote); the quote flow is wired end-to-end via the `pending_approval` status, invoice rules are configured in the Approvals UI
 - ✅ B2B self-service portal (identity-ladder rung 3) — a company contact can list their company's orders/invoices (`list_company_orders`, `list_company_invoices`), approve a pending quote (`approve_company_quote`, role-gated to `approver`+), request a new quote (`request_company_quote`), reorder (`reorder_company_order`), pay an open invoice (`initiate_company_invoice_payment`), and manage who else may act for the company (`manage_company_contacts`, role-gated to `admin`) — scoped server-side to the caller's `company_contacts` membership, never a client-supplied company id
+- ✅ **The deal is the hub (2026-12-17)** — the deal page shows its chain (quotes, agreement, services, invoices) and the next step with one button; `deal_trail(p_deal_id)` is the read, `manage_deal get` answers it as `next_step`. Create Quote on a deal makes the draft and opens it; a quote with no last day gets one (30 days, `site_settings.quotes.valid_days`).
 - ⚠️ Reconciliation requires manual matching for ambiguous cases (auto via `auto_match_transactions`)
 
 ---

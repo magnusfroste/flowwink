@@ -70,9 +70,14 @@ quote_line_items
 quotes
   + default_term_months     int    NULL   -- one place to set "this offer is for 3 years"
 
-deals
-  value_cents  is redefined as a DERIVED cache of the chosen basis (see below),
-  + value_basis             text   NULL   -- 'one_time' | 'mrr' | 'arr' | 'tcv'; default from a site setting
+deals   (as built 2026-12-16 — see "The deal carries its lines" below)
+  + line_items              jsonb  []     -- the quote's line shape: description, qty, unit_price_cents, recurrence, product_id?
+  + term_months             int    NULL   -- the contract term; NULL when nothing recurs
+  + value_source            text   estimate | quoted | signed (reserved)
+  + value_quote_id          uuid   NULL   -- the quote a quoted deal follows
+  value_cents  is the ORDER VALUE: one-time lines once + recurring lines for every month of the term
+               (twelve where no term is stated); the typed estimate for a deal without lines.
+               The basis a board shows it in is a site setting, applied on read — never stored.
 
 -- contracts + subscriptions need NOTHING new: billing_amount/billing_interval and
 -- unit_amount/billing_interval/commitment_months already model it. This is the
@@ -159,6 +164,8 @@ isn't deferred to the contract — it rides in from the product).
    `recurrence`; a bare recurring amount is a bug).
 2. `deals.value_cents` / `contracts.value_cents` are **derived caches** — the
    truth is the line facts + the derivation, recomputed, never hand-typed over.
+   Since 2026-12-16 the deal's row keeps this itself (a trigger), and both mean
+   the order value; a deal without lines is the one place a person types it.
 3. The engine branches on `product.type` / `line.recurrence` only — never on a
    tenant-level "subscription business" flag. One pipeline, product-configured.
 
@@ -166,9 +173,13 @@ isn't deferred to the contract — it rides in from the product).
 
 - ✅ **Step 1 — shipped.** `products.billing_interval` + `default_term_months`, product-form cadence picker.
 - ✅ **Step 2 — shipped.** `quotes.default_term_months`; per-line `recurrence`/`term_months` in the JSONB line shape; "Add from product" inheritance; MRR/one-time/term/TCV summary; `src/lib/recurring-value.ts` derivations.
-- ✅ **Step 3 — shipped.** `sales_pipeline.deal_value_basis` site setting (`per_period`/`arr`/`tcv`, default ARR; select under Deals → Teams & templates); kanban card + table render via `dealHeadline` — a recurring deal shows e.g. "120 000 ARR · 10 000/mo", a one-time deal renders exactly as before. TCV falls back to ARR when no term is known.
+- ✅ **Step 3 — shipped.** `sales_pipeline.deal_value_basis` site setting (`per_period`/`arr`/`tcv`, default ARR; select under Deals → Teams & templates); kanban card + table render via `dealHeadline` (since 2026-12-16 `dealValue`, which reads the deal's own lines and term) — a recurring deal shows e.g. "120 000 ARR · 10 000/mo", a one-time deal renders exactly as before. TCV falls back to ARR when no term is known.
 - ✅ **Step 4 — shipped + live-proven.** The quote→contract prefill carries `deriveContractBilling(lines)` (single cadence kept; mixed normalises to monthly; one-time lines excluded), the binding term derives start/end dates visibly in the dialog, TCV becomes the agreement value, and both create paths write `billing_amount_cents`/`billing_interval` (billing_enabled stays the operator's dial). Verified live on optic: a 10 000/month contract with 36-month dates births a subscription `unit=10 000 · interval=month · commitment=36mo · provisioning · provider=contract`.
-- ✅ **Step 5 — shipped.** One dimension per sum: `useDealStats` and `PipelineSummary` normalise every deal through `dealHeadline` (basis-keyed query cache, product facts joined) before anything is summed; one-time deals pass through unchanged. `manage_contract` instructions teach the MCP operator the same inheritance the UI got (per-period billing in its own cadence, term-derived dates, TCV as value, one-time items on the first invoice, billing_enabled = operator's dial) — synced to `agent_skills` on optic/liteit/www/demo and read back.
+- ✅ **Step 5 — shipped.** One dimension per sum: `useDealStats` and `PipelineSummary` normalise every deal through `dealHeadline` (basis-keyed query cache, product facts joined) before anything is summed; one-time deals pass through unchanged. `manage_contract` instructions teach the MCP operator the same inheritance the UI got (per-period billing in its own cadence, term-derived dates, TCV as value, one-time items on the first invoice, billing_enabled = operator's dial — since 2026-12-15 the first delivery switches it on, see sign-to-serve) — synced to `agent_skills` on optic/liteit/www/demo and read back.
+
+- ✅ **The deal carries its lines (2026-12-16).** A deal held one product and one figure, and the figure meant "per period" when the product recurred and "the whole sale" when it did not; the dialog said "Value", the board showed twelve times what was typed, and the months were first asked for on the quote. Now `deals.line_items` + `term_months` are the facts, and the row derives `value_cents` from them (`deal_value_follows_its_lines`, arithmetic in `deal_lines_value` — the SQL twin of `computeRecurringRollup`). It means ONE thing, the same thing `contracts.value_cents` means: the order value. `dealValue(deal, basis)` replaces `dealHeadline(product, cents, basis)` as the one reader (`useDealValue()` adds the site's basis); `dealValueContext` and `dealCalculation` word it, `dealProductsLabel` names what is sold ("Internet +1"). A guard walks `src/` and counts raw readers of a deal's `value_cents` — one is left (the contact's process strip, where deal and agreement are both the order value on purpose). **Both ways:** a quote made from a deal starts with the deal's lines and term (admin `useCreateQuote`, agent `manage_quote create` with `deal_id`); when a quote is sent the deal takes the quote's lines, term and currency and says `value_source: quoted` (`deal_follows_its_quote`: the latest accepted quote, else the latest sent one), and when that quote is rejected, expires or is cancelled the deal is an `estimate` again with the lines it had. While quoted, the lines are changed on the quote — the dialog says so and `manage_deal update` refuses. **One dialog** (`DealDialog`) makes and changes a deal, from the contact and from the Deals page; it shows the calculation while typing. `manage_deal` takes `line_items` + `term_months`, answers them with `value_source` and `value` (one-time, monthly, term, order value), and refuses `value_cents` on a deal that has lines. **At the migration:** a deal with a product gets one line at its current value; for a monthly product that value was the monthly price, so `value_cents` becomes price × the product's usual term (twelve months without one). One-off deals and deals without a product keep their figure. `signed` is reserved for the agreement step.
+
+- ✅ **The customer's side (2026-12-16).** The quote carried cadence and term for two months before the customer was told: the page, the mail and the receipt said "Total". `quote_price_split(quote)` is the one reader of what a quote costs per month, per year and once (selected lines, after discount, with VAT); `_shared/quote-price.ts` is the one place that words it. Page, mail, receipt, admin notice, portal, certificate and `manage_quote get` use both, and the signature hash (`sha256-quote-v3`) covers the period, the discount and the term. With a recurring line and a term the customer also reads the total over the term, excluding and including VAT (`termTotal`: the admin's TCV, at the term the quote states); without a term there is no such total.
 
 Original ordering, for reference:
 

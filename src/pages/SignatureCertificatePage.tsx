@@ -6,6 +6,7 @@
  *
  * No PDF generation by design — browser print-to-PDF covers the SMB need.
  */
+import { useEffect } from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
@@ -20,8 +21,10 @@ import { useQuoteProcessSettings } from '@/hooks/useSiteSettings';
 // The signing endpoint stamps this in front of every digest it writes. Imported
 // from the writer rather than retyped here, so the reader can never disagree
 // with what was actually stored (same pattern as src/lib/email-preview.ts).
-import { QUOTE_CONTENT_HASH_ALG } from '../../supabase/functions/_shared/quote-lines';
-import { useUiText } from '@/lib/ui-text';
+import { quoteHashCoverage } from '../../supabase/functions/_shared/quote-lines';
+import { isRecurringPrice, priceParts, readPriceSplit, termFacts } from '../../supabase/functions/_shared/quote-price';
+import { useSetUiTextLang, useUiText } from '@/lib/ui-text';
+import { usePublicContract } from '@/hooks/useContractWorkflow';
 
 interface CertificateSignature {
   action: 'accept' | 'reject';
@@ -52,6 +55,9 @@ interface CertificateData {
   status: string;
   version: number;
   total_cents?: number;
+  /** Quotes: what the price is per month, per year and once — and for how long. */
+  price_split?: unknown;
+  default_term_months?: number | null;
   value_cents?: number;
   currency: string;
   valid_until?: string | null;
@@ -78,6 +84,15 @@ export default function SignatureCertificatePage() {
   const kind: 'quote' | 'contract' = location.pathname.startsWith('/contract/') ? 'contract' : 'quote';
   const { data: quoteProcess } = useQuoteProcessSettings();
   const contractMode = quoteProcess?.accept_behavior === 'contract';
+
+  // An agreement's certificate speaks the agreement's language, as its signing page does.
+  const { data: contract } = usePublicContract(kind === 'contract' ? token : undefined);
+  const language = (contract as { language?: string | null } | null | undefined)?.language ?? null;
+  const setUiTextLang = useSetUiTextLang();
+  useEffect(() => {
+    setUiTextLang(language);
+    return () => setUiTextLang(null);
+  }, [language, setUiTextLang]);
 
   const { data: cert, isLoading } = useQuery({
     queryKey: ['signature-certificate', kind, token],
@@ -119,6 +134,14 @@ export default function SignatureCertificatePage() {
   const sig = cert.signature;
   const accepted = sig?.action === 'accept';
   const amountCents = cert.kind === 'quote' ? cert.total_cents : cert.value_cents;
+  // The stored word is the database's ("active"); the reader gets the signing page's own.
+  const statusText = ({
+    active: t('contract.status.active', 'signed'),
+    expired: t('contract.status.expired', 'expired'),
+    terminated: t('contract.status.terminated', 'ended'),
+    accepted: t('certificate.accepted', 'Accepted'),
+    rejected: t('certificate.declined', 'Declined'),
+  } as Record<string, string>)[cert.status] ?? cert.status.replace('_', ' ');
   const fmtAmount = (cents: number) => formatCurrency(cents, cert.currency);
   const docLabel = cert.kind === 'quote' ? t('certificate.quote', 'Quote') : t('certificate.contract', 'Agreement');
   const payment = cert.payment ?? null;
@@ -137,7 +160,15 @@ export default function SignatureCertificatePage() {
   const hashSeparator = rawHash?.indexOf(':') ?? -1;
   const hashAlg = rawHash && hashSeparator > 0 ? rawHash.slice(0, hashSeparator) : null;
   const hashDigest = rawHash && hashSeparator > 0 ? rawHash.slice(hashSeparator + 1) : rawHash;
-  const hashCoversLines = cert.kind === 'contract' ? true : hashAlg === QUOTE_CONTENT_HASH_ALG;
+  // v2 covers the lines; v3 also their period and the contract term, which the
+  // page did not show before (quote-lines.ts).
+  const hashCoverage = cert.kind === 'contract' ? 'lines_and_term' : quoteHashCoverage(hashAlg);
+  const hashCoversLines = hashCoverage !== 'header_only';
+  const split = readPriceSplit(cert.price_split);
+  const overTerm = termFacts(split, cert.default_term_months, fmtAmount, t);
+  // Only a v3 hash evidences the period and the term. On an older signature they
+  // are what the quote says today, and are told as that.
+  const priceIsSigned = hashCoverage === 'lines_and_term';
   const paidCents = payment?.paid_amount_cents ?? 0;
   const fullyPaid = !!payment && paidCents >= payment.total_cents && payment.total_cents > 0;
   const partiallyPaid = !!payment && paidCents > 0 && !fullyPaid;
@@ -195,10 +226,22 @@ export default function SignatureCertificatePage() {
                 {cert.title && cert.title !== cert.reference ? ` — ${cert.title}` : ''}
               </Row>
               <Row label={t('certificate.version', 'Version')}>v{cert.version}</Row>
-              <Row label={t('certificate.status', 'Status')}>{cert.status.replace('_', ' ')}</Row>
+              <Row label={t('certificate.status', 'Status')}>{statusText}</Row>
               {cert.counterparty_name && <Row label={t('certificate.counterparty', 'Counterparty')}>{cert.counterparty_name}</Row>}
               {typeof amountCents === 'number' && amountCents > 0 && (
-                <Row label={t('certificate.amount', 'Amount')}>{fmtAmount(amountCents)}</Row>
+                <Row label={t('certificate.amount', 'Amount')}>
+                  {priceParts(priceIsSigned ? split : null, 'total_cents', fmtAmount, t, amountCents).map((part) => <span key={part} className="block">{part}</span>)}
+                </Row>
+              )}
+              {priceIsSigned && overTerm.map((f) => <Row key={f.label} label={f.label}>{f.value}</Row>)}
+              {!priceIsSigned && isRecurringPrice(split) && typeof amountCents === 'number' && (
+                <Row label={t('certificate.quoteToday', 'The quote today')}>
+                  {priceParts(split, 'total_cents', fmtAmount, t, amountCents).map((part) => <span key={part} className="block">{part}</span>)}
+                  {overTerm.map((f) => <span key={f.label} className="block">{f.label}: {f.value}</span>)}
+                  <span className="block text-xs text-muted-foreground mt-1">
+                    {t('certificate.quoteTodayNote', 'Read from the quote as it is now. The billing period and the contract term are not part of what this hash covers.')}
+                  </span>
+                </Row>
               )}
               {cert.valid_until && <Row label={t('certificate.validUntil', 'Valid until')}>{cert.valid_until}</Row>}
               {payment && paidCents > 0 && (
@@ -268,6 +311,8 @@ export default function SignatureCertificatePage() {
                     <Row label={t('certificate.hashCovers', 'Hash covers')}>
                       {cert.kind === 'contract' ? (
                         t('certificate.coversContract', 'The agreement text, its value, and every appendix attached at signing.')
+                      ) : hashCoverage === 'lines_and_term' ? (
+                        t('certificate.coversQuoteTerm', 'The quote number, title, every line item with its quantity, price and billing period, the totals, the contract term, the terms and the validity date.')
                       ) : hashCoversLines ? (
                         t('certificate.coversQuote', 'The quote number, title, every line item with its quantity and price, the totals, the terms and the validity date.')
                       ) : (

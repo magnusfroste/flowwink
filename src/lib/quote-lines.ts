@@ -31,9 +31,12 @@ export interface QuoteItemRow {
   unit_price_cents?: number | null;
   discount_pct?: number | null;
   product_id?: string | null;
+  variant_id?: string | null;
   position?: number | null;
   is_optional?: boolean | null;
   selected_by_customer?: boolean | null;
+  /** The row has no cadence of its own; its product says it. */
+  products?: { type?: string | null; billing_interval?: string | null } | null;
 }
 
 /**
@@ -51,6 +54,8 @@ export function mapQuoteItemRow(row: QuoteItemRow): InvoiceLineItem {
     qty: Number(row.quantity ?? 0),
     unit_price_cents: Number(row.unit_price_cents ?? 0),
     product_id: row.product_id ?? null,
+    ...(row.variant_id ? { variant_id: row.variant_id } : {}),
+    ...(row.products?.type === 'recurring' ? { recurrence: row.products.billing_interval === 'year' ? 'year' as const : 'month' as const } : {}),
     ...(row.discount_pct ? { discount_pct: Number(row.discount_pct) } : {}),
   };
 }

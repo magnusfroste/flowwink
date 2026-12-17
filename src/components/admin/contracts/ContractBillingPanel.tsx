@@ -1,10 +1,11 @@
 /**
  * Contract billing schedule + payment-reminder policy.
- * Reuses the invoicing tables via generate_contract_invoice() and the
- * email-send edge function for reminders (contract-billing-cron does the work).
+ * generate_contract_invoice() makes the invoice, the automation on
+ * contract.invoiced mails it; the reminders go out every morning by the
+ * agreement's own plan (send_contract_invoice_reminders).
  */
 import { useEffect, useState } from 'react';
-import { format } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { Play, Save, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,9 +18,11 @@ import {
   useUpdateContractBilling,
   useGenerateContractInvoiceNow,
   useContractInvoices,
+  useContractInvoicePreview,
   useContractInvoiceReminders,
   useTriggerContractBillingCron,
 } from '@/hooks/useContractsParity';
+import { parseReminderDays, reminderPlanInWords } from '@/lib/reminder-plan';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { businessToday } from '@/lib/platform-fallbacks';
 
@@ -39,12 +42,13 @@ interface ContractLike {
 }
 
 export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
-  const { formatCurrency, formatDateTime } = usePlatformFormat();
+  const { formatCurrency, formatDate, formatDateTime } = usePlatformFormat();
   const formatMoney = (cents: number, currency: string) => formatCurrency(cents, currency);
   const update = useUpdateContractBilling();
   const genNow = useGenerateContractInvoiceNow();
   const sweep = useTriggerContractBillingCron();
   const { data: invoices = [] } = useContractInvoices(contract.id);
+  const { data: preview } = useContractInvoicePreview(contract.id);
   const { data: reminders = [] } = useContractInvoiceReminders(contract.id);
 
   const [enabled, setEnabled] = useState(!!contract.billing_enabled);
@@ -55,7 +59,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
   const [taxRate, setTaxRate] = useState(String(contract.billing_tax_rate ?? 0.25));
   const [dueDays, setDueDays] = useState(contract.billing_due_in_days ?? 30);
   const [remindersOn, setRemindersOn] = useState(contract.billing_reminders_enabled ?? true);
-  const [offsetsStr, setOffsetsStr] = useState((contract.billing_reminder_offsets ?? [-3, 7, 14]).join(', '));
+  const [offsetsStr, setOffsetsStr] = useState((contract.billing_reminder_offsets ?? [7, 14]).join(', '));
 
   // Sync when parent re-fetches the contract.
   useEffect(() => {
@@ -67,14 +71,11 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
     setTaxRate(String(contract.billing_tax_rate ?? 0.25));
     setDueDays(contract.billing_due_in_days ?? 30);
     setRemindersOn(contract.billing_reminders_enabled ?? true);
-    setOffsetsStr((contract.billing_reminder_offsets ?? [-3, 7, 14]).join(', '));
-  }, [contract.id]);
+    setOffsetsStr((contract.billing_reminder_offsets ?? [7, 14]).join(', '));
+    // Delivery and an invoice move these two on the server.
+  }, [contract.id, contract.billing_enabled, contract.billing_next_date]);
 
-  const parseOffsets = (): number[] =>
-    offsetsStr
-      .split(',')
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isFinite(n));
+  const parseOffsets = (): number[] => parseReminderDays(offsetsStr);
 
   const handleSave = async () => {
     await update.mutateAsync({
@@ -93,15 +94,46 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
     });
   };
 
-  const canGenerate =
-    contract.status === 'active' &&
-    enabled &&
-    Number(amount) > 0 &&
-    !!nextDate &&
-    nextDate <= businessToday();
+  const canGenerate = !!preview?.invoice_date && preview.invoice_date <= businessToday();
 
   return (
     <div className="space-y-4">
+      {preview && (preview.lines.length > 0 || preview.awaiting_delivery.length > 0) && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Next invoice{preview.invoice_date ? ` · ${formatDate(preview.invoice_date)}` : ''}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {preview.lines.map((line, i) => (
+              <div key={i} className="flex justify-between gap-4">
+                <span>{line.description}</span>
+                <span className="tabular-nums whitespace-nowrap">{formatMoney(line.amount_cents, preview.currency)}</span>
+              </div>
+            ))}
+            {preview.lines.length > 0 && (
+              <div className="flex justify-between gap-4 border-t pt-2 font-medium">
+                <span>Total excl. tax</span>
+                <span className="tabular-nums whitespace-nowrap">{formatMoney(preview.subtotal_cents, preview.currency)}</span>
+              </div>
+            )}
+            {!preview.bank_details && (
+              <p className="text-destructive">
+                The invoice will not say how to pay: no bankgiro or IBAN is set. Add it under{' '}
+                <Link to="/admin/invoices" className="underline">Invoices</Link> → E-invoice.
+              </p>
+            )}
+            {preview.awaiting_delivery.length > 0 && (
+              <p className="text-muted-foreground">
+                Not delivered yet, so not invoiced: {preview.awaiting_delivery.join(', ')}. Mark a service as delivered under{' '}
+                <Link to="/admin/subscriptions" className="underline">Subscriptions</Link> and it is invoiced from that day.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
@@ -164,19 +196,27 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
               <Switch id="reminders-enabled" checked={remindersOn} onCheckedChange={setRemindersOn} />
               <Label htmlFor="reminders-enabled">Send payment reminders</Label>
             </div>
-            <div>
-              <Label className="text-xs">
-                Reminder offsets (days relative to due date; negative = before, positive = after)
-              </Label>
-              <Input
-                value={offsetsStr}
-                onChange={(e) => setOffsetsStr(e.target.value)}
-                placeholder="-3, 7, 14"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Parsed: {parseOffsets().join(', ') || '(none)'}
+            {remindersOn ? (
+              <div data-testid="reminder-plan">
+                <Label htmlFor="reminder-days" className="text-xs">
+                  Days after the due date (a negative number is before it)
+                </Label>
+                <Input
+                  id="reminder-days"
+                  value={offsetsStr}
+                  onChange={(e) => setOffsetsStr(e.target.value)}
+                  placeholder="7, 14"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {reminderPlanInWords(parseOffsets())} Sent by itself every morning, in the customer's language, with the
+                  invoice attached. An invoice the customer was never e-mailed is not reminded.
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground" data-testid="reminder-plan">
+                No reminder is sent for this agreement's invoices. An unpaid invoice is still listed as overdue.
               </p>
-            </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -188,7 +228,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
               variant="outline"
               onClick={() => genNow.mutate(contract.id)}
               disabled={!canGenerate || genNow.isPending}
-              title={canGenerate ? 'Generate invoice now' : 'Requires active contract, amount, and a due next-invoice date'}
+              title={canGenerate ? 'Generate invoice now' : 'Nothing is due: the agreement must be active, with a delivered service and an invoice date that has come'}
             >
               <Zap className="h-4 w-4 mr-1" /> Generate invoice now
             </Button>
@@ -217,6 +257,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
                     <div className="text-xs text-muted-foreground">
                       Issued {inv.issue_date ?? '—'}
                       {inv.due_date && ` · Due ${inv.due_date}`}
+                      {inv.emailed_at ? ` · E-mailed ${formatDateTime(inv.emailed_at)}` : ' · Not e-mailed'}
                     </div>
                   </div>
                   <div className="text-right">
@@ -251,7 +292,9 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
             {reminders.map((r) => (
               <div key={r.id} className="text-xs flex items-center justify-between border-b py-1 last:border-0">
                 <span>
-                  {r.recipient ?? '—'} · offset {r.offset_days > 0 ? `+${r.offset_days}` : r.offset_days}d
+                  {r.recipient ?? '—'} ·{' '}
+                  {r.offset_days > 0 ? `${r.offset_days} days after the due date`
+                    : r.offset_days < 0 ? `${-r.offset_days} days before the due date` : 'on the due date'}
                 </span>
                 <span className="text-muted-foreground">{formatDateTime(r.sent_at)}</span>
               </div>

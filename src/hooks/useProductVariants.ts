@@ -189,6 +189,39 @@ export function useVariantProductIds() {
   });
 }
 
+export interface VariantChoice { id: string; label: string; priceDeltaCents: number }
+
+/**
+ * Every product's active variants by name, for a picker that lists products:
+ * a line on a quote names the variant it sells, not only the product.
+ */
+export function useVariantChoices() {
+  return useQuery({
+    queryKey: ['variant-choices'],
+    queryFn: async (): Promise<Map<string, VariantChoice[]>> => {
+      const { data, error } = await supabase
+        .from('product_variants')
+        .select('id, product_id, sku, price_delta_cents, product_variant_values ( product_attribute_values ( value, product_attributes ( name, sort_order ) ) )')
+        .eq('is_active', true)
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      const choices = new Map<string, VariantChoice[]>();
+      for (const row of (data ?? []) as unknown as Array<Pick<RawVariantRow, 'id' | 'sku' | 'price_delta_cents' | 'product_variant_values'> & { product_id: string }>) {
+        const label = (row.product_variant_values ?? [])
+          .map((v) => v.product_attribute_values)
+          .filter((v): v is NonNullable<typeof v> => !!v?.product_attributes)
+          .sort((a, b) => a.product_attributes!.sort_order - b.product_attributes!.sort_order || a.product_attributes!.name.localeCompare(b.product_attributes!.name))
+          .map((v) => v.value)
+          .join(' / ') || row.sku;
+        if (!label) continue; // a variant nobody can name is not something to choose
+        choices.set(row.product_id, [...(choices.get(row.product_id) ?? []), { id: row.id, label, priceDeltaCents: row.price_delta_cents ?? 0 }]);
+      }
+      return choices;
+    },
+    staleTime: 60_000,
+  });
+}
+
 /** Resolve the selected attribute-value combination to a single variant. */
 export function resolveVariant(
   variants: PublicVariant[],

@@ -18,6 +18,7 @@ import {
   type DealTemplate,
 } from '@/hooks/useDealsParity';
 import { useLeads } from '@/hooks/useLeads';
+import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import { useProducts } from '@/hooks/useProducts';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
@@ -43,6 +44,7 @@ export function DealTemplatesPanel() {
   const spawn = useCreateDealFromTemplate();
 
   const [editing, setEditing] = useState<Partial<DealTemplate> | null>(null);
+  const openStages = useDealStageOptions().filter((stage) => stage.key !== 'closed_won' && stage.key !== 'closed_lost');
   const [spawnFor, setSpawnFor] = useState<DealTemplate | null>(null);
   const [spawnLeadId, setSpawnLeadId] = useState('');
 
@@ -129,10 +131,10 @@ export function DealTemplatesPanel() {
                   >
                     <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="lead">Lead</SelectItem>
-                      <SelectItem value="qualified">Qualified</SelectItem>
-                      <SelectItem value="proposal">Proposal</SelectItem>
-                      <SelectItem value="negotiation">Negotiation</SelectItem>
+                      {/* The open columns of the business's own board. */}
+                      {openStages.map((stage) => (
+                        <SelectItem key={stage.key} value={stage.key}>{stage.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

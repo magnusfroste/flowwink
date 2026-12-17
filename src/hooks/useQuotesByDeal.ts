@@ -19,5 +19,7 @@ export function useQuotesByDeal(dealId: string | undefined) {
       return (data || []) as unknown as Quote[];
     },
     enabled: !!dealId,
+    // Beside the deal's next step, which is read on every visit: the two must agree.
+    staleTime: 0,
   });
 }

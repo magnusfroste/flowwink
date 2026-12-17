@@ -855,6 +855,15 @@ beside its payload, so an operator branches instead of guessing:
   KEEP lists carry them now; `resets-keep-platform-config` holds that the site
   reset keeps everything the sandbox wipe keeps. A new table a migration seeds
   with platform rows joins both lists in the same PR.
+- **A delivered service is invoiced (2026-12-15).** `mark_service_delivered
+  (p_subscription_id, p_delivered_on, p_start_billing)` starts the agreement's
+  billing from the delivery day; nobody sets `billing_enabled`.
+  `_contract_invoice_lines(contract, today)` is the ONE answer to what an
+  agreement is due for (one line per delivered service, one-off quote fees on
+  the first invoice), read by `generate_contract_invoice`,
+  `preview_contract_invoice` and both sweeps: a new reader asks it. The invoice
+  raises `contract.invoiced`, and the automation mails it once
+  (`send_contract_invoice`, stamp `invoices.emailed_at`).
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run
@@ -896,6 +905,113 @@ beside its payload, so an operator branches instead of guessing:
   business keeps on with `store.storefront: false`. The last five readers of those (subscriptions, contracts, `my_quotes`,
   `create_ticket_from_portal`, webinar registrations) moved 2026-11-19; a guard
   scans every later migration for both shapes.
+- **A quote says what the price is (2026-12-16).** 24 000 kr a month for 36
+  months was accepted as "Total 24 000 kr". `quote_price_split(p_quote_id)` is
+  the one reader of what a quote costs per month, per year and once, and
+  `_shared/quote-price.ts` (`priceParts`, `perPeriod`, `termText`) the one place
+  that words it; page, mail, receipt, notice, portal and certificate use both. A
+  monthly and a one-time sum are added only over a stated contract term
+  (`termTotal`, excl. and incl. VAT) — `quotes.total_cents` adds them raw.
+  A certificate on an older hash shows the period and term as today's data. A quote's lines live in two places: read them with
+  `resolveSignedQuoteLines`, never `quote_items` alone (a quote written in the
+  admin was mailed without its lines). Whatever the page newly shows goes into
+  the signature payload, with a new `QUOTE_CONTENT_HASH_ALG`.
+- **A deal carries its lines (2026-12-16).** `deals.line_items` (the quote's
+  line shape) and `term_months` are the facts; the row derives `value_cents`
+  from them (`deal_value_follows_its_lines`) and it means one thing, the order
+  value: one-time lines once, recurring lines for every month of the term
+  (twelve without one). A deal without lines is a typed estimate. Never print or
+  sum `deal.value_cents` as it stands: `dealValue(deal, basis)`
+  (`src/lib/recurring-value.ts`; `useDealValue()` adds the site's basis) is the
+  one reader, and a guard walks `src/` for any other. A quote made from a deal
+  starts with its lines and term; a sent quote makes the deal `value_source:
+  quoted` with the quote's lines (`deal_follows_its_quote`), and a rejected or
+  expired one makes it an `estimate` again. One dialog (`DealDialog`) makes and
+  changes a deal. `manage_deal` refuses `value_cents` on a deal that has lines,
+  and lines on a deal that is quoted or signed.
+- **A deal moves itself (2026-12-16).** What the customer was sent and what the
+  customer signed move the deal, in the database, whoever did the step: a quote
+  of the deal sent → `proposal`; accepted → `negotiation` where an agreement
+  follows (`quotes.accept_behavior = 'contract'`, read by
+  `quote_accept_means_agreement()`), `closed_won` where the accepted quote is the
+  order; the agreement built on the quote signed → `closed_won`, `value_source:
+  signed`, with that quote's lines (`deal_takes_quote`). A move by a fact goes
+  FORWARD only and happens once, when the fact happens (`deal_moves_forward`,
+  `deal_is_won_by`): a seller's later move stands, a column taken off the board
+  is not moved to, a lost deal stays lost through a quote and is won by a
+  signature. The mover writes `stage` (never `stage_id` alone — `deal.won`,
+  `deal.stage_changed` and the contact rule are `UPDATE OF stage`) and states
+  why for the length of its write (`app.deal_move_reason` →
+  `deal_history.reason`, shown beside the stage and in the history). The contact
+  follows the deal by the row's rule: a deal makes it an opportunity
+  (`deal_makes_its_contact_an_opportunity`), a won deal makes it and its company
+  customers and stamps `converted_at` (`handle_deal_won`, the baseline's) — no
+  browser code sets a contact's status because of a deal (a guard discovers one
+  that does). A deal made by
+  hand starts in the board's first column, and every stage picker reads the
+  board (`useDealStageOptions`; a guard finds a `<SelectItem value="proposal">`).
+- **An agreement asks for what is missing (2026-12-16).** The draft is the
+  first moment the customer's org number and address are needed, so that is
+  when they are asked for: `contract_draft_asks(template, quote | name |
+  company)` answers which of the two the template's texts print (its own and the
+  ones it always brings) and the company lacks; `create_contract_from_template`
+  takes `org_number` and `counterparty_address`, writes them into the text and
+  keeps them on the company where it had none — never over what it has. Both ask
+  `_contract_company_for` which company it is (named, the quote's, its
+  contact's, its deal's contact's, then an exact name). The admin's dialog asks
+  only for what the draft takes (a guard compares the fields it draws with the
+  call) and opens the draft; `manage_contract create` takes the same two and
+  answers `undecided` — every [bracket] the text leaves open — when the draft is
+  made, not first when the send is refused. A contact without a company gets
+  them in the agreement's own text only.
+  Nothing was moved in hindsight: a migration never raises `deal.won` for an old
+  acceptance. A new document that binds the customer calls `deal_is_won_by`.
+- **The deal is the hub (2026-12-17).** The deal page listed its quotes and
+  nothing after them; the agreement, the services and the invoices were on
+  three other pages and what was next was the seller's to remember.
+  `deal_trail(p_deal_id)` is the one read: the deal's quotes, the agreements
+  built on them (`contracts.quote_id`), the services those started, the
+  invoices, and `next` — `create_quote`, `send_quote`, `await_answer`,
+  `draft_agreement`, `send_agreement`, `await_signature`, `deliver`,
+  `invoicing` or `none` with `because` — named by the same facts that move the
+  stage (`quote_accept_means_agreement()`). The deal page draws it
+  (`DealTrailCard`), `manage_deal get` answers it as `next_step`; each part is
+  listed for a role that has its module, the next step for anyone with Deals.
+  A new document in the chain joins the function, not the page. Create Quote
+  on a deal makes the draft and opens it, and **a quote is born with a last
+  day** (trigger `a_quotes_born_with_a_last_day`: 30 days,
+  `site_settings.quotes.valid_days`; a written date is never touched).
+- **The reminder goes out (2026-12-17).** An agreement's switch "Send payment
+  reminders" was read by a loop in `contract-billing-cron`, which no schedule
+  called and which wrote its own English mail: no customer was ever reminded.
+  Which invoice is due is one rule, `claim_contract_invoice_reminders(p_dry_run,
+  p_limit)`: an agreement's invoice that was mailed (`emailed_at`), is unpaid
+  and has reached a day of the agreement's plan (`billing_reminder_offsets`,
+  default 7 and 14 days after the due date). Three never: a burst (only the
+  newest day that has come), hindsight (a day more than three days old is a
+  person's matter — switching it on mails nobody about last quarter), twice
+  within two days (read from the audit log every reminder mail writes,
+  `invoice.reminder_sent`, whoever sent it). The mail is the invoice mail
+  rail's (`comms-send` kind `invoice_reminders` → `invoice_email` with
+  `reminder`, the `invoice_reminder` template); the ledger
+  `contract_invoice_reminders` is claimed before the send and settled after
+  (`status` claimed | sent). Skill `send_contract_invoice_reminders` (`dry_run`
+  answers `due` and `held`), automation "Payment reminders on agreement
+  invoices" every morning. A new sender of a reminder asks this rule; it never
+  reads the plan itself (a guard discovers a second reader).
+- **The service is delivered (2026-12-17).** Between the signature and the
+  invoice nobody was told anything. Delivery is an event of the row:
+  `subscription.delivered`, raised by a trigger when a waiting service becomes
+  a running one with a delivery day — `mark_service_delivered` raises nothing
+  itself, and a new writer needs to know nothing. The automation "Delivery
+  notice to the customer" runs `send_service_delivered` (`comms-send` kind
+  `service_delivered`, visitor texts `service.mail.*`, the agreement's
+  language): once per service (`delivery_notice_sent_at`, claimed before the
+  send), never for a delivery day entered more than three days back. The
+  business's notice of a signature (`contract.answered`) names the services to
+  deliver and links to the deal; a waiting service is marked delivered on the
+  deal (`DealTrailCard`), and the dialog says what the customer is told only
+  while that automation is on.
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

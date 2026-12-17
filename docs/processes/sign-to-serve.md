@@ -28,15 +28,17 @@ flowchart TD
     C --> D["Contract drafted from the quote<br/>§4 lines + §5 term carried over"]
     D --> E["Send for signature<br/>comms-send → contract_email"]
     E --> F["Customer signs on the public token page<br/>contract-sign"]
-    F --> G["Service is born<br/>create_subscription_from_contract"]
+    F --> G["One service per recurring line is born<br/>create_subscription_from_contract"]
     F --> H["Portal account invited<br/>provision-portal-account"]
     G --> I["My services (customer portal)"]
     H --> I
     I --> J["Ticket raised on the service<br/>tickets.subscription_id"]
-    G --> K["Billed by the CONTRACT<br/>contract-billing-cron"]
+    G --> L["Service delivered<br/>mark_service_delivered"]
+    L --> K["Invoiced by the CONTRACT<br/>generate_contract_invoice"]
+    K --> M["Invoice mailed to the customer<br/>send_contract_invoice"]
 
     classDef agent fill:#eef2ff,stroke:#6366f1,color:#312e81;
-    class C,D,E,G,H,K agent
+    class C,D,E,G,H,K,L,M agent
 ```
 
 *🟦 = agent-runnable step*
@@ -54,7 +56,9 @@ flowchart TD
 | Service | subscriptions | `create_subscription_from_contract` (idempotent, stamps `provider='contract'`); `create_service_from_contract` is the agent's repair door for a signed contract without a service |
 | Portal | account | `_shared/provision-portal-account.ts` → invite mail via `email-send` → `/account/activate` |
 | Support | tickets | Ticket carries `subscription_id`, so support sees service + contract + SLA at once |
-| Billing | contracts + invoicing | `contract-billing-cron` → `generate_contract_invoice` |
+| Delivery | subscriptions | `mark_service_delivered` (Subscriptions → Mark as delivered): the delivery date, and the start of the invoicing |
+| Billing | contracts + invoicing | pg_cron `enqueue-contract-billing-tasks` (04:05 UTC) → work queue → `generate_contract_invoice`; `preview_contract_invoice` is what the agreement's page shows |
+| Invoice mail | contracts + email | automation *Agreement invoice to the customer* on `contract.invoiced` → `send_contract_invoice`, once per invoice (`invoices.emailed_at`) |
 
 ## How it works in practice
 
@@ -81,7 +85,7 @@ The decision with money in it, made structural. Two local billers exist:
 
 | Biller | Bills | Marker |
 |---|---|---|
-| `contract-billing-cron` | contracts with `billing_enabled` | — |
+| `generate_contract_invoice` | contracts with `billing_enabled` | — |
 | `subscription-billing-cron` | subscriptions where `provider = 'manual'` | filter in the cron |
 
 A contract-born service is stamped `provider = 'contract'`, so the subscription
@@ -89,11 +93,38 @@ cron never picks it up — **the contract keeps billing and nothing double-bills
 A guardrail (`src/lib/__tests__/service-chain.guardrails.test.ts`) fails if the
 cron's filter ever widens or the birth function stops stamping `'contract'`.
 
+### From delivery to invoice
+
+Delivery starts the invoicing (2026-12-15); nobody switches it on or types a
+date. `_contract_invoice_lines` is the one answer to what is due, read by the
+invoice, the preview on the agreement and the sweeps:
+
+- One line per delivered service. A service awaiting delivery is not invoiced.
+- The first delivery sets the agreement's first invoice date. A later date
+  already written on the agreement is kept: it was promised to the customer.
+- A service delivered later is on the next invoice, from its delivery day. When
+  the next invoice is more than a month away it gets one of its own.
+- The agreement's amount rules. Each service has its own price while the prices
+  add up to it; an amount agreed on afterwards is shared out in proportion.
+- The quote's one-off fees are on the first invoice, at the agreement's VAT
+  rate, unless the quote was invoiced by itself or names no recurring line.
+- The invoice carries the agreement's company, so the invoice basis
+  (`list_invoice_basis`) has the customer's organisation number.
+
+An agreement without a recurring fee, or without services, is not started by a
+delivery. One that invoiced before this rule goes on as it was.
+
 ### Idempotency & failure behaviour
 
+- One service per recurring line of the agreement's quote, with the line's name,
+  product, variant and price (`_quote_service_lines`, 2026-12-15), so a case is
+  about one of them and each is delivered on its own. The agreement bills the
+  sum; the services never invoice. When the agreement has no quote, or bills
+  another amount than several lines add up to, it is one service at the
+  agreement's price: there is no price per line to give.
 - `create_subscription_from_contract` is idempotent: a unique index on
-  `subscriptions(contract_id)` plus an existing-row return means a re-sign or a
-  double fire cannot mint a second service.
+  `subscriptions(contract_id, contract_line)`, a lock on the agreement and an
+  existing-row return mean a re-sign or a double fire cannot mint them again.
 - `contract-sign` logs but never throws on service/portal failure: a service
   that failed to appear is a follow-up, a signature that failed is a lost deal.
 - The portal invite is idempotent too — an existing account is granted the
@@ -143,9 +174,16 @@ among order history and wishlists.
 
 ## Known gaps
 
+- ✅ 2026-12-16: the draft asks for the customer's org number and address when
+  the template prints them and the company has none (`contract_draft_asks`),
+  and the company keeps them. A contact without a company gets them in the
+  agreement's own text; an appendix reads the company, so its bracket stays
+  open and stops the send until a person decides it.
 - ✅ The chain fires on signature; for a signed, active contract that has no
+- ✅ **Payment reminders go out (2026-12-17)** — the agreement's switch was read by a loop nothing scheduled. `claim_contract_invoice_reminders` is the rule (the agreement's plan, default 7 and 14 days after the due date; never a burst, never in hindsight, never twice within two days), `send_contract_invoice_reminders` the skill, and the automation "Payment reminders on agreement invoices" runs it every morning through the invoice mail rail.
+- ✅ **The delivery phase says who is told what (2026-12-17)** — the business's notice of a signature names the services to deliver and links to the deal; a waiting service is marked delivered on the deal; `subscription.delivered` (a trigger on the row) runs the automation "Delivery notice to the customer" → `send_service_delivered`: once per service, in the agreement's language, never for a delivery day more than three days back.
   service, an agent runs `create_service_from_contract` (idempotent, one
-  service per contract; refuses an unsigned or terminated one).
+  service per recurring line of its quote; refuses an unsigned or terminated one).
 - Service **changes** (add a line mid-term) still go through the contract, not
   through `change_subscription` — proration applies to `provider='manual'` rows.
 - Portal opens on an overview (what waits for the customer, what they hold) with

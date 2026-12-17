@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -75,7 +75,10 @@ describe('the battery reads what the customer got', () => {
 
 describe('the customer sees what the quote is, whose it is and on what terms', () => {
   // Found by opening the mail's link in a browser as the customer (2026-11-17).
-  const sql = read('supabase/migrations/20261117120000_kunden-ser-vad-offerten-ar.sql');
+  // The newest definition of the view: the one that answers.
+  const sql = readdirSync(join(root, 'supabase/migrations')).sort().reverse()
+    .map((f) => read(`supabase/migrations/${f}`))
+    .find((s) => s.includes('CREATE OR REPLACE FUNCTION public.get_public_quote('))!;
   const page = read('src/pages/PublicQuotePage.tsx');
 
   it('every field the quote page draws is in the view it is handed', () => {
@@ -153,7 +156,7 @@ describe('the invoice says who is asking and how to pay — and reaches the cust
   });
 
   it('the invoice is a step on the customer path', () => {
-    expect(read('scripts/customer-path/index.ts')).toMatch(/\[quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas\]/);
+    expect(read('scripts/customer-path/index.ts')).toMatch(/\[quoteAccepted, contractSigned, invoicePaid, bookingChanged, shopPurchase, portalShowsWhatTheCustomerHas, orderInItsLanguage\('sv'\), orderInItsLanguage\('en'\)\]/);
   });
 });
 
@@ -223,7 +226,7 @@ describe('the customer hears about their case', () => {
     expect(scenario).toMatch(/the customer is mailed that the case was received/);
     expect(scenario).toMatch(/the internal note is mailed to nobody/);
     expect(scenario).toMatch(/a case that came in by mail gets no automatic receipt/);
-    expect(read('scripts/staff-path/index.ts')).toMatch(/\[quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, ticketByHand\]/);
+    expect(read('scripts/staff-path/index.ts')).toMatch(/\[quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, dealByHand, ticketByHand, serviceFromDeal\]/);
   });
 });
 

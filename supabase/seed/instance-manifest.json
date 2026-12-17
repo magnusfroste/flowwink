@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261215160000",
-      "migrations_count": 808,
+      "migration_head": "20261217120000",
+      "migrations_count": 822,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3237,19 +3237,75 @@
         {
           "version": "20261215160000",
           "name": "ordern-tar-med-sig-sina-villkor"
+        },
+        {
+          "version": "20261215160001",
+          "name": "agentens-arbete-pa-en-order"
+        },
+        {
+          "version": "20261215170000",
+          "name": "offertens-priser-i-ordern"
+        },
+        {
+          "version": "20261215180000",
+          "name": "villkorssidan-utan-orderraden"
+        },
+        {
+          "version": "20261215190000",
+          "name": "en-avtalsmall-fods-pa-sajtens-sprak"
+        },
+        {
+          "version": "20261215200000",
+          "name": "avtalet-arver-offertens-manadspris"
+        },
+        {
+          "version": "20261215210000",
+          "name": "en-tjanst-per-orderrad"
+        },
+        {
+          "version": "20261215220000",
+          "name": "den-levererade-tjansten-faktureras"
+        },
+        {
+          "version": "20261216180000",
+          "name": "offerten-sager-per-manad-och-hur-lange"
+        },
+        {
+          "version": "20261216190000",
+          "name": "affaren-bar-sina-rader"
+        },
+        {
+          "version": "20261216200000",
+          "name": "affaren-flyttar-sig-sjalv"
+        },
+        {
+          "version": "20261216210000",
+          "name": "avtalet-fragar-efter-det-som-saknas"
+        },
+        {
+          "version": "20261217100000",
+          "name": "affaren-ar-navet"
+        },
+        {
+          "version": "20261217110000",
+          "name": "paminnelsen-gar-ut"
+        },
+        {
+          "version": "20261217120000",
+          "name": "tjansten-ar-levererad"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:b512384b6e76240a4560ebe9543046e07e64c11dd3ec95620913d53385391729",
-      "skill_count": 691,
+      "seed_hash": "sha256:84ce711121e64c6589e03ce6b63840feb225aa7ed5d9f7b343472854d600fabe",
+      "skill_count": 695,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:98d90cb1d516368226ea150df7185e5326e2d6d80d34e73fd1332d12a9c29815",
+      "shared_hash": "sha256:b6b6ae66d3aa72056b3066f3f94f7f063cf3ed722417f6744dfdf7301ebcb186",
       "functions": {
-        "agent-execute": "sha256:dcb8e8871108700576f827697403665ba916cfb5fd295741bec30fbc42a20308",
+        "agent-execute": "sha256:65ecc2b576bb0b076ee54be77dbec756e99617a8b800ca0a990e4c59ad9ac0bd",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3257,14 +3313,14 @@
         "chat-completion": "sha256:0d5dcfb6134a52f19a6f3bb2cd55c95af4cfce054fea2fc9a63abf3acaeb36fa",
         "chat-stt": "sha256:ad801b9c3671e50787083aa7dc3524ed60f2fcfe34ae656a018a5b86515a452d",
         "check-secrets": "sha256:f902784792b71f22da5df6bbcf0069e27dfad9315a86e06460dd753ee7ab4b54",
-        "comms-send": "sha256:7f2c22d3db2b074b916615c943abf20c15876f49f61a63b6e74d9ea30e814112",
+        "comms-send": "sha256:28a6a55de9d1987cf570db77b84e9c36f373a30c23e8dcf81be049a40eef2b3d",
         "composio-proxy": "sha256:6635c3a91cff990bed5a1e68f160c028e346c5c29d69935f496ac5af45f64b8d",
         "composio-webhook": "sha256:27f17b7198bfbab422931ef1c872da083299e095792e43b98b4154ec79c858ca",
         "consultant-match": "sha256:73a34fd5b974c44a2bfe54c42fc5b145a61710d8a9b45866d5a18cd21c44d2e7",
         "content-api": "sha256:fdefa5bea17c8e34446fac869a8ed0f59ec6187e44e7885f5b952f8594f321f1",
-        "contract-billing-cron": "sha256:616b750ce0abd97453d47c2610f615e0f1f07a9128b8c8725af6e9fd7f3529bc",
-        "contract-sign": "sha256:3ae4e26dff1b2e40584ff3a313a4add0ae2518285f9db8ce919fe2f4f7778098",
-        "create-checkout": "sha256:f7aa3945efd1eae07ee0e94c8168d1d86c87e9ea7fd2cafd5ce70556d3a78265",
+        "contract-billing-cron": "sha256:6ef2611f206df7e93c637997e6a834e69f74226c2b91e8a1fca057ba1a8900f9",
+        "contract-sign": "sha256:ba40689f02014d539da9ba43ae313c329ef57fe7530c0fead3cbe2f478417a47",
+        "create-checkout": "sha256:20631693230bc18a487641be4b8a5decb20107630d8ce260b0c96a46fa906c91",
         "create-invoice-payment": "sha256:a46c82e437303cc1311748da524fa750c4b0068d2ff7e7dc17e365443a51e166",
         "create-user": "sha256:9f6d84e3e07c734a17b261551e1ca825cf84f4238c74d510c9e23de8b3805a61",
         "customer-signup": "sha256:a28e4a612842ca548e8dc645efdea5d9b16e209ceac2fa97177246d392a07724",
@@ -3302,9 +3358,9 @@
         "process-job-application": "sha256:00dc3927da3901fcad6066cb0b7b965a8cad288733e0c9d4f11519eb41b16856",
         "quote-expiry-reminders": "sha256:c41ef708741bb0c3fa6810d37a005b615b8db76b6bb39b53ba49e91b5f7f90d9",
         "quote-pay": "sha256:eac676922cee4e9ebe19650afd1ec708a48c2b3efd8d56d0f77654d21a272c00",
-        "quote-sign": "sha256:efcc488ed630f2e861be848ef6e951bddd0ab43ae0ef98b67b8f5d6061ffc541",
+        "quote-sign": "sha256:8646df6ba02722c2601b161416fe242d0c37423993ffd8446473b3f84d6e2234",
         "run-autonomy-tests": "sha256:53426062cbb9c3c6963f6c807c77176ca89f56aea35b7bfab3e84e4dff087cd2",
-        "run-platform-tests": "sha256:d358c19abc5ddad8bf6f7dce46bf68c02108e88f76714729c741d0fc366debd5",
+        "run-platform-tests": "sha256:2bfa9e94ba1ba4e5bf717c4b1fcdc037121d07c4c9cb811d4b1e11057b411d43",
         "score-visitor-intent": "sha256:738f28de67a80a134e6f6c9402ecbe6bf544614e2be2a9302d0ba9825c139c89",
         "send-webhook": "sha256:74cc6afea0a1395dd562aaa2667c9daf9ed8c7dabf8768c59f88836cf89b44bc",
         "setup-database": "sha256:8073c508db4d8dcb71fa9949b06a50068125c4a3e86d6d5c33334840bf4f91da",

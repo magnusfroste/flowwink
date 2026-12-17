@@ -26,7 +26,7 @@ generated: true
 | `composio-webhook` | module: composio | public | composio-webhook — public endpoint Composio calls when a watched Gmail mailbox |
 | `consultant-match` | module: consultants | public | Resume Match — Hybrid semantic (pgvector) + BM25 (tsvector) matching. |
 | `content-api` | core | public | Programmatic content access — pages, posts and KB as JSON or Markdown for headless consumers. |
-| `contract-billing-cron` | module: contracts | default (JWT) | Contract billing cron — daily |
+| `contract-billing-cron` | module: contracts | default (JWT) | Contract billing sweep, run by hand from an agreement's Billing panel: the invoices that are due, then the payment reminders (the morning automations do both by themselves) |
 | `contract-sign` | module: contracts | public | Public contract signing endpoint. |
 | `create-checkout` | module: ecommerce | public | Creates the shop checkout (Stripe, or a recorded order in sandbox mode). |
 | `create-invoice-payment` | module: invoicing | public | Create a Stripe Checkout session for an invoice. Public — uses public_token. |

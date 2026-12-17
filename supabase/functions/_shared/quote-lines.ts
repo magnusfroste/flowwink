@@ -25,9 +25,17 @@
  * pulls React-side types), so this file mirrors the rule instead of importing
  * it — and stays free of Deno-only globals so vitest can execute it directly.
  *
+ * What the price IS per period (quote_price_split) is worded in quote-price.ts.
+ *
  * Everything here is fail-closed. A signature is a legal artifact: a proof
  * that could not be built must never look like a proof that was built.
  */
+
+import { productRecurrence, recurrenceOf, type QuoteRecurrence } from './quote-price.ts';
+
+/** The columns `resolveSignedQuoteLines` needs of `quote_items`. */
+export const QUOTE_ITEM_COLUMNS =
+  'description, quantity, unit, unit_price_cents, line_total_cents, discount_pct, position, is_optional, selected_by_customer, products(type, billing_interval)';
 
 /** A row as it comes off the `quote_items` table. */
 export interface QuoteItemRow {
@@ -41,6 +49,8 @@ export interface QuoteItemRow {
   position?: number | null;
   is_optional?: boolean | null;
   selected_by_customer?: boolean | null;
+  /** The row has no period of its own; its product says it. */
+  products?: { type?: string | null; billing_interval?: string | null } | null;
 }
 
 /**
@@ -56,6 +66,9 @@ export interface SignedQuoteLine {
   unit: string | null;
   unit_price_cents: number;
   line_total_cents: number;
+  discount_pct: number;
+  /** Per month, per year or once — what the price on the line is. */
+  recurrence: QuoteRecurrence;
   is_optional: boolean;
   selected_by_customer: boolean;
 }
@@ -99,6 +112,8 @@ function fromItemRow(row: QuoteItemRow): SignedQuoteLine {
     // and tax); only a NULL falls back to the naive product.
     line_total_cents:
       row.line_total_cents == null ? Math.round(quantity * unitPrice) : num(row.line_total_cents, 0),
+    discount_pct: num(row.discount_pct, 0),
+    recurrence: productRecurrence(row.products),
     is_optional: row.is_optional === true,
     selected_by_customer: row.selected_by_customer !== false,
   };
@@ -114,12 +129,15 @@ function fromJsonbLine(raw: unknown): SignedQuoteLine {
   const li = (raw ?? {}) as Record<string, unknown>;
   const quantity = li.qty != null ? num(li.qty, 1) : li.quantity != null ? num(li.quantity, 1) : 1;
   const unitPrice = num(li.unit_price_cents, 0);
+  const discount = Math.min(100, Math.max(0, num(li.discount_pct, 0)));
   return {
     description: str(li.description),
     quantity,
     unit: str(li.unit),
     unit_price_cents: unitPrice,
-    line_total_cents: Math.round(quantity * unitPrice),
+    line_total_cents: Math.round(quantity * unitPrice * (1 - discount / 100)),
+    discount_pct: discount,
+    recurrence: recurrenceOf(li.recurrence),
     is_optional: false,
     selected_by_customer: true,
   };
@@ -214,14 +232,27 @@ export function invoiceLinesForSignedQuote(input: {
  * `quote.line_items ?? []`, which for an agent-written quote was an empty list.
  * They are never recomputed — rewriting them would be forging history — and the
  * certificate page reports them for what they are.
+ *
+ * v2 (2026-08-23) covered the lines with their prices. v3 (2026-12-16) also
+ * covers each line's period and discount and the contract term: until then the
+ * page showed a monthly price without saying it was one, so a v2 signature
+ * cannot evidence the period or the term.
  */
-export const QUOTE_CONTENT_HASH_ALG = 'sha256-quote-v2';
+export const QUOTE_CONTENT_HASH_ALG = 'sha256-quote-v3';
+
+/** What a stored quote digest evidences, read off its own stamp. */
+export type QuoteHashCoverage = 'lines_and_term' | 'lines' | 'header_only';
+
+export function quoteHashCoverage(alg: string | null | undefined): QuoteHashCoverage {
+  if (alg === QUOTE_CONTENT_HASH_ALG) return 'lines_and_term';
+  return alg === 'sha256-quote-v2' ? 'lines' : 'header_only';
+}
 
 /**
  * The canonical document a quote signature covers. Everything the customer read
  * on the public page, lines included, in the order they read it.
- * `hash_alg` is inside the payload as well as in front of the digest, so a v2
- * hash can never collide with the v1 hash of some other document.
+ * `hash_alg` is inside the payload as well as in front of the digest, so a hash
+ * of one version can never collide with another version's of some other document.
  */
 export function buildQuoteSignaturePayload(input: {
   quote: Record<string, unknown>;
@@ -240,6 +271,7 @@ export function buildQuoteSignaturePayload(input: {
     total_cents: q.total_cents,
     currency: q.currency,
     valid_until: q.valid_until ?? null,
+    default_term_months: q.default_term_months ?? null,
     version: q.version ?? 1,
   });
 }

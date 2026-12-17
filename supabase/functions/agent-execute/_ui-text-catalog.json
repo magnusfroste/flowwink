@@ -1121,6 +1121,11 @@
       "fallback": "Counterparty"
     },
     {
+      "key": "admin.mail.deliverHint",
+      "group": "admin",
+      "fallback": "Mark each service as delivered when the customer has it. That starts the invoicing and tells the customer."
+    },
+    {
       "key": "admin.mail.footer",
       "group": "admin",
       "fallback": "Sent by {business} to its administrators."
@@ -1131,6 +1136,11 @@
       "fallback": "From"
     },
     {
+      "key": "admin.mail.openAgreement",
+      "group": "admin",
+      "fallback": "Open the agreement"
+    },
+    {
       "key": "admin.mail.openBookings",
       "group": "admin",
       "fallback": "Open bookings"
@@ -1139,6 +1149,11 @@
       "key": "admin.mail.openContracts",
       "group": "admin",
       "fallback": "Open agreements"
+    },
+    {
+      "key": "admin.mail.openDeal",
+      "group": "admin",
+      "fallback": "Open the deal"
     },
     {
       "key": "admin.mail.openQuotes",
@@ -1166,6 +1181,11 @@
       "fallback": "Service"
     },
     {
+      "key": "admin.mail.servicesNotStarted",
+      "group": "admin",
+      "fallback": "The agreement is signed, but its services were not started: {error}"
+    },
+    {
       "key": "admin.mail.signer",
       "group": "admin",
       "fallback": "Answered by"
@@ -1179,6 +1199,11 @@
       "key": "admin.mail.to",
       "group": "admin",
       "fallback": "To"
+    },
+    {
+      "key": "admin.mail.toDeliver",
+      "group": "admin",
+      "fallback": "To deliver"
     },
     {
       "key": "admin.mail.total",
@@ -2081,6 +2106,11 @@
       "fallback": "The quote number, title, every line item with its quantity and price, the totals, the terms and the validity date."
     },
     {
+      "key": "certificate.coversQuoteTerm",
+      "group": "certificate",
+      "fallback": "The quote number, title, every line item with its quantity, price and billing period, the totals, the contract term, the terms and the validity date."
+    },
+    {
       "key": "certificate.declined",
       "group": "certificate",
       "fallback": "Declined"
@@ -2219,6 +2249,16 @@
       "key": "certificate.quote",
       "group": "certificate",
       "fallback": "Quote"
+    },
+    {
+      "key": "certificate.quoteToday",
+      "group": "certificate",
+      "fallback": "The quote today"
+    },
+    {
+      "key": "certificate.quoteTodayNote",
+      "group": "certificate",
+      "fallback": "Read from the quote as it is now. The billing period and the contract term are not part of what this hash covers."
     },
     {
       "key": "certificate.signatureLead",
@@ -2766,9 +2806,34 @@
       "fallback": "Appendices"
     },
     {
+      "key": "contract.appendicesCovered",
+      "group": "contract",
+      "fallback": "These appendices are part of the agreement and covered by your signature."
+    },
+    {
       "key": "contract.between",
       "group": "contract",
       "fallback": "Between {seller} and {counterparty}"
+    },
+    {
+      "key": "contract.bindingAccept",
+      "group": "contract",
+      "fallback": "By signing and choosing Accept & Sign you create a binding electronic signature."
+    },
+    {
+      "key": "contract.bindingDecline",
+      "group": "contract",
+      "fallback": "By typing your name and choosing Decline you record that you decline this agreement."
+    },
+    {
+      "key": "contract.confirmAccept",
+      "group": "contract",
+      "fallback": "Confirm acceptance"
+    },
+    {
+      "key": "contract.confirmDecline",
+      "group": "contract",
+      "fallback": "Decline this contract"
     },
     {
       "key": "contract.decline",
@@ -2784,6 +2849,11 @@
       "key": "contract.linkInvalid",
       "group": "contract",
       "fallback": "This contract link is invalid or has expired."
+    },
+    {
+      "key": "contract.loading",
+      "group": "contract",
+      "fallback": "Loading…"
     },
     {
       "key": "contract.mail.signedBody",
@@ -2806,9 +2876,54 @@
       "fallback": "Contract not found"
     },
     {
+      "key": "contract.openFile",
+      "group": "contract",
+      "fallback": "Open"
+    },
+    {
+      "key": "contract.printedNote",
+      "group": "contract",
+      "fallback": "Printed {date} from the agreement\\'s web page. The web page is the authoritative copy; this PDF is a snapshot of it."
+    },
+    {
+      "key": "contract.printedSigned",
+      "group": "contract",
+      "fallback": "signed {date}"
+    },
+    {
+      "key": "contract.printedVersion",
+      "group": "contract",
+      "fallback": "version {version}"
+    },
+    {
       "key": "contract.signed",
       "group": "contract",
       "fallback": "This contract is signed and active. Thank you!"
+    },
+    {
+      "key": "contract.status.active",
+      "group": "contract",
+      "fallback": "signed"
+    },
+    {
+      "key": "contract.status.draft",
+      "group": "contract",
+      "fallback": "draft"
+    },
+    {
+      "key": "contract.status.expired",
+      "group": "contract",
+      "fallback": "expired"
+    },
+    {
+      "key": "contract.status.pendingSignature",
+      "group": "contract",
+      "fallback": "awaiting signature"
+    },
+    {
+      "key": "contract.status.terminated",
+      "group": "contract",
+      "fallback": "ended"
     },
     {
       "key": "contract.viewCertificate",
@@ -4956,6 +5071,61 @@
       "fallback": "Estimate your price"
     },
     {
+      "key": "quote.accept",
+      "group": "quote",
+      "fallback": "Accept quote"
+    },
+    {
+      "key": "quote.accepted",
+      "group": "quote",
+      "fallback": "This quote has been accepted. Thank you!"
+    },
+    {
+      "key": "quote.agreementFollows",
+      "group": "quote",
+      "fallback": "We are preparing your agreement — it will be sent to you for signature."
+    },
+    {
+      "key": "quote.approvalNote",
+      "group": "quote",
+      "fallback": "By clicking Approve you confirm your order. The formal agreement follows for signature — that signature is the binding step."
+    },
+    {
+      "key": "quote.approve",
+      "group": "quote",
+      "fallback": "Approve quote"
+    },
+    {
+      "key": "quote.approved",
+      "group": "quote",
+      "fallback": "This quote has been approved. Thank you!"
+    },
+    {
+      "key": "quote.bindingAccept",
+      "group": "quote",
+      "fallback": "By signing and clicking Accept & Sign you create a binding electronic signature."
+    },
+    {
+      "key": "quote.bindingDecline",
+      "group": "quote",
+      "fallback": "By typing your name and clicking Decline you record that you turn this quote down."
+    },
+    {
+      "key": "quote.confirmAcceptance",
+      "group": "quote",
+      "fallback": "Confirm acceptance"
+    },
+    {
+      "key": "quote.confirmApproval",
+      "group": "quote",
+      "fallback": "Confirm approval"
+    },
+    {
+      "key": "quote.confirmDecline",
+      "group": "quote",
+      "fallback": "Decline this quote"
+    },
+    {
       "key": "quote.decline",
       "group": "quote",
       "fallback": "Decline"
@@ -4971,9 +5141,29 @@
       "fallback": "Deposit paid"
     },
     {
+      "key": "quote.depositReceived",
+      "group": "quote",
+      "fallback": "{paid} received — {remaining} remains on invoice {number}."
+    },
+    {
+      "key": "quote.expiredNotice",
+      "group": "quote",
+      "fallback": "This quote expired on {date} — contact us for a renewed offer."
+    },
+    {
       "key": "quote.from",
       "group": "quote",
       "fallback": "From"
+    },
+    {
+      "key": "quote.heading",
+      "group": "quote",
+      "fallback": "Quote {number}"
+    },
+    {
+      "key": "quote.invoicePaid",
+      "group": "quote",
+      "fallback": "Invoice {number} is paid in full"
     },
     {
       "key": "quote.linkInvalid",
@@ -5016,6 +5206,11 @@
       "fallback": "Total"
     },
     {
+      "key": "quote.months",
+      "group": "quote",
+      "fallback": "{months} months"
+    },
+    {
       "key": "quote.noItems",
       "group": "quote",
       "fallback": "No items"
@@ -5024,6 +5219,16 @@
       "key": "quote.notFound",
       "group": "quote",
       "fallback": "Quote not found"
+    },
+    {
+      "key": "quote.oneMonth",
+      "group": "quote",
+      "fallback": "1 month"
+    },
+    {
+      "key": "quote.oneTime",
+      "group": "quote",
+      "fallback": "one-time"
     },
     {
       "key": "quote.optional",
@@ -5046,14 +5251,114 @@
       "fallback": "Payment was cancelled — you can try again below whenever you are ready."
     },
     {
+      "key": "quote.paymentConfirming",
+      "group": "quote",
+      "fallback": "It may take a moment for the confirmation to appear below."
+    },
+    {
+      "key": "quote.paymentDone",
+      "group": "quote",
+      "fallback": "Payment completed — thank you!"
+    },
+    {
+      "key": "quote.payNow",
+      "group": "quote",
+      "fallback": "Pay now — {amount}"
+    },
+    {
+      "key": "quote.perMonth",
+      "group": "quote",
+      "fallback": "/ month"
+    },
+    {
+      "key": "quote.perYear",
+      "group": "quote",
+      "fallback": "/ year"
+    },
+    {
+      "key": "quote.prepaymentNote",
+      "group": "quote",
+      "fallback": "A {pct}% prepayment confirms your order — the remainder is invoiced separately (invoice {number})."
+    },
+    {
+      "key": "quote.printedAccepted",
+      "group": "quote",
+      "fallback": "accepted {date}"
+    },
+    {
+      "key": "quote.printedNote",
+      "group": "quote",
+      "fallback": "Printed {date} from the quote\\'s web page. The web page is the original, this PDF is a copy of it."
+    },
+    {
+      "key": "quote.printedValidUntil",
+      "group": "quote",
+      "fallback": "valid until {date}"
+    },
+    {
+      "key": "quote.redirecting",
+      "group": "quote",
+      "fallback": "Redirecting…"
+    },
+    {
+      "key": "quote.settleNow",
+      "group": "quote",
+      "fallback": "You can settle invoice {number} right away."
+    },
+    {
       "key": "quote.subtotal",
       "group": "quote",
       "fallback": "Subtotal"
     },
     {
+      "key": "quote.term",
+      "group": "quote",
+      "fallback": "Contract term"
+    },
+    {
+      "key": "quote.terms",
+      "group": "quote",
+      "fallback": "Terms"
+    },
+    {
+      "key": "quote.termTotalGross",
+      "group": "quote",
+      "fallback": "Total over the contract term, incl. VAT"
+    },
+    {
+      "key": "quote.termTotalNet",
+      "group": "quote",
+      "fallback": "Total over the contract term, excl. VAT"
+    },
+    {
       "key": "quote.to",
       "group": "quote",
       "fallback": "To"
+    },
+    {
+      "key": "quote.totalOnce",
+      "group": "quote",
+      "fallback": "One-time total"
+    },
+    {
+      "key": "quote.totalPerMonth",
+      "group": "quote",
+      "fallback": "Total per month"
+    },
+    {
+      "key": "quote.totalPerYear",
+      "group": "quote",
+      "fallback": "Total per year"
+    },
+    {
+      "key": "quote.validUntil",
+      "group": "quote",
+      "fallback": "Valid until {date}"
+    },
+    {
+      "key": "quote.viewAcceptance",
+      "group": "quote",
+      "fallback": "View acceptance record"
     },
     {
       "key": "room.closedBody",
@@ -5159,6 +5464,51 @@
       "key": "room.view",
       "group": "room",
       "fallback": "View"
+    },
+    {
+      "key": "service.mail.agreement",
+      "group": "service",
+      "fallback": "It is part of agreement {number}."
+    },
+    {
+      "key": "service.mail.deliveredLead",
+      "group": "service",
+      "fallback": "{service} is delivered as of {date}."
+    },
+    {
+      "key": "service.mail.deliveredSubject",
+      "group": "service",
+      "fallback": "Delivered: {service}"
+    },
+    {
+      "key": "service.mail.greeting",
+      "group": "service",
+      "fallback": "Hello,"
+    },
+    {
+      "key": "service.mail.greetingNamed",
+      "group": "service",
+      "fallback": "Hello {name},"
+    },
+    {
+      "key": "service.mail.invoicedFrom",
+      "group": "service",
+      "fallback": "It is invoiced from that day, as the agreement says."
+    },
+    {
+      "key": "service.mail.portal",
+      "group": "service",
+      "fallback": "See your services, agreements and invoices"
+    },
+    {
+      "key": "service.mail.reply",
+      "group": "service",
+      "fallback": "Reply to this e-mail if something does not work as expected."
+    },
+    {
+      "key": "service.mail.yourService",
+      "group": "service",
+      "fallback": "Your service"
     },
     {
       "key": "service.status.active",
@@ -5381,6 +5731,16 @@
       "fallback": "Cancel"
     },
     {
+      "key": "sign.comment",
+      "group": "sign",
+      "fallback": "Comment (optional)"
+    },
+    {
+      "key": "sign.draw",
+      "group": "sign",
+      "fallback": "Draw"
+    },
+    {
       "key": "sign.savePdf",
       "group": "sign",
       "fallback": "Save as PDF"
@@ -5401,6 +5761,11 @@
       "fallback": "Type name"
     },
     {
+      "key": "sign.yourEmail",
+      "group": "sign",
+      "fallback": "Your email"
+    },
+    {
       "key": "sign.yourName",
       "group": "sign",
       "fallback": "Your name"
@@ -5409,6 +5774,26 @@
       "key": "signature.area",
       "group": "signature",
       "fallback": "Signature drawing area"
+    },
+    {
+      "key": "signature.captured",
+      "group": "signature",
+      "fallback": "Signature captured"
+    },
+    {
+      "key": "signature.clear",
+      "group": "signature",
+      "fallback": "Clear"
+    },
+    {
+      "key": "signature.drawAbove",
+      "group": "signature",
+      "fallback": "Draw your signature above"
+    },
+    {
+      "key": "signature.undo",
+      "group": "signature",
+      "fallback": "Undo"
     },
     {
       "key": "staff.attendance.break",

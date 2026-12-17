@@ -1,16 +1,15 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { LensToggle } from '@/components/admin/LensToggle';
 import { useOwnershipLens } from '@/hooks/useOwnershipLens';
-import { usePipelineStages } from '@/hooks/usePipelineStages';
+import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import { applyLens } from '@/lib/ownership';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { StatCard } from '@/components/admin/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoneyInput } from '@/components/ui/money-input';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -27,23 +26,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Plus, Briefcase, TrendingUp, Trophy, LayoutGrid, List, Target, Calendar, Settings2 } from 'lucide-react';
-import { useDeals, useUpdateDeal, useCreateDeal, useDealStats, getDealStageInfo, type DealStage } from '@/hooks/useDeals';
-import { useProducts } from '@/hooks/useProducts';
-import { useLeads } from '@/hooks/useLeads';
+import { useDeals, useUpdateDeal, useDealStats, getDealStageInfo, type DealStage } from '@/hooks/useDeals';
 import { DealKanban } from '@/components/admin/DealKanban';
 import { StaleDealsCard } from '@/components/admin/deals/StaleDealsCard';
 import { PipelineSummary } from '@/components/admin/deals/PipelineSummary';
@@ -56,10 +43,10 @@ import { DealTeamsPanel } from '@/components/admin/deals/DealTeamsPanel';
 import { OdooLensCard } from '@/components/admin/crm/OdooLensCard';
 import { DealTemplatesPanel } from '@/components/admin/deals/DealTemplatesPanel';
 import { useDealTeams, useLatestExchangeRates, useBaseCurrency, convertAmount } from '@/hooks/useDealsParity';
-import { useForm } from 'react-hook-form';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useSalesPipelineSettings, useUpdateSalesPipelineSettings, type SalesPipelineSettings } from '@/hooks/useSiteSettings';
-import { dealHeadline } from '@/lib/recurring-value';
+import { dealProductsLabel, dealValue, dealValueContext } from '@/lib/recurring-value';
+import { DealDialog } from '@/components/admin/deals/DealDialog';
 import type { Deal } from '@/hooks/useDeals';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -83,23 +70,18 @@ export default function DealsPage() {
   const valueBasis = pipelineSettings?.deal_value_basis ?? 'arr';
   // The stage dropdown renders the configured pipeline — the same rows the
   // kanban shows as columns. Fallback mirrors the seed until config loads.
-  const { data: pipelineStages = [] } = usePipelineStages('deal');
-  const stageOptions = pipelineStages.length
-    ? pipelineStages
-    : [
-        { key: 'lead', name: 'New' }, { key: 'prospecting', name: 'Prospecting' },
-        { key: 'qualified', name: 'Qualified' }, { key: 'proposal', name: 'Proposal' },
-        { key: 'negotiation', name: 'Negotiation' }, { key: 'closed_won', name: 'Won' },
-        { key: 'closed_lost', name: 'Lost' },
-      ];
-  // A recurring deal's value renders with its dimension (10 000/mo → 120 000 ARR
-  // by default); a one-time deal renders exactly as before.
+  const stageOptions = useDealStageOptions();
+  // A deal's value renders with what it is (24 000/mo for 36 months → 288 000
+  // ARR by default, the price per month and the term under it); a one-time
+  // deal is the plain amount.
   const renderDealValue = (deal: Deal) => {
-    const h = dealHeadline(deal.product, deal.value_cents, valueBasis);
+    const h = dealValue(deal, valueBasis);
+    const context = dealValueContext(h, (cents) => formatCurrency(cents, deal.currency, { minimumFractionDigits: 0 }));
     return (
       <>
         {formatCurrency(h.cents, deal.currency)}
         {h.suffix && <span className="text-xs text-muted-foreground font-normal ml-1">{h.suffix}</span>}
+        {context && <div className="text-xs text-muted-foreground font-normal">{context}</div>}
       </>
     );
   };
@@ -159,7 +141,7 @@ export default function DealsPage() {
   // The group header sums the headline figure in the base currency, like the
   // kanban column header does.
   const groupTotal = (rows: Deal[]) => rows.reduce((sum, d) => {
-    const h = dealHeadline(d.product, d.value_cents, valueBasis);
+    const h = dealValue(d, valueBasis);
     const converted = d.currency && d.currency.toUpperCase() !== baseCurrency.toUpperCase()
       ? convertAmount(h.cents, d.currency, baseCurrency, rates)
       : h.cents;
@@ -294,9 +276,9 @@ export default function DealsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="arr">Annual value (ARR) — recommended</SelectItem>
-                    <SelectItem value="per_period">Period price (e.g. 10 000/mo)</SelectItem>
-                    <SelectItem value="tcv">Total contract value (needs a term)</SelectItem>
+                    <SelectItem value="arr">A year of it (ARR) — recommended</SelectItem>
+                    <SelectItem value="per_period">Price per period (e.g. 10 000/mo)</SelectItem>
+                    <SelectItem value="tcv">Order value over the contract term</SelectItem>
                   </SelectContent>
                 </Select>
               </CardContent>
@@ -390,7 +372,7 @@ export default function DealsPage() {
                           {g.rows.map(deal => (
                         <TableRow key={deal.id}>
                           <TableCell className="font-medium">
-                            {deal.product?.name || 'Custom deal'}
+                            {dealProductsLabel(deal, deal.product?.name) || 'Custom deal'}
                           </TableCell>
                           <TableCell>
                             <Link 
@@ -403,10 +385,10 @@ export default function DealsPage() {
                           <TableCell className="font-semibold">
                             {renderDealValue(deal)}
                             {deal.currency && deal.currency.toUpperCase() !== baseCurrency.toUpperCase() && (() => {
-                              // Convert the HEADLINE figure, not the raw per-period
-                              // amount — otherwise an ARR headline pairs with a
-                              // per-month conversion and the two disagree.
-                              const h = dealHeadline(deal.product, deal.value_cents, valueBasis);
+                              // Convert the HEADLINE figure, not the stored
+                              // amount — otherwise an ARR headline pairs with
+                              // another figure's conversion and the two disagree.
+                              const h = dealValue(deal, valueBasis);
                               const converted = convertAmount(h.cents, deal.currency, baseCurrency, rates);
                               return converted != null ? (
                                 <div className="text-xs text-muted-foreground font-normal">
@@ -476,7 +458,7 @@ export default function DealsPage() {
                         return (
                           <TableRow key={deal.id} className="opacity-70">
                             <TableCell className="font-medium">
-                              {deal.product?.name || 'Custom deal'}
+                              {dealProductsLabel(deal, deal.product?.name) || 'Custom deal'}
                             </TableCell>
                             <TableCell>
                               <Link 
@@ -511,10 +493,7 @@ export default function DealsPage() {
           </>
         )}
 
-        <CreateDealDialogWithLeadPicker
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-        />
+        <DealDialog open={dialogOpen} onOpenChange={setDialogOpen} />
 
         <ScheduleNextActivityDialog
           deal={scheduleFor?.deal ?? null}
@@ -539,170 +518,5 @@ export default function DealsPage() {
         />
       </AdminPageContainer>
     </AdminLayout>
-  );
-}
-
-// Dialog with lead picker for creating deals from the Deals page
-interface CreateDealDialogWithLeadPickerProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-interface FormData {
-  lead_id: string;
-  product_id: string;
-  value: number;
-  expected_close: string;
-  notes: string;
-}
-
-function CreateDealDialogWithLeadPicker({ open, onOpenChange }: CreateDealDialogWithLeadPickerProps) {
-  const { formatCurrency } = usePlatformFormat();
-  const { data: leads = [] } = useLeads();
-  const { data: products = [] } = useProducts();
-  const createDeal = useCreateDeal();
-
-  const { register, handleSubmit, watch, setValue, reset } = useForm<FormData>({
-    defaultValues: {
-      lead_id: '',
-      product_id: '',
-      value: 0,
-      expected_close: '',
-      notes: '',
-    },
-  });
-
-  const selectedProductId = watch('product_id');
-  const valueCents = watch('value') || 0;
-
-  useEffect(() => {
-    if (selectedProductId) {
-      const product = products.find(p => p.id === selectedProductId);
-      if (product) {
-        setValue('value', product.price_cents);
-      }
-    }
-  }, [selectedProductId, products, setValue]);
-
-  useEffect(() => {
-    if (!open) {
-      reset();
-    }
-  }, [open, reset]);
-
-  const onSubmit = (data: FormData) => {
-    createDeal.mutate({
-      lead_id: data.lead_id,
-      product_id: data.product_id || null,
-      value_cents: Math.round(data.value || 0),
-      expected_close: data.expected_close || null,
-      notes: data.notes || null,
-    }, {
-      onSuccess: () => {
-        onOpenChange(false);
-      },
-    });
-  };
-
-  const availableLeads = leads.filter(l => l.status === 'lead' || l.status === 'opportunity');
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <DialogHeader>
-            <DialogTitle>Create New Deal</DialogTitle>
-            <DialogDescription>
-              Add a new deal to your pipeline
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="lead_id">Contact *</Label>
-              <Select
-                value={watch('lead_id')}
-                onValueChange={(value) => setValue('lead_id', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a contact" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableLeads.map(lead => (
-                    <SelectItem key={lead.id} value={lead.id}>
-                      {lead.name || lead.email} {lead.companies?.name ? `(${lead.companies.name})` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {availableLeads.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  No active contacts available. Create a contact first.
-                </p>
-              )}
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="product_id">Product</Label>
-              <Select
-                value={watch('product_id')}
-                onValueChange={(value) => setValue('product_id', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a product (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.filter(p => p.is_active).map(product => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name} - {formatCurrency(product.price_cents, product.currency)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="value">Value</Label>
-              <MoneyInput
-                id="value"
-                value={valueCents}
-                onChange={(c) => setValue('value', c)}
-                placeholder="0"
-              />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="expected_close">Expected Close Date</Label>
-              <Input
-                id="expected_close"
-                type="date"
-                {...register('expected_close')}
-              />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="notes">Notes</Label>
-              <Textarea
-                id="notes"
-                placeholder="Additional information..."
-                {...register('notes')}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={createDeal.isPending || !watch('lead_id')}
-            >
-              {createDeal.isPending ? 'Creating...' : 'Create Deal'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

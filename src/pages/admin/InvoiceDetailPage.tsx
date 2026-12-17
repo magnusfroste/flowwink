@@ -237,7 +237,10 @@ export default function InvoiceDetailPage() {
   };
 
   const updateLineItem = (index: number, field: keyof InvoiceLineItem, value: string | number) => {
-    setLineItems((prev) => prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+    // A price typed here is the person's: no price list replaces it at Save.
+    setLineItems((prev) => prev.map((item, i) => (i === index
+      ? { ...item, [field]: value, ...(field === 'unit_price_cents' ? { unit_price_locked: true } : {}) }
+      : item)));
   };
   const addLineItem = () => setLineItems((prev) => [...prev, { description: '', qty: 1, unit_price_cents: 0 }]);
   const removeLineItem = (index: number) => setLineItems((prev) => prev.filter((_, i) => i !== index));

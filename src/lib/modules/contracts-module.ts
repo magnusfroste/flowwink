@@ -107,14 +107,19 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             notes: { type: 'string', description: 'Short internal note / metadata. NOT the agreement text.' },
             body_markdown: { type: 'string', description: 'Only used when template_id is NOT provided AND no file_url. Must be >=200 chars of real agreement text — DB trigger rejects empty contracts.' },
             file_url: { type: 'string', description: 'Optional URL to an attached PDF/DOCX. Alternative to template_id and body_markdown.' },
-            billing_enabled: { type: 'boolean', description: 'Enable recurring billing so generate_contract_invoice can bill this contract.' },
-            billing_amount_cents: { type: 'number', description: 'Amount to invoice each billing period (integer cents).' },
-            billing_interval: { type: 'string', enum: ['day', 'week', 'month', 'year'], description: 'Billing period unit (with billing_interval_count).' },
+            billing_enabled: { type: 'boolean', description: 'Recurring billing. Switched on by the first delivery (mark_service_delivered); set it yourself only for a contract without services, with billing_next_date.' },
+            billing_amount_cents: { type: 'number', description: 'Amount to invoice each billing period (integer cents, excl. VAT). With quote_id, omit it: the quote\'s recurring fee and its interval are taken from the quote.' },
+            billing_interval: { type: 'string', enum: ['week', 'month', 'quarter', 'year'], description: 'Billing period unit (with billing_interval_count).' },
             billing_interval_count: { type: 'number', description: 'Number of intervals per period, e.g. 3 with month = quarterly.' },
             billing_next_date: { type: 'string', description: 'YYYY-MM-DD of the next invoice; generate_contract_invoice bills when this is due.' },
             billing_due_in_days: { type: 'number', description: 'Payment terms in days for generated invoices (default 30).' },
             billing_tax_rate: { type: 'number', description: 'Tax rate as a fraction, e.g. 0.25.' },
+            billing_reminders_enabled: { type: 'boolean', description: 'Payment reminders on this agreement\'s invoices, e-mailed by themselves every morning. Default true.' },
+            billing_reminder_offsets: { type: 'array', items: { type: 'number' }, description: 'The reminder plan: days from the invoice\'s due date, negative = before it. Default [7, 14].' },
             quote_id: { type: 'string', description: 'On create: UUID of the accepted quote this contract follows. Carries the quoted lines into the pricing section ({{quote_lines}}) and links quote → contract. Without it a template renders the pricing placeholder.' },
+            company_id: { type: 'string', description: 'On create from a template: UUID of the customer\'s company, when there is no quote_id to find it by.' },
+            org_number: { type: 'string', description: 'On create from a template: the customer\'s organisation number, as the person gave it. Written into the text and kept on the company where it had none. Never guess one.' },
+            counterparty_address: { type: 'string', description: 'On create from a template: the customer\'s address on one line (street, postal code, city). Written into the text and kept on the company where it had none.' },
             search_query: { type: 'string', description: 'Free-text search in title/counterparty' },
           },
           required: ['action'],
@@ -124,7 +129,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Seed billing_amount_cents = the quote\'s recurring per-period sum and billing_interval = its cadence (a 10 000/month line stays month, NOT the annual figure). Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service\'s commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period\'s total. Leave billing_enabled to the operator unless asked: seed WHAT to bill, the operator decides WHEN billing starts. One-time items belong on the first invoice, never in billing_amount_cents.\n\nDefault currency: SEK.',
+    instructions: 'Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nTHE CUSTOMER\'S ORG NUMBER AND ADDRESS: an agreement text usually prints both. The company\'s own are used when it has them. When it does not, ask the person and pass org_number and counterparty_address on create: they go into the text and are kept on the company, so they are asked for once. Never guess one. The answer\'s `undecided` lists every value the text still leaves open in [brackets]; the agreement is not sent while there is one.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Pass quote_id and the agreement takes the quote\'s recurring per-period sum and its cadence by itself (a 10 000/month line stays month, NOT the annual figure); the answer\'s `billing` says what it took. Without a quote, set billing_amount_cents and billing_interval yourself. Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service\'s commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period\'s total. Leave billing_enabled alone: seed WHAT to bill, and billing starts by itself when the first service is marked as delivered (mark_service_delivered). One-time items belong on the first invoice, and the platform puts the quote\'s there by itself: never in billing_amount_cents.\n\nDefault currency: SEK.',
   },
   {
     name: 'list_contract_templates',
@@ -168,7 +173,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             name: { type: 'string', description: 'REQUIRED for create. On update, renames the template.' },
             description: { type: 'string', description: 'One line on when to use this template — this is what a salesperson reads in the picker.' },
             contract_type: { type: 'string', enum: ['service', 'nda', 'employment', 'lease', 'other'], description: 'Defaults to service on create.' },
-            language: { type: 'string', description: 'ISO 639-1. Defaults to sv.' },
+            language: { type: 'string', description: 'ISO 639-1, the language body_markdown is written in. Defaults to the site language. The signing page, the mails and the price table follow it.' },
             body_markdown: { type: 'string', description: 'REQUIRED for create — the full agreement text in Markdown. On update, omit to leave unchanged; an empty string is rejected rather than blanking the template.' },
             currency: { type: 'string', description: 'ISO 4217. Defaults to the business currency (get_business_home)' },
             renewal_type: { type: 'string', enum: ['none', 'auto', 'manual'] },
@@ -183,7 +188,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'THE CONTRACT AUTHORING GUIDE — FlowWink owns this framework; the INSTANCE owns the legal content.\n\nSTEP 0, GATHER INSTANCE CONTEXT FIRST (never author from a blank page):\n1. list_contract_templates — the existing templates ARE the house style; mirror their structure, numbering and voice.\n2. search_kb / search_wiki for the instance\'s contract policy, standard terms and legal notes.\n3. The supplier\'s own identity (name, org.nr, address, signatory) renders from company master data via {{supplier.*}} — NEVER hardcode it into a body.\nThe platform supplies structure and process; the instance\'s own documents supply clause content and jurisdiction specifics. Do not fabricate jurisdiction-specific legal text the instance\'s materials do not support — generic professional clauses plus [BRACKETS] beat invented law.\n\nRENDERED TOKENS (substituted at contract creation): {{counterparty.name}} {{counterparty.email}} {{counterparty.org_number}} {{counterparty.address}} {{supplier.name}} {{supplier.org_number}} {{supplier.address}} {{supplier.phone}} {{supplier.email}} {{supplier.signatory}} {{contract.number}} {{today}} {{start_date}} {{end_date}} {{value}} {{currency}} {{title}} {{terms_url}} {{site_url}} {{quote.lines}}. Anything else in {{...}} ships literally — create returns unrendered_tokens; a non-empty list means fix the body and update before shipping. Use [BRACKETS] for what a human must decide (leasing counterparties, per-deal line specifics, choice of court). An appendix references its parent as [HUVUDAVTALETS NUMMER] — the PARENT\'s number, never one of its own; manage_contract_appendix fills it in when the appendix is attached, and renders the appendix\'s {{tokens}} with the agreement\'s own facts. An agreement is not sent for signature while it or an appendix still carries a {{token}} or a [bracket] — any bracket, "[36]" and "[x.x]" too; only a link, a checkbox and a footnote are not.\n\nPARTY BLOCK (open every template with it):\n**Avtalsnummer:** {{contract.number}} · **Upprättat:** {{today}}\n**Leverantör:** {{supplier.name}}, org.nr {{supplier.org_number}}, {{supplier.address}}\n**Kund:** {{counterparty.name}}, org.nr {{counterparty.org_number}} · {{counterparty.email}}\n\nPROCESS COUPLINGS (what makes it a FlowWink template rather than prose):\n- Price: when agreements are born from quotes, the price clause references {{quote.lines}} — the accepted quote\'s lines render as the agreed table. A recurring service states price PER PERIOD plus a binding term; the term becomes the contract\'s start/end dates and the born subscription\'s commitment (the agreement IS the order; delivery is a status).\n- Billing: the recurring fee is executed by contract billing (billing_amount/interval on the contract, CTR- invoice series) — write payment terms in the clause, not invoice mechanics.\n- Standard terms: shared terms live on the public terms page — link {{terms_url}}, never duplicate them per template. is_public: true puts a finished document on that page (the name is shown, so it carries the version, not "draft"). A published version that agreements refer to is never rewritten: create the next version beside it, publish that one, and take the old off the page only when no running agreement names it.\n- Obligations: commitments with deadlines (delivery day, SLA reviews, notice windows) are numbered discrete clauses so manage_contract_obligation can track each one.\n- Signing: close with the e-signature block — issued by {{supplier.signatory}}; the customer signs electronically via the public link (name, e-mail, time and IP are recorded).\n- Renewal: set renewal_type/renewal_notice_days METADATA to match the renewal clause — contract_renewal_check reads the metadata, not the prose.\n\nPER-TYPE CHECKLIST:\n- service: parties · background/scope · service description (own § or Bilaga 1) · price WITH cadence ({{quote.lines}} or explicit) · term + binding + renewal · delivery/acceptance · SLA/support reference · liability cap · termination · {{terms_url}} · signature block.\n- nda: parties · definition of confidential information · permitted use · exclusions · confidentiality duration (survives termination) · return/destruction · no licence granted · signature block. No billing metadata.\n- employment: parties · role and duties · start {{start_date}} · salary · working hours · vacation · notice periods · confidentiality/IP · collective-agreement reference as [BRACKETS] if any.\n- lease: parties · leased object (Bilaga) · term · fee with cadence · care/insurance/risk · return condition · ownership marking and retention rights.\n- appendix (bilaga): references [HUVUDAVTALETS NUMMER] · states its precedence vs the main agreement · covers exactly ONE concern (data processing, third-party acknowledgement, power of attorney).\n\nDOCUMENTS THAT ALWAYS FOLLOW: when the body says that the general terms, a support guide or another fixed document is part of the agreement, list it in attached_templates — every agreement from the template is then born with it, labelled with the document\'s own name. A new version of such a document: create it beside the old one, then set attached_templates to the new one; an attached template cannot be archived before that. What differs per customer (a product specification) is attached to the agreement itself.\n\nWHEN A BODY REFERENCES A BILAGA, ATTACH IT. A main agreement that says "enligt Bilaga 1" and defines a precedence order is incomplete until that appendix exists on the contract — the customer would sign a reference to nothing. Author the appendix as a template here, then attach it to the actual agreement with manage_contract_appendix (action=create, template=<this template>, label matching the body\'s wording). The counterparty sees appendices in full on the signing page and the signature covers their content.\n\nMECHANICS: create is idempotent on name — an existing name returns already_existed = true; use action=update to change a body. description = the one line a salesperson reads in the picker (when to use this template). Write the body as the finished agreement, not a form: numbered clauses, a signature block.',
+    instructions: 'THE CONTRACT AUTHORING GUIDE — FlowWink owns this framework; the INSTANCE owns the legal content.\n\nSTEP 0, GATHER INSTANCE CONTEXT FIRST (never author from a blank page):\n1. list_contract_templates — the existing templates ARE the house style; mirror their structure, numbering and voice.\n2. search_kb / search_wiki for the instance\'s contract policy, standard terms and legal notes.\n3. The supplier\'s own identity (name, org.nr, address, signatory) renders from company master data via {{supplier.*}} — NEVER hardcode it into a body.\nThe platform supplies structure and process; the instance\'s own documents supply clause content and jurisdiction specifics. Do not fabricate jurisdiction-specific legal text the instance\'s materials do not support — generic professional clauses plus [BRACKETS] beat invented law.\n\nRENDERED TOKENS (substituted at contract creation): {{counterparty.name}} {{counterparty.email}} {{counterparty.org_number}} {{counterparty.address}} {{counterparty.contact}} {{supplier.name}} {{supplier.org_number}} {{supplier.address}} {{supplier.phone}} {{supplier.email}} {{supplier.signatory}} {{contract.number}} {{today}} {{start_date}} {{end_date}} {{value}} {{currency}} {{title}} {{terms_url}} {{site_url}} {{quote.lines}}. Anything else in {{...}} ships literally — create returns unrendered_tokens; a non-empty list means fix the body and update before shipping. Use [BRACKETS] for what a human must decide (leasing counterparties, per-deal line specifics, choice of court). An appendix references its parent as [HUVUDAVTALETS NUMMER] — the PARENT\'s number, never one of its own; manage_contract_appendix fills it in when the appendix is attached, and renders the appendix\'s {{tokens}} with the agreement\'s own facts. An agreement is not sent for signature while it or an appendix still carries a {{token}} or a [bracket] — any bracket, "[36]" and "[x.x]" too; only a link, a checkbox and a footnote are not.\n\nPARTY BLOCK (open every template with it):\n**Avtalsnummer:** {{contract.number}} · **Upprättat:** {{today}}\n**Leverantör:** {{supplier.name}}, org.nr {{supplier.org_number}}, {{supplier.address}}\n**Kund:** {{counterparty.name}}, org.nr {{counterparty.org_number}} · {{counterparty.email}}\n\nPROCESS COUPLINGS (what makes it a FlowWink template rather than prose):\n- Price: when agreements are born from quotes, the price clause references {{quote.lines}} — the accepted quote\'s lines render as the agreed table. It is written in the TEMPLATE\'s language (set language), amounts excl. VAT, with per month / per year and any discount on the line, and one sum per cadence when one-off and recurring fees are mixed. Do not add a second price table for the same figures. {{counterparty.contact}} is the customer\'s contact person (the contact with the agreement\'s e-mail address, else the quote\'s); it belongs in the party block, beside {{counterparty.name}}, which is the company. A recurring service states price PER PERIOD plus a binding term; the term becomes the contract\'s start/end dates and the born subscription\'s commitment (the agreement IS the order; delivery is a status).\n- Billing: the recurring fee is executed by contract billing (billing_amount/interval on the contract, CTR- invoice series) — write payment terms in the clause, not invoice mechanics.\n- Standard terms: shared terms live on the public terms page — link {{terms_url}}, never duplicate them per template. is_public: true puts a finished document on that page (the name is shown, so it carries the version, not "draft"). A published version that agreements refer to is never rewritten: create the next version beside it, publish that one, and take the old off the page only when no running agreement names it.\n- Obligations: commitments with deadlines (delivery day, SLA reviews, notice windows) are numbered discrete clauses so manage_contract_obligation can track each one.\n- Signing: close with the e-signature block — issued by {{supplier.signatory}}; the customer signs electronically via the public link (name, e-mail, time and IP are recorded).\n- Renewal: set renewal_type/renewal_notice_days METADATA to match the renewal clause — contract_renewal_check reads the metadata, not the prose.\n\nPER-TYPE CHECKLIST:\n- service: parties · background/scope · service description (own § or Bilaga 1) · price WITH cadence ({{quote.lines}} or explicit) · term + binding + renewal · delivery/acceptance · SLA/support reference · liability cap · termination · {{terms_url}} · signature block.\n- nda: parties · definition of confidential information · permitted use · exclusions · confidentiality duration (survives termination) · return/destruction · no licence granted · signature block. No billing metadata.\n- employment: parties · role and duties · start {{start_date}} · salary · working hours · vacation · notice periods · confidentiality/IP · collective-agreement reference as [BRACKETS] if any.\n- lease: parties · leased object (Bilaga) · term · fee with cadence · care/insurance/risk · return condition · ownership marking and retention rights.\n- appendix (bilaga): references [HUVUDAVTALETS NUMMER] · states its precedence vs the main agreement · covers exactly ONE concern (data processing, third-party acknowledgement, power of attorney).\n\nDOCUMENTS THAT ALWAYS FOLLOW: when the body says that the general terms, a support guide or another fixed document is part of the agreement, list it in attached_templates — every agreement from the template is then born with it, labelled with the document\'s own name. A new version of such a document: create it beside the old one, then set attached_templates to the new one; an attached template cannot be archived before that. What differs per customer (a product specification) is attached to the agreement itself.\n\nWHEN A BODY REFERENCES A BILAGA, ATTACH IT. A main agreement that says "enligt Bilaga 1" and defines a precedence order is incomplete until that appendix exists on the contract — the customer would sign a reference to nothing. Author the appendix as a template here, then attach it to the actual agreement with manage_contract_appendix (action=create, template=<this template>, label matching the body\'s wording). The counterparty sees appendices in full on the signing page and the signature covers their content.\n\nMECHANICS: create is idempotent on name — an existing name returns already_existed = true; use action=update to change a body. description = the one line a salesperson reads in the picker (when to use this template). Write the body as the finished agreement, not a form: numbered clauses, a signature block.',
   },
   {
     name: 'contract_renewal_check',
@@ -210,7 +215,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
   },
   {
     name: 'create_service_from_contract',
-    description: 'Create the service (subscription, provider "contract") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer\'s services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per contract, a second call returns the existing one.',
+    description: 'Create the service (subscription, provider "contract") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer\'s services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per recurring line of the contract\'s quote, made once; a second call returns the existing ones.',
     category: 'commerce',
     handler: 'rpc:create_service_from_signed_contract',
     scope: 'internal',
@@ -219,7 +224,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'create_service_from_contract',
-        description: 'Create the service a signed, active contract should have (idempotent, one per contract).',
+        description: 'Create the services a signed, active contract should have (idempotent, one per recurring line of its quote).',
         parameters: {
           type: 'object',
           properties: {
@@ -229,7 +234,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'Signing a contract creates its service automatically. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider "contract": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider "manual", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time.',
+    instructions: 'Signing a contract creates its services automatically: one per recurring line of the quote it came from, with that line\'s product, variant and price — or one for the whole contract when it has no quote, or bills another amount than several lines add up to. The answer lists them under services. This skill exists for the contract that has none. It refuses a contract that is not both signed and active. The service is provider "contract": the CONTRACT invoices it (generate_contract_invoice), the subscription billing run skips it — never switch it to provider "manual", that would give one service two invoicers. Creating the service emits the usual subscription events (portal invite, automations), so run it deliberately, one contract at a time.',
   },
   {
     name: 'generate_contract_invoice',
@@ -251,7 +256,51 @@ const CONTRACT_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'The contract must be active. Emits the invoice on the CTR- document series (distinct from the customer INV- series and the SUB- subscription series). Run after the contract is signed/active; for renewal billing, invoke each period.',
+    instructions: 'Billing starts by itself when the first service of the contract is marked as delivered (mark_service_delivered), and the due invoices are then made every morning: run this only to invoice now. One line per delivered service, from its delivery day (part of a period by the day); a service awaiting delivery is not invoiced. The one-off fees of the quote are on the first invoice. Answers lines, total_cents and next_invoice_date. Refused before the next invoice date ("not due until") and when nothing is delivered. Numbered in the CTR- series. The customer is e-mailed the invoice by the automation "Agreement invoice to the customer": do not send it again yourself.',
+  },
+  {
+    name: 'send_contract_invoice',
+    description: 'E-mail the customer ONE invoice an agreement has made, with its PDF and the link to its page, in their language. Sent once per invoice: a second call answers skipped: "already_mailed" unless resend is true. Runs by itself on every agreement invoice (automation "Agreement invoice to the customer"). Use when: a customer says the agreement\'s invoice never arrived (resend: true); the automatic mail was refused and its cause is fixed. NOT for: making the invoice (generate_contract_invoice), issuing an invoice written by hand (manage_invoice send).',
+    category: 'commerce',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_contract_invoice',
+        description: 'E-mail the customer one agreement invoice, once.',
+        parameters: {
+          type: 'object',
+          properties: {
+            invoice_id: { type: 'string', description: 'UUID of the invoice' },
+            resend: { type: 'boolean', description: 'true = send it again although it was already mailed. Default false.' },
+          },
+          required: ['invoice_id'],
+        },
+      },
+    },
+    instructions: 'generate_contract_invoice answers invoice_id; manage_invoice list finds it too. A draft or cancelled invoice is skipped. Refused, with the cause in hint, when the invoice has no customer e-mail or the Public Site URL is not set. Without an e-mail provider the send is logged as simulated and reaches nobody (check_integrations tells). The stamp is invoices.emailed_at.',
+  },
+  {
+    name: 'send_contract_invoice_reminders',
+    description: 'E-mail the payment reminders that are due on agreement invoices: an invoice that was mailed, is unpaid, and has reached a day of its agreement\'s reminder plan (7 and 14 days after the due date unless the agreement says otherwise). One reminder per invoice and day in the plan, in the customer\'s language, with the PDF and the link. Runs by itself every morning (automation "Payment reminders on agreement invoices"). Use when: "send the payment reminders", "who is due a reminder" (dry_run), or the morning run was missed. NOT for: one invoice a person wants reminded now (the invoice page\'s Send reminder), invoices that belong to no agreement (send_dunning_reminders), or failed card payments on a subscription (dunning).',
+    category: 'commerce',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_contract_invoice_reminders',
+        description: 'E-mail the payment reminders that are due on agreement invoices.',
+        parameters: {
+          type: 'object',
+          properties: {
+            dry_run: { type: 'boolean', description: 'true = answer which reminders are due and which are held back, and send nothing. Default false.' },
+          },
+        },
+      },
+    },
+    instructions: 'Which invoice is due is the agreement\'s own plan: manage_contract billing_reminders_enabled (the switch) and billing_reminder_offsets (days from the due date; negative = before it). Rules the answer follows: only the newest day of the plan that has come is sent (never a burst); a day that passed more than three days ago is never sent in hindsight; nobody is reminded twice within two days, whoever sent the last one. The answer: reminders_sent, reminders_failed, results [{invoice_number, to, days_from_due, sent, error}], and held [{invoice_number, why}] — never_mailed (the customer was never e-mailed the invoice: send it first, send_contract_invoice) or no_email (give the agreement a counterparty e-mail). Refused, with the cause in hint, when the Public Site URL is not set. Without an e-mail provider the send is logged as simulated and reaches nobody (see check_integrations).',
   },
   {
     name: 'get_contract_content',
@@ -301,7 +350,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
   },
   {
     name: 'send_contract_for_signature',
-    description: 'Send a contract for signature: mark it pending_signature, issue the public signing link and E-MAIL it to the counterparty (counterparty_email) in their language — the answer says email_sent and, when nothing went out, why (email_error). Use when: admin or operator wants to send a finished contract to the counterparty for signing. Snapshots the current version, returns a /contract/:token URL the counterparty can visit to accept/reject without logging in. Refused while the agreement or an appendix still carries an unrendered {{token}} or an unresolved [BRACKET] — the error lists each one per part; fill them in and send again. An appendix the text names but nothing carries comes back as a warning. NOT for: creating contracts (use manage_contract) or signing on behalf of someone (signing must be done by the actual signer).',
+    description: 'Send a contract for signature: mark it pending_signature, issue the public signing link and E-MAIL it to the counterparty (counterparty_email) in the agreement\'s language — the answer says email_sent and, when nothing went out, why (email_error). Use when: admin or operator wants to send a finished contract to the counterparty for signing. Snapshots the current version, returns a /contract/:token URL the counterparty can visit to accept/reject without logging in. Refused while the agreement or an appendix still carries an unrendered {{token}} or an unresolved [BRACKET] — the error lists each one per part; fill them in and send again. An appendix the text names but nothing carries comes back as a warning. NOT for: creating contracts (use manage_contract) or signing on behalf of someone (signing must be done by the actual signer).',
     category: 'commerce',
     handler: 'db:contracts',
     scope: 'internal',
@@ -417,6 +466,22 @@ const CONTRACT_AUTOMATIONS: AutomationSeed[] = [
     skill_name: 'run_contract_billing',
     skill_arguments: {},
   },
+  {
+    name: 'Agreement invoice to the customer',
+    description: 'When an agreement makes an invoice (the morning billing, a person in the admin or an agent), e-mail it to the customer with its PDF and the link to its page. Once per invoice. Switch this off if invoices are sent from somewhere else.',
+    trigger_type: 'event',
+    trigger_config: { event: 'contract.invoiced' },
+    skill_name: 'send_contract_invoice',
+    skill_arguments: { invoice_id: '{{event.payload.invoice_id}}' },
+  },
+  {
+    name: 'Payment reminders on agreement invoices',
+    description: 'Every morning, e-mail a payment reminder for each agreement invoice that is unpaid and has reached a day of its agreement\'s reminder plan (7 and 14 days after the due date unless the agreement says otherwise). Once per invoice and day; never for a day that passed more than three days ago. The switch and the days are on each agreement, under Billing. Switch this off if reminders are sent from somewhere else.',
+    trigger_type: 'cron',
+    trigger_config: { cron: '15 7 * * *', expression: '15 7 * * *' },
+    skill_name: 'send_contract_invoice_reminders',
+    skill_arguments: {},
+  },
 ];
 
 export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
@@ -431,7 +496,7 @@ export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
   inputSchema: contractsInputSchema,
   outputSchema: contractsOutputSchema,
 
-  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
+  skills: ['manage_contract', 'list_contract_templates', 'contract_renewal_check', 'generate_contract_invoice', 'send_contract_invoice', 'send_contract_invoice_reminders', 'get_contract_content', 'search_contracts', 'send_contract_for_signature', 'list_contract_documents', 'run_contract_billing'],
   data: {
     tables: [
       'contract_signatures',

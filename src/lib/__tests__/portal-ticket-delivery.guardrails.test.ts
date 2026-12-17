@@ -112,7 +112,10 @@ describe('the portal never trusts client-passed identity', () => {
 });
 
 describe('delivery flip is staff-only and one-way', () => {
-  const deliver = fnBody('mark_service_delivered');
+  // The live one: it starts the invoicing since 2026-12-15.
+  const live = readFileSync(resolve(__dirname, '../../../supabase/migrations/20261215220000_den-levererade-tjansten-faktureras.sql'), 'utf-8');
+  const at = live.indexOf('FUNCTION public.mark_service_delivered(\n');
+  const deliver = live.slice(at, live.indexOf('$$;', at));
 
   it('is gated to service_role or staff', () => {
     expect(deliver).toMatch(/auth\.role\(\)\s*=\s*'service_role'\s*OR\s*is_staff\(auth\.uid\(\)\)/);

@@ -241,6 +241,32 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
   },
   // ── Manual / invoice-driven subscriptions (B2B) ──
   {
+    name: 'mark_service_delivered',
+    description: 'Mark a service born from a signed agreement as delivered, and start invoicing the agreement. Use when: the customer\'s service is installed or switched on ("the fibre is live", "levererad") and its subscription has status provisioning. NOT for: creating the service (create_service_from_contract), a subscription without an agreement (create_manual_subscription, active from birth), invoicing right now (generate_contract_invoice).',
+    category: 'commerce',
+    handler: 'rpc:mark_service_delivered',
+    scope: 'internal',
+    trust_level: 'notify',
+    tool_definition: {
+      type: 'function',
+      risk: 'medium',
+      function: {
+        name: 'mark_service_delivered',
+        description: 'A service under delivery is delivered; the agreement starts to invoice it from that day.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_subscription_id: { type: 'string', description: 'UUID of the subscription (list_subscriptions returns it)' },
+            p_delivered_on: { type: 'string', description: 'The day the customer got it, YYYY-MM-DD. Default today; never a future date.' },
+            p_start_billing: { type: 'boolean', description: 'false = do not start invoicing the agreement. Default true.' },
+          },
+          required: ['p_subscription_id'],
+        },
+      },
+    },
+    instructions: 'Only a person who knows can say that a service is delivered: never conclude it from an agreement or a date. The answer says what happened to the invoicing under billing: started (the first invoice is made the next morning and e-mailed to the customer), joins (the agreement already invoices: this service is on the next invoice, from its delivery day), off, no_recurring_fee, invoicing_off, agreement_not_active. An agreement with a later billing_next_date keeps it. Delivery cannot be undone.',
+  },
+  {
     name: 'create_manual_subscription',
     description: 'Create a recurring subscription billed by invoice (not via Stripe card). Use when: B2B customer signs a service plan paid by invoice (telecom plans, retainers, hosted services). NOT for: online card checkout (use Stripe checkout flow instead).',
     category: 'commerce',
@@ -533,6 +559,29 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
   },
 
   {
+    name: 'send_service_delivered',
+    description: 'E-mail the customer that ONE service is delivered: which service, from which day, the agreement it belongs to, and that it is invoiced from that day when the agreement invoices. Sent once per service, in the agreement\'s language. Runs by itself when a service is marked as delivered (automation "Delivery notice to the customer"). Use when: the customer should be told again (resend) or the automation is off and a person asks for the notice. NOT for: marking the service delivered (mark_service_delivered — the notice follows by itself), the invoice (send_contract_invoice), or a service that is not delivered yet.',
+    category: 'subscriptions',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_service_delivered',
+        description: 'E-mail the customer that one service is delivered — once.',
+        parameters: {
+          type: 'object',
+          properties: {
+            subscription_id: { type: 'string', description: 'UUID of the service (subscription_id from mark_service_delivered or list_subscriptions).' },
+            resend: { type: 'boolean', description: 'true = send it again although the customer was already told, or although the delivery day is more than three days back. Default false.' },
+          },
+          required: ['subscription_id'],
+        },
+      },
+    },
+    instructions: 'The answer says what happened: sent "delivered" with emailed_to, or skipped with the reason — not_delivered, service_not_running, no_customer_email, already_told, delivered_long_ago (the delivery day is more than three days back: a correction of the records is not news; resend: true if the customer should hear it anyway). Without an e-mail provider the send is logged as simulated and reaches nobody (see check_integrations).',
+  },
+  {
     name: 'run_subscription_billing',
     description: 'Invoice every manual subscription whose next invoice date has arrived (runs trial conversions first). Use when: running the daily subscription billing sweep — the Subscription Billing automation calls this. Takes no arguments. NOT for: invoicing one subscription (generate_subscription_invoice); Stripe subscriptions, which Stripe bills itself.',
     category: 'subscriptions',
@@ -547,6 +596,14 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
 ];
 
 const SUBSCRIPTIONS_AUTOMATIONS: AutomationSeed[] = [
+  {
+    name: 'Delivery notice to the customer',
+    description: 'When a service is marked as delivered (by a person or an agent), e-mail the customer that it is delivered and from which day, in the agreement\'s language. Once per service; a delivery day entered more than three days back is not mailed. Switch this off if you tell customers about deliveries yourself.',
+    trigger_type: 'event',
+    trigger_config: { event: 'subscription.delivered' },
+    skill_name: 'send_service_delivered',
+    skill_arguments: { subscription_id: '{{event.payload.subscription_id}}' },
+  },
   {
     name: 'Portal invitation for a new service',
     description: 'When a service is created by hand for a customer, invite the customer to the portal so they can see it, its invoices and their agreements. Once per address: a customer who already has an account is mailed nothing, a cancelled service invites nobody. A signed agreement invites its customer itself.',
@@ -596,6 +653,7 @@ export const subscriptionsModule = defineModule<Input, Output>({
     'record_churn_reason',
     'manage_winback_campaign',
     'list_winback_campaigns',
+    'mark_service_delivered',
     'create_manual_subscription',
     'generate_subscription_invoice',
     'cancel_manual_subscription',
@@ -605,6 +663,7 @@ export const subscriptionsModule = defineModule<Input, Output>({
     'escalate_dunning',
     'run_trial_conversions',
     'run_subscription_billing',
+    'send_service_delivered',
   ],
   data: {
     tables: [

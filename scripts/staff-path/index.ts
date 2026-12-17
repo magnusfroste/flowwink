@@ -341,18 +341,116 @@ async function contactToDeal(s: Scenario, browser: Browser, cfg: StackConfig, ad
     await snap(page, 'contact-made');
 
     await page.getByRole('button', { name: /^create deal$/i }).first().click();
-    const value = page.locator('#value');
-    if (!step.check('a deal can be opened from the contact', await value.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'the deal dialog did not open')) { await snap(page, 'deal-dialog'); return step.result(); }
-    await value.fill('25000');
-    await page.getByRole('dialog').getByRole('button', { name: /create deal/i }).click();
+    const dealDialog = page.getByTestId('deal-dialog');
+    if (!step.check('a deal can be opened from the contact', await dealDialog.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'the deal dialog did not open')) { await snap(page, 'deal-dialog-missing'); return step.result(); }
+    // The dialog opens on what is being sold; a deal that is only a figure is one click away.
+    await dealDialog.getByRole('button', { name: /only an estimated value/i }).click();
+    await dealDialog.locator('#deal-estimate').fill('25000');
+    await dealDialog.getByRole('button', { name: /create deal/i }).click();
     const deal = await until(
-      () => s.one<{ value_cents: number; stage: string }>('select d.value_cents, d.stage::text as stage from deals d where d.lead_id = $1', [made!.id]),
+      () => s.one<{ value_cents: number; stage: string }>('select d.value_cents::float8 as value_cents, d.stage::text as stage from deals d where d.lead_id = $1', [made!.id]),
       (d) => d.value_cents > 0,
     );
     await snap(page, 'deal-made');
     step.check('the deal carries what the person typed: 25 000 kr', deal?.value_cents === 2_500_000, `deals row: ${JSON.stringify(deal)}`);
+    // FINDING 2026-12-16: a deal made by hand was born in Proposal, the column a sent quote moves a deal to.
+    step.check('a new deal starts in the board\'s first column', deal?.stage === 'lead', `stage: ${deal?.stage}`);
     const moved = await until(lead, (l) => l.status === 'opportunity');
     step.check('the contact becomes an opportunity', !!moved, `leads.status is ${(await lead())?.status}`);
+    step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    await ctx.close();
+  }
+  return step.result();
+}
+
+/**
+ * A person prices a deal as it is sold: a service by the month, a one-off fee, a term.
+ * FINDING 2026-12-16: the dialog asked for "Value" and nothing else. 24 000 kr a month
+ * was typed as 24 000, the board showed twelve times that, and the months were first
+ * asked for on the quote. There were two dialogs, one on the contact and one here.
+ */
+async function dealByHand(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
+  const step = new Step('deal: a monthly service, a one-off fee and a term, priced in the dialog');
+  const email = `hand-deal-${s.tag}@example.test`;
+  const name = `Handväg Affär ${s.tag}`;
+  const productName = `Fibre hand ${s.tag}`;
+  const made = await s.skill('manage_product', { action: 'create', name: productName, price_cents: 2_400_000, type: 'recurring' });
+  if (!step.check('there is a service sold at 24 000 kr a month', made.ok, made.error)) return step.result();
+  const productId = s.idOf(made.data, 'product');
+  await s.sql('update products set default_term_months = 36 where id = $1', [productId]);
+  const ctx = await signedIn(browser, cfg, admin);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
+  type Row = { id: string; value_cents: number; term_months: number | null; value_source: string; product_id: string | null; lines: Array<{ description: string; unit_price_cents: number; recurrence?: string }>; leads: string };
+  const row = () => s.one<Row>(
+    `select d.id, d.value_cents::float8 as value_cents, d.term_months, d.value_source, d.product_id, d.line_items as lines,
+            (select count(*) from leads where email = $1)::text as leads
+       from deals d join leads l on l.id = d.lead_id where l.email = $1 order by d.created_at desc limit 1`, [email]);
+  const squeezed = (text: string) => text.replace(/[\u00a0\u202f\s]/g, '');
+  try {
+    await page.goto(`${base}/admin/deals`, { waitUntil: 'domcontentloaded' });
+    const newDeal = page.getByRole('button', { name: /new deal/i }).first();
+    if (!step.check('the deals page opens for the person', await newDeal.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), `no "New Deal" button; page errors: ${errors.join(' | ') || 'none'}`)) { await snap(page, 'deals-not-open'); return step.result(); }
+    await newDeal.click();
+    const dialog = page.getByTestId('deal-dialog');
+    if (!step.check('the deal dialog opens', await dialog.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false), 'no deal dialog')) { await snap(page, 'deal-dialog-missing'); return step.result(); }
+    // The customer is chosen or made in place, as on a quote and an invoice.
+    await dialog.getByTestId('customer-new-toggle').click();
+    await dialog.locator('#customer-name').fill(name);
+    await dialog.locator('#customer-email').fill(email);
+
+    await dialog.getByTestId('deal-line-product').first().click();
+    await page.getByRole('option', { name: new RegExp(productName) }).click();
+    step.check('the price says it is per month', await dialog.getByText('Price per month', { exact: true }).first().waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false), 'no "Price per month" label after choosing a monthly service');
+    const term = dialog.getByTestId('deal-term');
+    step.check('the contract term is asked for, starting at the service\'s usual 36 months', await term.waitFor({ state: 'visible', timeout: 5_000 }).then(() => term.inputValue(), () => '') === '36', `term field: "${await term.inputValue().catch(() => 'absent')}"`);
+    const first = squeezed(await dialog.getByTestId('deal-calculation').innerText());
+    step.check('the dialog shows what 24 000 a month for 36 months comes to', /24[.,]?000\D*permonth×36months=\D*864[.,]?000/.test(first) && /288[.,]?000\D*peryear/.test(first), first);
+
+    await dialog.getByTestId('deal-add-line').click();
+    await dialog.getByTestId('deal-line-description').last().fill('Installation');
+    await dialog.getByTestId('deal-line-price').nth(1).fill('5000');
+    const both = squeezed(await dialog.getByTestId('deal-calculation').innerText());
+    step.check('a one-off fee is added to the order value, not to the month', /5[.,]?000\D*once/.test(both) && /Ordervalue\D*869[.,]?000/.test(both) && /288[.,]?000\D*peryear/.test(both), both);
+    await snap(page, 'deal-dialog');
+
+    await dialog.getByTestId('deal-save').click();
+    const born = await until(row, (r) => !!r.id);
+    if (!step.check('the deal is created, and the customer with it', !!born && born.leads === '1', `deals row: ${JSON.stringify(born ?? null)}`)) { await snap(page, 'deal-not-created'); return step.result(); }
+    step.check('the row carries both lines, the term and the order value: 24 000 × 36 + 5 000',
+      born!.value_cents === 86_900_000 && born!.term_months === 36 && born!.value_source === 'estimate' && born!.product_id === productId
+        && born!.lines.map((l) => `${l.description}=${l.unit_price_cents}/${l.recurrence ?? 'one_time'}`).join('; ') === `${productName}=2400000/month; Installation=500000/one_time`,
+      JSON.stringify(born));
+
+    await page.goto(`${base}/admin/deals/${born!.id}`, { waitUntil: 'domcontentloaded' });
+    const card = page.getByTestId('deal-value');
+    if (!step.check('the deal page shows what is being sold', await card.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "What is being sold" on the deal')) { await snap(page, 'deal-page-missing'); return step.result(); }
+    const shown = squeezed(await card.innerText());
+    step.check('with the lines, the term, the calculation and that it is an estimate',
+      shown.includes(squeezed(productName)) && shown.includes('Installation') && /Contractterm:36months/.test(shown) && /Ordervalue\D*869[.,]?000/.test(shown) && /Estimate/.test(shown), shown);
+    const header = squeezed(await page.getByTestId('deal-header-value').innerText().catch(() => ''));
+    step.check('the amount at the top says what it is', /869[.,]?000\D*ordervalue/.test(header) && /24[.,]?000\D*\/mo/.test(header) && /36months/.test(header), header);
+    await page.screenshot({ path: join(OUT_DIR, 'deal-page.png'), fullPage: true }).catch(() => {});
+
+    // The same dialog changes the deal.
+    await page.getByTestId('deal-edit').click();
+    const edit = page.getByTestId('deal-dialog');
+    const editTerm = edit.getByTestId('deal-term');
+    if (!step.check('Edit opens the same dialog with the deal in it', await editTerm.waitFor({ state: 'visible', timeout: 10_000 }).then(() => editTerm.inputValue(), () => '') === '36' && await edit.getByTestId('deal-line').count() === 2, `term "${await editTerm.inputValue().catch(() => 'absent')}", ${await edit.getByTestId('deal-line').count()} lines`)) { await snap(page, 'deal-edit'); return step.result(); }
+    await editTerm.fill('24');
+    await snap(page, 'deal-edit');
+    await edit.getByTestId('deal-save').click();
+    const changed = await until(row, (r) => r.term_months === 24);
+    step.check('24 months instead: the order value follows, 24 000 × 24 + 5 000', changed?.value_cents === 58_100_000 && changed.lines.length === 2, JSON.stringify(changed ?? await row()));
+
+    // The board says what the figure is.
+    await page.goto(`${base}/admin/deals`, { waitUntil: 'domcontentloaded' });
+    const mine = page.locator('a, div').filter({ hasText: name }).filter({ hasText: /\/mo/ }).last();
+    const onBoard = await mine.waitFor({ state: 'visible', timeout: 30_000 }).then(() => mine.innerText(), () => '');
+    step.check('the card on the board carries the price per month and the term', /24[.,]?000\D*\/mo/.test(squeezed(onBoard)) && /24months/.test(squeezed(onBoard)), squeezed(onBoard).slice(0, 300));
+    await snap(page, 'deal-board');
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();
@@ -423,6 +521,266 @@ async function ticketByHand(s: Scenario, browser: Browser, cfg: StackConfig, adm
   return step.result();
 }
 
+/**
+ * A service business by hand: a deal for a service → its quote, with the variant
+ * picked and the price typed → a second service → the agreement → the signature.
+ * Optic's chain, done by the person who sells. Two services come out.
+ */
+async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, admin: FixtureUser, base: string): Promise<StepResult> {
+  const step = new Step('service: deal → quote with variants → agreement → one service per line → delivered → invoiced');
+  const email = `hand-service-${s.tag}@example.test`;
+  const must = async (name: string, skill: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const r = await s.skill(skill, args);
+    return step.check(name, r.ok, r.error) ? r.data : null;
+  };
+  const lead = await must('there is a lead', 'add_lead', { email, name: `Handväg Tjänst ${s.tag}`, source: 'form' });
+  // Without a price of its own, as a service sold by quote is.
+  const internet = await must('a service is sold by the month, without a list price', 'manage_product', { action: 'create', name: `Internet hand ${s.tag}`, price_cents: 0, type: 'recurring' });
+  const colo = await must('and another', 'manage_product', { action: 'create', name: `Colocation hand ${s.tag}`, price_cents: 0, type: 'recurring' });
+  // Known by name only, as a customer is when the first quote goes out.
+  const customer = await must('the contact\'s company is known by name only', 'manage_company', { action: 'create', name: `Handväg Kund AB ${s.tag}` });
+  if (!lead || !internet || !colo || !customer) return step.result();
+  const companyId = s.idOf(customer, 'company');
+  await s.sql('update leads set company_id = $1 where id = $2', [companyId, s.idOf(lead, 'lead')]);
+  const ids = { internet: s.idOf(internet, 'product'), colo: s.idOf(colo, 'product') };
+  if (!await must('the first comes in two variants', 'manage_variant', { p_action: 'generate', p_product_id: ids.internet, p_attributes: [{ name: `Typ ${s.tag}`, values: ['Open', 'Dedicated'] }] })) return step.result();
+  if (!await must('the second in one', 'manage_variant', { p_action: 'generate', p_product_id: ids.colo, p_attributes: [{ name: `Plats ${s.tag}`, values: ['Network'] }] })) return step.result();
+  if (!await must('there is an order template', 'manage_contract_template', { action: 'create', name: `Order hand ${s.tag}`, contract_type: 'service', language: 'sv',
+    body_markdown: `# Order {{contract.number}}\n\n{{counterparty.name}}, org.nr {{counterparty.org_number}}, {{counterparty.address}}, beställer tjänsterna nedan enligt leverantörens allmänna villkor.\n\n## Avgifter\n\n{{quote.lines}}` })) return step.result();
+  const deal = await must('there is a deal', 'manage_deal', { action: 'create', lead_id: s.idOf(lead, 'lead'), title: `Internet ${s.tag}` });
+  if (!deal) return step.result();
+  const dealId = s.idOf(deal, 'deal');
+  await s.sql('update deals set product_id = $2 where id = $1', [dealId, ids.internet]);
+
+  const before = await s.one<{ value: Record<string, unknown> }>("select value from site_settings where key = 'quotes'");
+  const ctx = await signedIn(browser, cfg, admin);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
+  try {
+    await s.sql(`insert into site_settings (key, value) values ('quotes', '{"accept_behavior":"contract"}'::jsonb)
+      on conflict (key) do update set value = coalesce(site_settings.value, '{}'::jsonb) || excluded.value`);
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const create = page.getByRole('button', { name: /create quote/i }).first();
+    if (!step.check('the deal offers a quote', await create.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Create Quote" on the deal')) { await snap(page, 'service-deal'); return step.result(); }
+    // FINDING 2026-12-17: the deal page listed quotes and nothing after them, and said nothing about what was next.
+    // "Create Quote" opened a dialog that asked for one optional date, so a quote went out with no last day.
+    const nextStep = async () => {
+      const line = page.getByTestId('deal-next-step');
+      return line.waitFor({ state: 'visible', timeout: 45_000 }).then(() => line.innerText(), () => '');
+    };
+    const first = await nextStep();
+    step.check('a deal with no quote says a quote is next', /Next: a quote for the customer\./.test(first), first || 'no next step on the deal');
+    await create.click();
+    type Line = { description: string; unit_price_cents: number; recurrence?: string; product_id?: string; variant_id?: string };
+    const read = () => s.one<{ id: string; line_items: Line[]; total_cents: number; days: number | null }>(
+      'select id, line_items, total_cents, (valid_until - public.platform_today()) as days from quotes where deal_id = $1', [dealId]);
+    const quote = await until(read, (q) => !!q.id);
+    const landed = !!quote && await page.waitForURL(new RegExp(`/admin/quotes/${quote.id}$`), { timeout: 30_000 }).then(() => true, () => false);
+    step.check('Create Quote makes the draft and opens it, with no dialog in between', landed && await page.getByRole('dialog').count() === 0, page.url());
+    step.check('the quote is born with a last day, thirty days on', quote?.days === 30, `valid for ${quote?.days} days`);
+    // FINDING 2026-12-15: only the product's name came along, so a monthly service was quoted as a one-off.
+    if (!step.check('the quote\'s first line is the deal\'s service, by the month', quote?.line_items?.[0]?.product_id === ids.internet && quote.line_items[0].recurrence === 'month', JSON.stringify(quote?.line_items))) return step.result();
+
+    await page.goto(`${base}/admin/quotes/${quote!.id}`, { waitUntil: 'domcontentloaded' });
+    const variant = page.getByRole('combobox', { name: 'Variant' }).first();
+    if (!step.check('the line asks which variant', await variant.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), errors.join(' | ') || 'no variant choice on the line')) { await snap(page, 'service-quote'); return step.result(); }
+    await variant.click();
+    await page.getByRole('option', { name: 'Open', exact: true }).click();
+    await page.getByPlaceholder(/^Price/).first().fill('12500');
+    await page.getByText('Add from product…').click();
+    await page.getByRole('option', { name: new RegExp(`Colocation hand ${s.tag} – Network`) }).click();
+    await page.getByPlaceholder(/^Price/).nth(1).fill('4000');
+    await page.getByRole('button', { name: /save changes/i }).click();
+    // FINDING 2026-12-15: Save put the product's own price back — 0 kr for a service without one.
+    const saved = await until(read, (q) => q.line_items.length === 2 && q.line_items.every((l) => !!l.variant_id), 20);
+    await snap(page, 'service-quote');
+    if (!step.check('Save keeps both variants and the prices that were typed',
+      !!saved && saved.line_items.map((l) => `${l.description}=${l.unit_price_cents}/${l.recurrence}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/month; Colocation hand ${s.tag} – Network=400000/month`,
+      JSON.stringify((await read())?.line_items))) return step.result();
+
+    // The customer's acceptance has its own steps (customer path); here it is a fact.
+    await s.sql('update quotes set default_term_months = 36 where id = $1', [quote!.id]);
+    // FINDING 2026-12-16: the mail read the agents' table only, so a quote written in the admin was mailed without its lines.
+    const sentQuote = await s.skill('manage_quote', { action: 'send', id: quote!.id });
+    const offer = await s.mail(email);
+    const told = (offer?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ').replace(/\s+/g, ' ');
+    step.check('the mailed quote has the lines, per month, and the term', sentQuote.ok && told.includes(`Colocation hand ${s.tag}`) && /12.500[,.]00[^/]{0,8}\/ (month|månad)/.test(told) && /20.625[,.]00[^/]{0,8}\/ (month|månad)/.test(told) && /36 (months|månader)/.test(told) && /742.500[,.]00/.test(told), sentQuote.error || told.slice(0, 900) || 'no mail');
+    const offerLink = offer?.links.find((l) => /\/quote\/[^/]+$/.test(new URL(l).pathname));
+    if (step.check('the mail carries the link to the quote', !!offerLink, JSON.stringify(offer?.links ?? []))) {
+      const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const customer = await visitor.newPage();
+      await customer.goto(`${base}${new URL(offerLink!).pathname}`, { waitUntil: 'domcontentloaded' });
+      const term = await customer.getByText(/36 (months|månader)/).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
+      const read = (await customer.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
+      step.check('the customer reads that the price is per month, and for how long', term && /20.625[,.]00[^/\n]{0,8}\/ (month|månad)/.test(read) && /742.500[,.]00/.test(read), read.slice(0, 700));
+      await customer.screenshot({ path: join(OUT_DIR, 'service-quote-as-customer.png'), fullPage: true }).catch(() => {});
+      await visitor.close();
+    }
+    // FINDING 2026-12-16: the quote went out and the deal sat where it had been dragged last; the deal page
+    // offered four stages on a board of seven.
+    const stand = () => s.one<{ stage: string; source: string; contact: string }>(
+      'select d.stage::text as stage, d.value_source as source, l.status::text as contact from deals d join leads l on l.id = d.lead_id where d.id = $1', [dealId]);
+    step.check('the sent quote moved the deal to Proposal', (await stand())?.stage === 'proposal', JSON.stringify(await stand()));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const why = page.getByTestId('deal-moved-because');
+    const said = await why.waitFor({ state: 'visible', timeout: 45_000 }).then(() => why.innerText(), () => '');
+    step.check('the deal page says it moved by itself, and why', /Moved here by itself: Quote .+ was sent to the customer\./.test(said), said || errors.join(' | ') || 'no reason beside the stage');
+    const waiting = await nextStep();
+    step.check('the deal says it waits for the customer, and until when the quote holds', /Waiting for the customer's answer to QUO-.+, sent .+\. Valid until .+\./.test(waiting), waiting || 'no next step');
+    await page.getByRole('combobox', { name: 'Stage' }).click();
+    const offered = await page.getByRole('option').allInnerTexts();
+    await snap(page, 'deal-moved');
+    step.check('the stage can be set to any column of the board', ['New', 'Qualified', 'Proposal', 'Negotiation'].every((n) => offered.includes(n)) && offered.length >= 7, offered.join(', '));
+    await page.keyboard.press('Escape');
+
+    await s.sql("update quotes set status = 'accepted', accepted_at = now() where id = $1", [quote!.id]);
+    step.check('the accepted quote moved it to Negotiation: the agreement is next', (await stand())?.stage === 'negotiation', JSON.stringify(await stand()));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const accepted = await nextStep();
+    step.check('the deal says the customer accepted and the agreement is next', /The customer accepted QUO-.+\. Next: the agreement\./.test(accepted), accepted || 'no next step');
+    const draft = page.getByTestId('deal-next-step').getByRole('link', { name: /draft the agreement/i });
+    if (!step.check('and offers it', await draft.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), 'no "Draft the agreement" on the deal')) { await snap(page, 'service-accepted'); return step.result(); }
+    await draft.click();
+    if (!step.check('the step opens the quote with the agreement dialog on it',
+      await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false) && new RegExp(`/admin/quotes/${quote!.id}$`).test(page.url()),
+      `${page.url()} ${errors.join(' | ')}`)) { await snap(page, 'service-accepted'); return step.result(); }
+    // FINDING 2026-12-15: "Blank contract" was offered and always refused, and the dialog forgot the template when the page redrew.
+    await page.getByRole('dialog').getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: `Order hand ${s.tag}` }).click();
+    // FINDING 2026-12-16: the draft read "[KUNDENS ORGNR]" and "[KUNDENS ADRESS]". Nothing had asked; the dialog
+    // asked instead for a type, a status, a renewal and notes that the draft never took.
+    const draftDialog = page.getByRole('dialog');
+    const asked = await draftDialog.getByTestId('contract-draft-asks').waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    const labels = await draftDialog.locator('label').allInnerTexts();
+    step.check('the draft asks for the org number and the address the text needs, and says where they are kept',
+      asked && labels.includes('Org number') && labels.includes('Address') && (await draftDialog.getByTestId('contract-draft-asks').innerText()).includes(`Saved on Handväg Kund AB ${s.tag}`),
+      asked ? await draftDialog.getByTestId('contract-draft-asks').innerText() : errors.join(' | ') || 'the dialog asked for nothing');
+    step.check('and for nothing the draft does not take', !labels.some((l) => ['Type', 'Status', 'Renewal', 'Notice Days', 'Notes'].includes(l.trim())), labels.join(', '));
+    if (asked) {
+      await draftDialog.getByLabel('Org number', { exact: true }).fill('556677-8899');
+      await draftDialog.getByLabel('Address', { exact: true }).fill('Storgatan 1, 111 22 Stockholm');
+    }
+    await snap(page, 'service-agreement');
+    await draftDialog.getByRole('button', { name: /draft from template/i }).click();
+    const contract = await until(
+      () => s.one<{ id: string; a: string | null; i: string | null; b: string }>('select id, billing_amount_cents as a, billing_interval as i, body_markdown as b from contracts where quote_id = $1', [quote!.id]), (c) => !!c.id && c.a != null);
+    if (!step.check('the agreement knows its quote and bills both services', `${contract?.a}/${contract?.i}` === '1650000/month', `the agreement: ${JSON.stringify(contract).slice(0, 300)}`)) return step.result();
+    const opened = await page.waitForURL(new RegExp(`/admin/contracts/${contract!.id}$`), { timeout: 30_000 }).then(() => true, () => false);
+    step.check('the draft opens: it is the next thing to read', opened, page.url());
+    step.check('its text names the customer with the org number and the address, no bracket left',
+      contract!.b.includes(`Handväg Kund AB ${s.tag}, org.nr 556677-8899, Storgatan 1, 111 22 Stockholm,`) && !/KUNDENS/.test(contract!.b), contract!.b.slice(0, 300));
+    const kept = await s.one<{ v: string | null }>(`select org_number || '|' || address as v from companies where id = $1`, [companyId]);
+    step.check('and the company keeps both, so the next agreement does not ask', kept?.v === '556677-8899|Storgatan 1, 111 22 Stockholm', JSON.stringify(kept));
+
+    // FINDING 2026-12-15: the editor had no tables. One corrected word saved the price list as "PostAntalÀ-pris…", which is what the customer signs.
+    await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
+    const text = page.locator('.ProseMirror').first();
+    const priceList = await text.locator('table tr').nth(2).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    await snap(page, 'service-agreement-text');
+    if (step.check('the agreement\'s text shows the price list as a table', priceList, 'no table with the two services in the editor')) {
+      await text.getByRole('heading', { level: 1 }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' rättad');
+      const body = await until(() => s.one<{ b: string }>('select body_markdown as b from contracts where id = $1', [contract!.id]), (c) => c.b.includes('rättad'), 20);
+      step.check('correcting a word keeps it', /^\| Internet hand .* \| 1 \| 12.500,00/m.test(body?.b ?? ''), (body?.b ?? 'the edit was not saved').slice(0, 600));
+    }
+
+    const services = await s.asService<{ id: string }>('select public.create_subscription_from_contract($1) as id', [contract!.id]);
+    const born = await s.sql<{ n: string; a: number; v: string | null; s: string }>('select product_name as n, unit_amount_cents as a, variant_id as v, status::text as s from subscriptions where contract_id = $1 order by contract_line', [contract!.id]);
+    step.check('the customer gets one service per line, each with its name, price and variant',
+      services.length === 1 && born.map((b) => `${b.n}=${b.a}/${b.s}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/provisioning; Colocation hand ${s.tag} – Network=400000/provisioning` && born.every((b) => !!b.v),
+      JSON.stringify(born));
+
+    // The signature has its own steps too.
+    await s.sql("update contracts set status = 'active', signed_at = now() where id = $1", [contract!.id]);
+    // FINDING 2026-12-16: the customer signed and the deal stayed in Negotiation.
+    const signedDeal = await stand();
+    step.check('the signature won the deal and made the contact a customer', `${signedDeal?.stage}|${signedDeal?.source}|${signedDeal?.contact}` === 'closed_won|signed|customer', JSON.stringify(signedDeal));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const wonWhy = page.getByTestId('deal-moved-because');
+    const wonSaid = await wonWhy.waitFor({ state: 'visible', timeout: 45_000 }).then(() => wonWhy.innerText(), () => '');
+    const badge = await page.getByTestId('deal-value-source').innerText().catch(() => '');
+    await page.screenshot({ path: join(OUT_DIR, 'deal-won.png'), fullPage: true }).catch(() => {});
+    step.check('the deal page shows it won by the signed agreement, its figures Signed', /Agreement .+ was signed\./.test(wonSaid) && badge.trim() === 'Signed', `${wonSaid} / ${badge}`);
+    const toDeliver = await nextStep();
+    const parts = ['Quotes', 'Agreement', 'Services'].map((n) => page.getByRole('region', { name: n, exact: true }));
+    const shown = (await Promise.all(parts.map((r) => r.innerText().catch(() => '')))).join('\n');
+    step.check('and that delivery is next: two services wait', /is signed\. Next: deliver\. 2 services are waiting to be marked as delivered\./.test(toDeliver), toDeliver || 'no next step');
+    step.check('the deal lists its quote by the month, its agreement and both services',
+      /QUO-.+16.500.kr \/ month · 36 months/s.test(shown) && /AGR-.+Signed/s.test(shown) && shown.includes(`Internet hand ${s.tag} – Open`) && shown.includes(`Colocation hand ${s.tag} – Network`) && /Waiting for delivery/.test(shown),
+      shown.slice(0, 600) || 'the deal lists nothing');
+    await page.goto(`${base}/admin/subscriptions`, { waitUntil: 'domcontentloaded' });
+    const row = page.getByRole('row').filter({ hasText: `Colocation hand ${s.tag}` }).first();
+    const listed = await row.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+    step.check('the admin lists it as billed by its contract, not by Stripe', listed && /billed by its contract/.test(await row.innerText()), listed ? await row.innerText() : 'the service is not in the list');
+    await snap(page, 'service-list');
+
+    // FINDING 2026-12-15: "Mark as delivered" changed a word. The invoicing was switched on by hand, on another page.
+    await row.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: /mark as delivered/i }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Delivered on').waitFor({ state: 'visible', timeout: 15_000 });
+    await snap(page, 'service-deliver');
+    await dialog.getByRole('button', { name: 'Mark as delivered' }).click();
+    const started = await until(() => s.one<{ on: boolean }>('select billing_enabled as on from contracts where id = $1', [contract!.id]), (c) => c.on);
+    if (!step.check('marking one service as delivered starts the agreement\'s invoicing', !!started, 'billing is still off')) return step.result();
+    await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
+    const generate = page.getByRole('button', { name: /generate invoice now/i });
+    if (!step.check('the agreement shows its next invoice', await page.getByText(/^Next invoice/).first().waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Next invoice" on the agreement')) { await snap(page, 'service-invoice'); return step.result(); }
+    await generate.scrollIntoViewIfNeeded();
+    // FINDING 2026-12-17: the panel said "Reminder offsets … Parsed: -3, 7, 14", and nothing sent a reminder.
+    const plan = await page.getByTestId('reminder-plan').innerText().catch(() => '');
+    step.check('the agreement says its reminder plan in words', /the customer is e-mailed a reminder 7 and 14 days after the due date\. Sent by itself every morning/.test(plan), plan || 'no reminder plan on the agreement');
+    await snap(page, 'service-invoice');
+    await generate.click();
+    const invoice = await until(() => s.one<{ id: string; invoice_number: string; line_items: Array<{ description: string; total_cents: number }> }>(
+      'select id, invoice_number, line_items from invoices where contract_id = $1', [contract!.id]), (i) => !!i.id);
+    step.check('the invoice has the delivered service, and not the other', invoice?.line_items?.length === 1 && invoice.line_items[0].total_cents === 400000 && invoice.line_items[0].description.startsWith(`Colocation hand ${s.tag} – Network`), JSON.stringify(invoice));
+    await s.pulse('event-dispatcher', async () => !!(await s.mail(email, invoice!.invoice_number)));
+    step.check('and the customer is e-mailed it', !!(await s.mail(email, invoice?.invoice_number ?? '?')), `no mail to ${email}`);
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const left = await nextStep();
+    const billed = await page.getByRole('region', { name: 'Invoices', exact: true }).innerText().catch(() => '');
+    await page.screenshot({ path: join(OUT_DIR, 'deal-hub.png'), fullPage: true }).catch(() => {});
+    step.check('back on the deal: the invoice is listed, and one service is still to deliver',
+      billed.includes(invoice?.invoice_number ?? '?') && /One service is waiting to be marked as delivered\./.test(left), `${left} / ${billed.slice(0, 200)}`);
+    // FINDING 2026-12-17: the customer's first word about a delivery was the invoice, and the step was taken in a table
+    // of every service.
+    // The customer is told in the agreement's language: the notice is found by the sentence about the service, never by
+    // an English subject. (What the business is told when the customer signs is read on the customer path, where the
+    // customer signs on the page — this step sets the signature in the database.)
+    const deliveryNotices = async (product: string) => (await s.sql<{ subject: string }>(
+      `select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
+          and subject like '%' || $2 || '%' and body_html ~ 'is delivered as of|är levererad från och med'`, [email, product])).length;
+    await s.pulse('event-dispatcher', async () => (await deliveryNotices(`Colocation hand ${s.tag}`)) > 0);
+    step.check('the customer was told that the first service is delivered', (await deliveryNotices(`Colocation hand ${s.tag}`)) === 1,
+      `${await deliveryNotices(`Colocation hand ${s.tag}`)} delivery notices to ${email}`);
+    const deliverHere = page.getByRole('region', { name: 'Services', exact: true }).getByRole('button', { name: 'Mark as delivered' });
+    step.check('the deal offers the delivery on the one service that waits', (await deliverHere.count()) === 1, `${await deliverHere.count()} "Mark as delivered" on the deal`);
+    await deliverHere.first().click();
+    const deliver = page.getByRole('dialog');
+    await deliver.getByLabel('Delivered on').waitFor({ state: 'visible', timeout: 15_000 });
+    const promiseLine = deliver.getByTestId('delivery-notice');
+    const promise = await promiseLine.waitFor({ state: 'visible', timeout: 15_000 }).then(() => promiseLine.innerText(), () => '');
+    step.check('the dialog says the customer is told', /The customer is e-mailed that the service is delivered/.test(promise), promise || 'the dialog says nothing about the customer');
+    await snap(page, 'deal-deliver');
+    await deliver.getByRole('button', { name: 'Mark as delivered' }).click();
+    const done = await until(async () => await nextStep(), (t) => /^Delivered\./.test(t));
+    step.check('delivered from the deal: nothing waits, and the deal says it is invoiced by itself', /^Delivered\. Agreement .+ is invoiced by itself/.test(done ?? ''), done ?? 'the next step did not change');
+    await s.pulse('event-dispatcher', async () => (await deliveryNotices(`Internet hand ${s.tag}`)) > 0);
+    step.check('and the customer is told about that one too, once each',
+      (await deliveryNotices(`Internet hand ${s.tag}`)) === 1 && (await deliveryNotices(`Colocation hand ${s.tag}`)) === 1,
+      `${await deliveryNotices(`Internet hand ${s.tag}`)} + ${await deliveryNotices(`Colocation hand ${s.tag}`)} delivery notices`);
+    step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
+  } finally {
+    if (before) await s.sql("update site_settings set value = $1::jsonb where key = 'quotes'", [JSON.stringify(before.value)]);
+    else await s.sql("delete from site_settings where key = 'quotes'");
+    await ctx.close();
+  }
+  return step.result();
+}
+
 // ── run ─────────────────────────────────────────────────────────────────────
 
 const cfg = readStackConfig();
@@ -445,7 +803,7 @@ try {
   const base = baseUrlArg ?? (vite = await startVite(cfg, await freePort(5196))).baseUrl;
   const executablePath = process.env.VIEW_SWEEP_BROWSER || undefined;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), headless: !headed });
-  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, ticketByHand]) {
+  for (const run of [quoteByHand, invoiceByHand, invoiceForNewCustomer, contactToDeal, dealByHand, ticketByHand, serviceFromDeal]) {
     try {
       results.push(await run(s, browser, cfg, admin, base));
     } catch (e) {

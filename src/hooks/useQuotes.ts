@@ -1,3 +1,4 @@
+import { refreshDealViews } from '@/hooks/useDeals';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -135,7 +136,7 @@ export function useQuoteItems(quoteId: string | undefined) {
       if (!quoteId) return [] as QuoteItemRow[];
       const { data, error } = await supabase
         .from('quote_items')
-        .select('id, description, quantity, unit_price_cents, discount_pct, product_id, position, is_optional, selected_by_customer')
+        .select('id, description, quantity, unit_price_cents, discount_pct, product_id, variant_id, position, is_optional, selected_by_customer, products(type, billing_interval)')
         .eq('quote_id', quoteId)
         .order('position');
       // A failed read must NOT look like "this quote has no lines" — throw so
@@ -174,21 +175,30 @@ export function useCreateQuote() {
       let seededItems = input.line_items;
       let currency = input.currency || undefined;
       let dealNotes: string | null = null;
+      let defaultTerm: number | null = null;
       if (!seededItems && input.deal_id) {
         const { data: deal } = await supabase
           .from('deals')
-          .select('value_cents, currency, notes, products(name)')
+          .select('value_cents, currency, notes, line_items, term_months')
           .eq('id', input.deal_id)
           .maybeSingle();
         if (deal) {
           currency = deal.currency || currency;
           dealNotes = deal.notes;
-          const productName = (deal as any).products?.name;
-          seededItems = [{
-            description: productName || 'Deal item',
-            qty: 1,
-            unit_price_cents: deal.value_cents || 0,
-          }];
+          // The quote starts as the deal: every line with its period, and the
+          // contract term. Until 2026-12-16 a deal held one product and one
+          // figure, so the quote got one line and the product's usual term —
+          // whatever the seller had agreed on the way. A price on the deal is
+          // this customer's price, not a list's; a line not priced yet (0) is
+          // still open to the price list and the variant chosen on the quote.
+          const dealLines = (Array.isArray(deal.line_items) ? deal.line_items : []) as unknown as InvoiceLineItem[];
+          if (dealLines.length > 0) {
+            seededItems = dealLines.map((line) => ({ ...line, unit_price_locked: line.unit_price_cents > 0 }));
+            defaultTerm = deal.term_months ?? null;
+          } else if (deal.value_cents > 0) {
+            // A deal that is only an estimate: one line to rewrite, at the figure.
+            seededItems = [{ description: 'Deal item', qty: 1, unit_price_cents: deal.value_cents, unit_price_locked: true }];
+          }
         }
       }
 
@@ -216,6 +226,7 @@ export function useCreateQuote() {
           currency,
           valid_until: input.valid_until || null,
           deal_id: input.deal_id || null,
+          ...(defaultTerm ? { default_term_months: defaultTerm } : {}),
           notes: input.notes || dealNotes || null,
           customer_name: lead?.name || null,
           customer_email: lead?.email || null,
@@ -312,6 +323,7 @@ export function useUpdateQuote() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['quote', data.id] });
+      if (data.deal_id) refreshDealViews(queryClient);  // its status moves the deal
       toast.success('Quote updated');
     },
     onError: (err: Error) => toast.error(err.message),

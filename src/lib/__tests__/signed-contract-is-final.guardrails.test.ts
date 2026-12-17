@@ -84,6 +84,7 @@ describe('the signature gives the contract its service', () => {
   });
 
   it('an agent can draft from the quote', () => {
-    expect(agentExecute).toMatch(/\['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id'\]/);
+    // The list grew by the customer's own facts (2026-12-16); the quote is still handed over.
+    expect(agentExecute).toMatch(/for \(const k of \['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id'[^\]]*\]\) \{\s+if \(a\[k\] !== undefined\) overrides\[k\] = a\[k\];/);
   });
 });

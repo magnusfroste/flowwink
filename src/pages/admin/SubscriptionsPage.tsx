@@ -22,6 +22,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ChangePlanDialog } from '@/components/admin/subscriptions/ChangePlanDialog';
+import { DeliverServiceDialog } from '@/components/admin/subscriptions/DeliverServiceDialog';
 import { UsageDialog } from '@/components/admin/subscriptions/UsageDialog';
 import { CohortRetentionCard } from '@/components/admin/subscriptions/CohortRetentionCard';
 import { SubscriptionPlansTab } from '@/components/admin/subscriptions/SubscriptionPlansTab';
@@ -169,17 +170,6 @@ export default function SubscriptionsPage() {
                             if (typeof r.action_link === 'string') void navigator.clipboard?.writeText(r.action_link);
                           } else toast.error(String(r.hint ?? r.reason ?? 'Not invited'));
                         }}
-                        onDeliver={async () => {
-                          const { error } = await supabase.rpc('mark_service_delivered' as never, {
-                            p_subscription_id: s.id,
-                          } as never);
-                          if (error) { toast.error(error.message); return; }
-                          toast.success('Service marked as delivered');
-                          await Promise.all([
-                            qc.invalidateQueries({ queryKey: ['subscriptions'] }),
-                            qc.invalidateQueries({ queryKey: ['subscription-metrics'] }),
-                          ]);
-                        }}
                         onDelete={async () => {
                           // Only a subscription that was never invoiced, and not
                           // one still live at Stripe — delete_subscription says
@@ -235,13 +225,12 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
 }
 
 function SubscriptionRow({
-  sub, onCancel, onResume, onPortal, onDeliver, onInvite, onDelete,
+  sub, onCancel, onResume, onPortal, onInvite, onDelete,
 }: {
   sub: Subscription;
   onCancel: () => void;
   onResume: () => void;
   onPortal: () => void;
-  onDeliver: () => void;
   onInvite: () => void;
   onDelete: () => void;
 }) {
@@ -254,6 +243,7 @@ function SubscriptionRow({
   const renews = formatDate(sub.current_period_end);
   const [changeOpen, setChangeOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
+  const [deliverOpen, setDeliverOpen] = useState(false);
   const canChangePlan = isManual && sub.status === 'active';
   const convertTrial = useConvertTrial();
 
@@ -288,7 +278,7 @@ function SubscriptionRow({
         <div className="text-xs text-muted-foreground">
           {sub.quantity > 1 ? `${sub.quantity} × ` : ''}
           {sub.billing_interval ? `per ${sub.billing_interval}` : ''}
-          {isManual ? ' · invoice-billed' : ' · Stripe'}
+          {isManual ? ' · invoice-billed' : sub.provider === 'contract' ? ' · billed by its contract' : ' · Stripe'}
         </div>
       </TableCell>
       <TableCell>{formatCurrency(sub.unit_amount_cents * sub.quantity, sub.currency, { maximumFractionDigits: 0 })}</TableCell>
@@ -324,7 +314,7 @@ function SubscriptionRow({
                 starts 'provisioning' (signed, not yet delivered); staff flip it
                 to active when the fibre is pulled / the server installed. */}
             {sub.status === 'provisioning' && (
-              <DropdownMenuItem onClick={() => onDeliver()}>
+              <DropdownMenuItem onClick={() => setDeliverOpen(true)}>
                 <Truck className="h-4 w-4 mr-2" />Mark as delivered
               </DropdownMenuItem>
             )}
@@ -389,6 +379,7 @@ function SubscriptionRow({
         {isManual && usageOpen && (
           <UsageDialog open={usageOpen} onOpenChange={setUsageOpen} sub={sub} />
         )}
+        {deliverOpen && <DeliverServiceDialog service={sub} open={deliverOpen} onOpenChange={setDeliverOpen} />}
       </TableCell>
     </TableRow>
   );

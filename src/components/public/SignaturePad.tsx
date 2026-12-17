@@ -116,14 +116,14 @@ export function SignaturePad({ onChange, height = 160 }: SignaturePadProps) {
       />
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          {isEmpty ? 'Draw your signature above' : 'Signature captured'}
+          {isEmpty ? t('signature.drawAbove', 'Draw your signature above') : t('signature.captured', 'Signature captured')}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={handleUndo} disabled={isEmpty}>
-            <Undo2 className="h-3.5 w-3.5 mr-1" /> Undo
+            <Undo2 className="h-3.5 w-3.5 mr-1" /> {t('signature.undo', 'Undo')}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={handleClear} disabled={isEmpty}>
-            <Eraser className="h-3.5 w-3.5 mr-1" /> Clear
+            <Eraser className="h-3.5 w-3.5 mr-1" /> {t('signature.clear', 'Clear')}
           </Button>
         </div>
       </div>

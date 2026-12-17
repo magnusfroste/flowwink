@@ -4621,6 +4621,7 @@ export type Database = {
           offset_days: number
           recipient: string | null
           sent_at: string
+          status: string
           triggered_by: string
         }
         Insert: {
@@ -4632,6 +4633,7 @@ export type Database = {
           offset_days: number
           recipient?: string | null
           sent_at?: string
+          status?: string
           triggered_by?: string
         }
         Update: {
@@ -4643,6 +4645,7 @@ export type Database = {
           offset_days?: number
           recipient?: string | null
           sent_at?: string
+          status?: string
           triggered_by?: string
         }
         Relationships: [
@@ -5320,6 +5323,7 @@ export type Database = {
           id: string
           new_value: string | null
           old_value: string | null
+          reason: string | null
         }
         Insert: {
           changed_at?: string
@@ -5329,6 +5333,7 @@ export type Database = {
           id?: string
           new_value?: string | null
           old_value?: string | null
+          reason?: string | null
         }
         Update: {
           changed_at?: string
@@ -5338,6 +5343,7 @@ export type Database = {
           id?: string
           new_value?: string | null
           old_value?: string | null
+          reason?: string | null
         }
         Relationships: [
           {
@@ -5473,6 +5479,7 @@ export type Database = {
           expected_close: string | null
           id: string
           lead_id: string
+          line_items: Json
           lost_note: string | null
           lost_reason: string | null
           notes: string | null
@@ -5482,8 +5489,11 @@ export type Database = {
           stage: Database["public"]["Enums"]["deal_stage"]
           stage_id: string | null
           team_id: string | null
+          term_months: number | null
           updated_at: string
           value_cents: number
+          value_quote_id: string | null
+          value_source: string
         }
         Insert: {
           closed_at?: string | null
@@ -5493,6 +5503,7 @@ export type Database = {
           expected_close?: string | null
           id?: string
           lead_id: string
+          line_items?: Json
           lost_note?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -5502,8 +5513,11 @@ export type Database = {
           stage?: Database["public"]["Enums"]["deal_stage"]
           stage_id?: string | null
           team_id?: string | null
+          term_months?: number | null
           updated_at?: string
           value_cents?: number
+          value_quote_id?: string | null
+          value_source?: string
         }
         Update: {
           closed_at?: string | null
@@ -5513,6 +5527,7 @@ export type Database = {
           expected_close?: string | null
           id?: string
           lead_id?: string
+          line_items?: Json
           lost_note?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -5522,8 +5537,11 @@ export type Database = {
           stage?: Database["public"]["Enums"]["deal_stage"]
           stage_id?: string | null
           team_id?: string | null
+          term_months?: number | null
           updated_at?: string
           value_cents?: number
+          value_quote_id?: string | null
+          value_source?: string
         }
         Relationships: [
           {
@@ -15219,6 +15237,7 @@ export type Database = {
           unit: string | null
           unit_price_cents: number
           updated_at: string
+          variant_id: string | null
         }
         Insert: {
           created_at?: string
@@ -15238,6 +15257,7 @@ export type Database = {
           unit?: string | null
           unit_price_cents?: number
           updated_at?: string
+          variant_id?: string | null
         }
         Update: {
           created_at?: string
@@ -15257,6 +15277,7 @@ export type Database = {
           unit?: string | null
           unit_price_cents?: number
           updated_at?: string
+          variant_id?: string | null
         }
         Relationships: [
           {
@@ -18745,6 +18766,7 @@ export type Database = {
           commitment_months: number | null
           commitment_start: string | null
           contract_id: string | null
+          contract_line: number
           created_at: string
           currency: string
           current_period_end: string | null
@@ -18775,6 +18797,7 @@ export type Database = {
           unit_amount_cents: number
           updated_at: string
           user_id: string | null
+          variant_id: string | null
         }
         Insert: {
           at_risk?: boolean
@@ -18790,6 +18813,7 @@ export type Database = {
           commitment_months?: number | null
           commitment_start?: string | null
           contract_id?: string | null
+          contract_line?: number
           created_at?: string
           currency?: string
           current_period_end?: string | null
@@ -18820,6 +18844,7 @@ export type Database = {
           unit_amount_cents?: number
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
         }
         Update: {
           at_risk?: boolean
@@ -18835,6 +18860,7 @@ export type Database = {
           commitment_months?: number | null
           commitment_start?: string | null
           contract_id?: string | null
+          contract_line?: number
           created_at?: string
           currency?: string
           current_period_end?: string | null
@@ -18865,6 +18891,7 @@ export type Database = {
           unit_amount_cents?: number
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
         }
         Relationships: [
           {
@@ -23196,6 +23223,17 @@ export type Database = {
         }
         Returns: Json
       }
+      contract_draft_asks: {
+        Args: {
+          p_company_id?: string
+          p_counterparty_name?: string
+          p_quote_id?: string
+          p_template_id: string
+        }
+        Returns: Json
+      }
+      deal_trail: { Args: { p_deal_id: string }; Returns: Json }
+      claim_contract_invoice_reminders: { Args: { p_dry_run?: boolean; p_limit?: number }; Returns: Json }
       create_contract_from_template: {
         Args: {
           p_counterparty_email?: string
@@ -23709,6 +23747,7 @@ export type Database = {
           currency: string
           end_date: string
           id: string
+          language: string
           signed_at: string
           start_date: string
           status: Database["public"]["Enums"]["contract_status"]

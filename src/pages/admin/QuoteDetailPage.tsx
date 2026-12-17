@@ -17,7 +17,7 @@
  * #quote-terms, then presses Save changes and Send to Customer.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,6 +44,8 @@ import {
 } from '@/components/ui/select';
 import { computeInvoiceTotals, type InvoiceLineItem } from '@/hooks/useInvoices';
 import { useProducts } from '@/hooks/useProducts';
+import { useVariantChoices } from '@/hooks/useProductVariants';
+import { pricePeriod } from '@/lib/price-period';
 import { computeRecurringRollup, deriveContractBilling } from '@/lib/recurring-value';
 import {
   useQuote, useQuoteItems, useUpdateQuote, useDeleteQuote, useConvertQuoteToInvoice,
@@ -114,6 +116,15 @@ export default function QuoteDetailPage() {
   const deleteQuote = useDeleteQuote();
   const convertToInvoice = useConvertQuoteToInvoice();
   const [contractOpen, setContractOpen] = useState(false);
+  // The deal's next step lands here with the agreement dialog open
+  // (?draft=agreement): once, so a reload or closing it does not reopen it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wantsAgreement = searchParams.get('draft') === 'agreement';
+  useEffect(() => {
+    if (!wantsAgreement || quote?.status !== 'accepted') return;
+    setContractOpen(true);
+    setSearchParams((p) => { p.delete('draft'); return p; }, { replace: true });
+  }, [wantsAgreement, quote?.status, setSearchParams]);
   // The instance's accept model decides which follow-through is primary here:
   // contract mode leads with the agreement, invoice mode with Quote-to-Cash.
   const { data: quoteProcess } = useQuoteProcessSettings();
@@ -140,6 +151,7 @@ export default function QuoteDetailPage() {
   const [defaultTerm, setDefaultTerm] = useState('');
 
   const { data: products = [] } = useProducts();
+  const { data: variantChoices } = useVariantChoices();
 
   const resolvedLines = useMemo(
     () => resolveQuoteLines({
@@ -258,9 +270,10 @@ export default function QuoteDetailPage() {
   };
 
   const updateLineItem = (index: number, field: keyof InvoiceLineItem, value: string | number) => {
-    setLineItems(prev => prev.map((item, i) =>
-      i === index ? { ...item, [field]: value } : item
-    ));
+    // A price typed here is the person's: no price list replaces it at Save.
+    setLineItems((prev) => prev.map((item, i) => (i === index
+      ? { ...item, [field]: value, ...(field === 'unit_price_cents' ? { unit_price_locked: true } : {}) }
+      : item)));
   };
 
   const addLineItem = () => {
@@ -270,15 +283,19 @@ export default function QuoteDetailPage() {
 
   // Product-driven: picking a product carries its dimension into the line —
   // recurring products inherit their cadence, one-time products stay one-time.
-  const addFromProduct = (productId: string) => {
+  // A product with variants is offered as its variants (`product:variant`).
+  const addFromProduct = (choice: string) => {
+    const [productId, variantId] = choice.split(':');
     const p = products.find((x) => x.id === productId);
     if (!p) return;
+    const variant = variantId ? variantChoices?.get(p.id)?.find((v) => v.id === variantId) : undefined;
     const recurrence = p.type === 'recurring' ? (p.billing_interval ?? 'month') : 'one_time';
     setLineItems((prev) => [...prev, {
-      description: p.name,
+      description: variant ? `${p.name} – ${variant.label}` : p.name,
       qty: 1,
-      unit_price_cents: p.price_cents,
+      unit_price_cents: p.price_cents + (variant?.priceDeltaCents ?? 0),
       product_id: p.id,
+      ...(variant ? { variant_id: variant.id, variant_price_delta_cents: variant.priceDeltaCents } : {}),
       recurrence,
       ...(p.default_term_months ? { term_months: p.default_term_months } : {}),
     }]);
@@ -286,6 +303,26 @@ export default function QuoteDetailPage() {
     if (p.type === 'recurring' && p.default_term_months && defaultTerm.trim() === '') {
       setDefaultTerm(String(p.default_term_months));
     }
+  };
+
+  // A line that came from a deal, or was made before its product had variants.
+  const chooseVariant = (index: number, variantId: string) => {
+    setLineItems((prev) => prev.map((item, i) => {
+      const p = i === index ? products.find((x) => x.id === item.product_id) : undefined;
+      const choices = (p && variantChoices?.get(p.id)) || [];
+      const next = choices.find((v) => v.id === variantId);
+      if (!p || !next) return item;
+      const before = choices.find((v) => v.id === item.variant_id);
+      const named = before ? `${p.name} – ${before.label}` : p.name;
+      return {
+        ...item,
+        variant_id: next.id,
+        variant_price_delta_cents: next.priceDeltaCents,
+        // Words and a price the person wrote stay.
+        ...(item.description.trim() === named || !item.description.trim() ? { description: `${p.name} – ${next.label}` } : {}),
+        ...(item.unit_price_locked ? {} : { unit_price_cents: item.unit_price_cents - (item.variant_price_delta_cents ?? 0) + next.priceDeltaCents }),
+      };
+    }));
   };
 
   const removeLineItem = (index: number) => {
@@ -692,6 +729,18 @@ export default function QuoteDetailPage() {
                       <SelectItem value="year">/ year</SelectItem>
                     </SelectContent>
                   </Select>
+                  {!!item.product_id && !!variantChoices?.get(item.product_id)?.length && (
+                    <Select value={item.variant_id ?? ''} onValueChange={(v) => chooseVariant(i, v)} disabled={!linesEditable}>
+                      <SelectTrigger className="w-[200px]" aria-label="Variant">
+                        <SelectValue placeholder="Choose variant…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {variantChoices.get(item.product_id)!.map((v) => (
+                          <SelectItem key={v.id} value={v.id}>{v.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Button variant="ghost" size="icon" className="ml-auto" onClick={() => removeLineItem(i)} disabled={!linesEditable} aria-label="Remove line">
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -707,14 +756,16 @@ export default function QuoteDetailPage() {
                       <SelectValue placeholder="Add from product…" />
                     </SelectTrigger>
                     <SelectContent>
-                      {products.filter((p) => p.is_active).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                          {p.type === 'recurring'
-                            ? ` · ${formatCurrency(p.price_cents, p.currency)}/${p.billing_interval === 'year' ? 'yr' : 'mo'}`
-                            : ` · ${formatCurrency(p.price_cents, p.currency)}`}
-                        </SelectItem>
-                      ))}
+                      {products.filter((p) => p.is_active).flatMap((p) => {
+                        const variants = variantChoices?.get(p.id) ?? [];
+                        const per = { month: '/mo', year: '/yr' }[pricePeriod(p) as string] ?? '';
+                        return (variants.length ? variants : [null]).map((v) => (
+                          <SelectItem key={v?.id ?? p.id} value={v ? `${p.id}:${v.id}` : p.id}>
+                            {v ? `${p.name} – ${v.label}` : p.name}
+                            {` · ${formatCurrency(p.price_cents + (v?.priceDeltaCents ?? 0), p.currency)}${per}`}
+                          </SelectItem>
+                        ));
+                      })}
                     </SelectContent>
                   </Select>
                 )}
@@ -864,6 +915,7 @@ export default function QuoteDetailPage() {
           // The link, not just the label. The title has always mentioned the
           // quote; nothing could query on it.
           quote_id: quote.id,
+          currency: quote.currency,
           // What the agreement bills, inherited from the recurring lines —
           // null for a pure one-time quote (nothing to bill recurringly).
           billing: deriveContractBilling(lineItems),
