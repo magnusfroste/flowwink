@@ -1121,6 +1121,11 @@
       "fallback": "Counterparty"
     },
     {
+      "key": "admin.mail.deliverHint",
+      "group": "admin",
+      "fallback": "Mark each service as delivered when the customer has it. That starts the invoicing and tells the customer."
+    },
+    {
       "key": "admin.mail.footer",
       "group": "admin",
       "fallback": "Sent by {business} to its administrators."
@@ -1131,6 +1136,11 @@
       "fallback": "From"
     },
     {
+      "key": "admin.mail.openAgreement",
+      "group": "admin",
+      "fallback": "Open the agreement"
+    },
+    {
       "key": "admin.mail.openBookings",
       "group": "admin",
       "fallback": "Open bookings"
@@ -1139,6 +1149,11 @@
       "key": "admin.mail.openContracts",
       "group": "admin",
       "fallback": "Open agreements"
+    },
+    {
+      "key": "admin.mail.openDeal",
+      "group": "admin",
+      "fallback": "Open the deal"
     },
     {
       "key": "admin.mail.openQuotes",
@@ -1166,6 +1181,11 @@
       "fallback": "Service"
     },
     {
+      "key": "admin.mail.servicesNotStarted",
+      "group": "admin",
+      "fallback": "The agreement is signed, but its services were not started: {error}"
+    },
+    {
       "key": "admin.mail.signer",
       "group": "admin",
       "fallback": "Answered by"
@@ -1179,6 +1199,11 @@
       "key": "admin.mail.to",
       "group": "admin",
       "fallback": "To"
+    },
+    {
+      "key": "admin.mail.toDeliver",
+      "group": "admin",
+      "fallback": "To deliver"
     },
     {
       "key": "admin.mail.total",
@@ -5439,6 +5464,51 @@
       "key": "room.view",
       "group": "room",
       "fallback": "View"
+    },
+    {
+      "key": "service.mail.agreement",
+      "group": "service",
+      "fallback": "It is part of agreement {number}."
+    },
+    {
+      "key": "service.mail.deliveredLead",
+      "group": "service",
+      "fallback": "{service} is delivered as of {date}."
+    },
+    {
+      "key": "service.mail.deliveredSubject",
+      "group": "service",
+      "fallback": "Delivered: {service}"
+    },
+    {
+      "key": "service.mail.greeting",
+      "group": "service",
+      "fallback": "Hello,"
+    },
+    {
+      "key": "service.mail.greetingNamed",
+      "group": "service",
+      "fallback": "Hello {name},"
+    },
+    {
+      "key": "service.mail.invoicedFrom",
+      "group": "service",
+      "fallback": "It is invoiced from that day, as the agreement says."
+    },
+    {
+      "key": "service.mail.portal",
+      "group": "service",
+      "fallback": "See your services, agreements and invoices"
+    },
+    {
+      "key": "service.mail.reply",
+      "group": "service",
+      "fallback": "Reply to this e-mail if something does not work as expected."
+    },
+    {
+      "key": "service.mail.yourService",
+      "group": "service",
+      "fallback": "Your service"
     },
     {
       "key": "service.status.active",

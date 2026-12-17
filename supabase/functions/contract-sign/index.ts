@@ -249,6 +249,23 @@ Deno.serve(async (req: Request) => {
 
       // The business is told in the site's language (admin-notice.ts), to every
       // admin from user_roles — it was English, to the first five profiles.
+      // …and told what the signature started: the services to deliver, and the
+      // deal where the next step is taken. A read that fails costs the notice
+      // those lines, never the notice.
+      let toDeliver: string[] = [];
+      let dealId: string | null = null;
+      if (body.action === 'accept') {
+        const { data: waiting, error: wErr } = await supabase.from('subscriptions')
+          .select('product_name, quantity').eq('contract_id', contract.id).eq('status', 'provisioning').order('contract_line');
+        if (wErr) console.error('[contract-sign] could not read the services to deliver:', wErr.message);
+        toDeliver = (waiting ?? []).map((w: { product_name: string | null; quantity: number | null }) =>
+          `${String(w.product_name ?? '').trim() || 'Service'}${(w.quantity ?? 1) > 1 ? ` × ${w.quantity}` : ''}`);
+        if (contract.quote_id) {
+          const { data: quote, error: qErr } = await supabase.from('quotes').select('deal_id').eq('id', contract.quote_id).maybeSingle();
+          if (qErr) console.error('[contract-sign] could not read the agreement\'s deal:', qErr.message);
+          dealId = (quote as { deal_id?: string | null } | null)?.deal_id ?? null;
+        }
+      }
       await sendAdminNotice(supabase, {
         kind: 'contract.answered',
         contract: {
@@ -258,6 +275,10 @@ Deno.serve(async (req: Request) => {
           signer_name: body.signer_name,
           signer_email: body.signer_email,
           comment: body.comment ?? null,
+          contract_id: contract.id,
+          deal_id: dealId,
+          to_deliver: toDeliver,
+          service_error: serviceError,
         },
       }, 'contract-sign');
     } catch (emailErr) {

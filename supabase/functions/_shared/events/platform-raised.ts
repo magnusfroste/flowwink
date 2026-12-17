@@ -68,6 +68,7 @@ export const PLATFORM_RAISED_EVENTS: ReadonlySet<string> = new Set([
   'subscription.churn_reason_recorded',
   'subscription.churned',
   'subscription.created',
+  'subscription.delivered',
   'subscription.invoiced',
   'subscription.trial_converted',
   'survey.responded',
