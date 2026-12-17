@@ -552,6 +552,16 @@ async function run(s: Scenario): Promise<void> {
   const lateId = s.idOf(late1, 'invoice');
   s.equal('the invoice totals 2 500 kr', (await invoiceRow(s, lateId))?.total_cents, 250_000);
   await s.must('the late invoice is issued', 'manage_invoice', { action: 'send', invoice_id: lateId });
+  // FINDING 2026-12-17: the admin asks for the aging report with p_as_of null. DEFAULT CURRENT_DATE answers an
+  // argument that is left out, not a null: every invoice was counted against no day, all age buckets read 0 and
+  // the report said "As of —", beside a right total.
+  type Aging = { as_of?: string | null; customers?: Array<{ customer_email: string; overdue_1_30_cents: number; total_outstanding_cents: number }> };
+  for (const [how, args] of [['with no date', {}], ['with a null date, as the admin sent it', { p_as_of: null }]] as const) {
+    const aging = await s.must(`the aging report is asked ${how}`, 'ar_aging_report', args) as Aging;
+    const mine = (aging.customers ?? []).find((c) => c.customer_email === `sen-${s.tag}@example.test`);
+    s.check(`${how}: it says which day it counted on`, /^\d{4}-\d{2}-\d{2}$/.test(String(aging.as_of ?? '')), `as_of ${JSON.stringify(aging.as_of)}`);
+    s.equal(`${how}: an invoice due ten days ago is 1-30 days overdue`, mine?.overdue_1_30_cents, 250_000);
+  }
   const draftLate = await s.must('a DRAFT due ten days ago exists too', 'manage_invoice', {
     action: 'create', customer_name: `Battery Utkast ${s.tag}`, due_date: tenDaysAgo, line_items: [{ description: 'Never issued', qty: 1, unit_price_cents: 100_000 }],
   });

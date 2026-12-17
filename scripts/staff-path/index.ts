@@ -327,6 +327,16 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
       step.check('Save stores the switch and the days', stored?.v?.enabled === true && (stored.v.days ?? []).join(',') === '10,20', JSON.stringify(stored?.v ?? 'nothing stored'));
       await s.sql(`delete from site_settings where key = 'invoice_reminders'`);
     }
+    // The report under it counts on a day (2026-12-17: it was asked with a null date, read "As of —", and every
+    // age bucket was 0 beside a total of 110 298 kr).
+    const asOf = (await page.getByTestId('aging-as-of').innerText({ timeout: 30_000 }).catch(() => 'no "As of" line')).trim();
+    step.check('the aging report says which day it counts on', /\d/.test(asOf), asOf);
+    const digits = (t: string) => Number(t.replace(/\D/g, '') || '0');
+    const buckets = (await page.getByTestId('aging-bucket').allInnerTexts().catch(() => [])).map(digits);
+    const total = digits(await page.getByTestId('aging-total').innerText().catch(() => ''));
+    step.check('and what is outstanding is in an age bucket: the five add up to the total', buckets.length === 5 && buckets.reduce((a, b) => a + b, 0) === total,
+      `buckets ${buckets.join(' + ')} against a total of ${total}`);
+    await snap(page, 'invoice-aging-report');
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();
