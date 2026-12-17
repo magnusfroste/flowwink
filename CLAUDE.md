@@ -1029,6 +1029,16 @@ beside its payload, so an operator branches instead of guessing:
   `manage_contract create` takes `deal_id` and refuses a deal with no lines;
   on the deal, "Draft agreement" stands beside "Create quote" while the deal
   has lines and no quote was declined (`deal_trail` → `next.has_lines`).
+- **A quote line is priced without tax (2026-12-17).** A quote keeps its lines
+  in `quote_items` (an agent, a quote from a deal or a template) or in
+  `quotes.line_items` (the admin). A line's amount, wherever a customer reads
+  it, is quantity × unit price less its discount, BEFORE tax
+  (`line_subtotal_cents` for a table line) — `get_public_quote`,
+  `_shared/quote-lines.ts` (the mail, the signature). Tax is told once, in the
+  sums under the lines. Never show `quote_items.line_total_cents` on a line:
+  it carries the line's tax, and stood as 20 625 kr beside "1 × 16 500 kr".
+  A signature from this day is `sha256-quote-v4`; v3 covered the same but was
+  taken over the amount with tax for a table quote. Never recomputed.
 - **The pipeline says what the customer has in hand (2026-12-17).** A deal's
   `value_source` is `quoted` when the customer has its figures: a sent or
   accepted quote (`value_quote_id`), or — with no `value_quote_id` — an

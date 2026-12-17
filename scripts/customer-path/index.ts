@@ -252,6 +252,11 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the mail has the lines, the monthly one as monthly', plain.includes('Internet 1 Gbit/s') && plain.includes('Installation') && plain.includes(w.perMonth), plain.slice(0, 900));
     step.check('the mail says what is paid each month and what once', new RegExp(`5.000[,.]00[^/]{0,8}${w.perMonth}`).test(plain) && new RegExp(`6.250[,.]00.{0,8}${w.once}`).test(plain), plain.slice(0, 900));
     step.check('…never the two added together', !/11.250[,.]00/.test(plain), 'the mail has a total of monthly and one-time');
+    // FINDING 2026-12-17: a line showed its amount WITH tax (3 750 beside "1 × 3 000"). A line is before tax; tax is in the sums.
+    // (1 250 is the one-off fee's tax in the sums, so only the monthly line's own amount with tax is ruled out.)
+    const mailRow = plain.slice(plain.indexOf('Internet 1 Gbit/s'), plain.indexOf('Colocation 2U'));
+    step.check('…and no line carries its own tax: the Internet line says 3 000 twice, and 3 750 is nowhere',
+      (mailRow.match(/3.000[,.]00/g) ?? []).length === 2 && !/3.750[,.]00/.test(plain), plain.slice(0, 900));
     step.check('…and for how long', plain.includes(w.term) && plain.includes(w.months), `"${w.months}" is not in the mail`);
     // 5 000 × 36 + 6 250: what the customer says yes to is the whole deal.
     const wholeDeal = (text: string) => text.includes(w.termTotal) && /186.250[,.]00/.test(text) && /149.000[,.]00/.test(text);
@@ -275,6 +280,8 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       const read = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
       step.check('the quote page says which price is per month', read.includes(w.monthTotal) && /5.000[,.]00[^\n]*\/ /.test(read) && read.includes(w.perMonth), read.slice(0, 900));
       step.check('…which is paid once, and never the two added together', read.includes(w.onceTotal) && /6.250[,.]00/.test(read) && !/11.250[,.]00/.test(read), read.slice(0, 900));
+      const pageRow = read.slice(read.indexOf('Internet 1 Gbit/s'), read.indexOf('Colocation 2U'));
+      step.check('…and each line\'s amount is the one beside it, before tax', (pageRow.match(/3.000[,.]00/g) ?? []).length === 2 && !/3.750[,.]00/.test(read), read.slice(0, 900));
       step.check('…and for how long', read.includes(w.term) && read.includes(w.months), `"${w.months}" is not on the page`);
       step.check('…and what the whole deal costs', wholeDeal(read), read.slice(0, 900));
       step.check('…all in the site\'s language', !w.quoteForeign.test(read.replaceAll(tag, '')), (read.match(w.quoteForeign) ?? [''])[0]);
@@ -285,7 +292,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
       if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return false;
       const hash = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))?.h ?? '';
-      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24) || 'no hash');
+      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v4:'), hash.slice(0, 24) || 'no hash');
       // The receipt is mailed after the answer: wait for it.
       let receipt = '';
       let receiptHtml = '';
@@ -305,7 +312,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       step.check('…and that the hash covers them', record.includes(w.covers), record.slice(0, 1500));
       // A signature from before: the period and the term are the quote's today, never what was signed.
       const { h } = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))!;
-      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v3:', 'quote-v2:') where quote_id = $1", [quoteId]);
+      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v4:', 'quote-v2:') where quote_id = $1", [quoteId]);
       await q.page.reload({ waitUntil: 'domcontentloaded' });
       const older = await q.page.getByText(w.today).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
       await snap(q.page, `order-${lang}-quote-certificate-older`);

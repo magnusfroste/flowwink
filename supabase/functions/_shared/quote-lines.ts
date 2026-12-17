@@ -35,7 +35,7 @@ import { productRecurrence, recurrenceOf, type QuoteRecurrence } from './quote-p
 
 /** The columns `resolveSignedQuoteLines` needs of `quote_items`. */
 export const QUOTE_ITEM_COLUMNS =
-  'description, quantity, unit, unit_price_cents, line_total_cents, discount_pct, position, is_optional, selected_by_customer, products(type, billing_interval)';
+  'description, quantity, unit, unit_price_cents, line_subtotal_cents, discount_pct, position, is_optional, selected_by_customer, products(type, billing_interval)';
 
 /** A row as it comes off the `quote_items` table. */
 export interface QuoteItemRow {
@@ -43,7 +43,8 @@ export interface QuoteItemRow {
   quantity?: number | string | null;
   unit?: string | null;
   unit_price_cents?: number | string | null;
-  line_total_cents?: number | string | null;
+  /** The line after its discount, before tax — what the table stores precomputed. */
+  line_subtotal_cents?: number | string | null;
   discount_pct?: number | string | null;
   product_id?: string | null;
   position?: number | null;
@@ -65,6 +66,12 @@ export interface SignedQuoteLine {
   quantity: number;
   unit: string | null;
   unit_price_cents: number;
+  /**
+   * The line's amount: quantity × unit price, less its discount, BEFORE tax —
+   * for both stores. Tax is told once, in the sums under the lines. Until
+   * 2026-12-17 a `quote_items` line carried its tax here and a JSONB line did
+   * not, so an agent-written quote showed "1 × 16 500 kr" beside 20 625 kr.
+   */
   line_total_cents: number;
   discount_pct: number;
   /** Per month, per year or once — what the price on the line is. */
@@ -103,15 +110,18 @@ function str(v: unknown): string | null {
 function fromItemRow(row: QuoteItemRow): SignedQuoteLine {
   const quantity = num(row.quantity, 0);
   const unitPrice = num(row.unit_price_cents, 0);
+  const discount = Math.min(100, Math.max(0, num(row.discount_pct, 0)));
   return {
     description: str(row.description),
     quantity,
     unit: str(row.unit),
     unit_price_cents: unitPrice,
-    // The table stores the line total precomputed (it carries per-line discount
-    // and tax); only a NULL falls back to the naive product.
+    // The table stores the line precomputed after its discount and before tax
+    // (line_subtotal_cents); only a NULL falls back to the same sum, computed.
     line_total_cents:
-      row.line_total_cents == null ? Math.round(quantity * unitPrice) : num(row.line_total_cents, 0),
+      row.line_subtotal_cents == null
+        ? Math.round(quantity * unitPrice * (1 - discount / 100))
+        : num(row.line_subtotal_cents, 0),
     discount_pct: num(row.discount_pct, 0),
     recurrence: productRecurrence(row.products),
     is_optional: row.is_optional === true,
@@ -236,15 +246,18 @@ export function invoiceLinesForSignedQuote(input: {
  * v2 (2026-08-23) covered the lines with their prices. v3 (2026-12-16) also
  * covers each line's period and discount and the contract term: until then the
  * page showed a monthly price without saying it was one, so a v2 signature
- * cannot evidence the period or the term.
+ * cannot evidence the period or the term. v4 (2026-12-17) covers the same; what
+ * changed is what the page shows as a line's amount — before tax for every
+ * quote, where a v3 digest of a `quote_items` quote was taken over the amount
+ * with tax. The stamp tells the two apart, so neither is ever read as the other.
  */
-export const QUOTE_CONTENT_HASH_ALG = 'sha256-quote-v3';
+export const QUOTE_CONTENT_HASH_ALG = 'sha256-quote-v4';
 
 /** What a stored quote digest evidences, read off its own stamp. */
 export type QuoteHashCoverage = 'lines_and_term' | 'lines' | 'header_only';
 
 export function quoteHashCoverage(alg: string | null | undefined): QuoteHashCoverage {
-  if (alg === QUOTE_CONTENT_HASH_ALG) return 'lines_and_term';
+  if (alg === QUOTE_CONTENT_HASH_ALG || alg === 'sha256-quote-v3') return 'lines_and_term';
   return alg === 'sha256-quote-v2' ? 'lines' : 'header_only';
 }
 
