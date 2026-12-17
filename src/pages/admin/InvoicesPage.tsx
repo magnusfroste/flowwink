@@ -77,8 +77,8 @@ export default function InvoicesPage() {
 
         {view === 'aging' ? (
           <>
-            <ArAgingReportTab />
             <PaymentRemindersCard />
+            <ArAgingReportTab />
           </>
         ) : view === 'einvoice' ? (
           <EinvoiceSettingsCard />
