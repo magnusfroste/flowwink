@@ -50,6 +50,7 @@ flowchart TD
 | Opportunity | crm / deals | `manage_deal` — owner inherited from the lead (see [Ownership & coverage](../architecture/ownership-and-coverage.md)) |
 | Quote | quotes | `manage_quote`; accept-behavior dial decides the customer-facing language |
 | Contract | contracts | `manage_contract`, `list_contract_templates`; the quote's agreed lines land in the agreement's §4, its term in §5 |
+| Parts per product | contracts | `manage_contract_template` — `{{#product A, B}} … {{/product}}` keeps a part only when the deal has one of those products; a template with `products` (a product specification) is attached to every agreement on them, in the agreement's language where there is one |
 | Appendices | contracts | `manage_contract_appendix` — the numbered Bilagor the body references (a rendered appendix template, inline text or a file); the signature covers them, so a signed appendix can no longer be changed or removed — an amendment is a NEW appendix |
 | Send | contracts + email | `send_contract_for_signature` — issues the link AND mails the counterparty, answering `email_sent` / `email_error` (`email: false` only issues the link); `comms-send` handler `contract_email` (fragment wrapped in the operator's branded shell, `expects_reply: true`) |
 | Sign | contracts | `contract-sign` edge function — public token page, no login |
