@@ -206,6 +206,7 @@ const ReconciliationPage = lazy(() => import("./pages/admin/ReconciliationPage")
 const ActivitiesPage = lazy(() => import("./pages/admin/ActivitiesPage"));
 const PricelistsPage = lazy(() => import("./pages/admin/PricelistsPage"));
 const ReturnsPage = lazy(() => import("./pages/admin/ReturnsPage"));
+const ReturnDetailPage = lazy(() => import("./pages/admin/ReturnDetailPage"));
 const ShippingPage = lazy(() => import("./pages/admin/ShippingPage"));
 const MaintenancePage = lazy(() => import("./pages/admin/MaintenancePage"));
 
@@ -528,6 +529,7 @@ const router = createBrowserRouter([
       { path: "/admin/reconciliation", element: <ReconciliationPage /> },
       { path: "/admin/pricelists", element: <PricelistsPage /> },
       { path: "/admin/returns", element: <ReturnsPage /> },
+      { path: "/admin/returns/:id", element: <ReturnDetailPage /> },
       { path: "/admin/maintenance", element: <MaintenancePage /> },
       { path: "/admin/shipping", element: <ShippingPage /> },
       { path: "/admin/api-keys", element: <Navigate to="/admin/developer?tab=mcp-keys" replace /> },

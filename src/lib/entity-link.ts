@@ -15,6 +15,7 @@ export function entityLink(entityType: string | null | undefined, entityId: stri
     case 'company': return `/admin/companies/${entityId}`;
     case 'contract': return `/admin/contracts/${entityId}`;
     case 'order': return `/admin/orders/${entityId}`;
+    case 'return': return `/admin/returns/${entityId}`;
     case 'invoice': return `/admin/invoices/${entityId}`;
     case 'quote': return `/admin/quotes/${entityId}`;
     case 'project': return `/admin/projects?project=${entityId}`;
