@@ -49,10 +49,27 @@ export interface TemplateBundle {
 export const KNOWN_TOKENS = [
   'counterparty.name', 'counterparty.email', 'today', 'start_date', 'end_date',
   'value', 'currency', 'title', 'counterparty.org_number', 'counterparty.address',
-  'counterparty.contact', 'contract.number',
+  'counterparty.contact', 'counterparty.phone', 'contract.number', 'term', 'billing_interval',
   'supplier.name', 'supplier.org_number', 'supplier.address', 'supplier.phone',
-  'supplier.email', 'supplier.signatory', 'terms_url', 'site_url', 'quote.lines',
+  'supplier.email', 'supplier.signatory', 'supplier.contact', 'supplier.contact_email',
+  'terms_url', 'site_url', 'quote.lines',
+  'line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee',
+  'service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee',
 ] as const;
+
+type Token = (typeof KNOWN_TOKENS)[number];
+
+/** The same tokens as a person writing a template looks for them. A guard holds that none is left out. */
+export const TOKEN_GROUPS: { label: string; hint?: string; tokens: Token[] }[] = [
+  { label: 'The customer', tokens: ['counterparty.name', 'counterparty.org_number', 'counterparty.address', 'counterparty.contact', 'counterparty.email', 'counterparty.phone'] },
+  { label: 'Your business', hint: 'From Business Identity. The contact is the seller who holds the deal.',
+    tokens: ['supplier.name', 'supplier.org_number', 'supplier.address', 'supplier.email', 'supplier.phone', 'supplier.signatory', 'supplier.contact', 'supplier.contact_email'] },
+  { label: 'The agreement', tokens: ['contract.number', 'title', 'today', 'start_date', 'end_date', 'term', 'value', 'currency', 'billing_interval', 'terms_url', 'site_url'] },
+  { label: 'A finished price table', hint: 'Every agreed line, with sums.', tokens: ['quote.lines'] },
+  { label: 'Your own table, one row per agreed line', hint: 'Write the row once; it is repeated for each line.',
+    tokens: ['line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee'] },
+  { label: 'The same, for recurring services only', tokens: ['service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee'] },
+];
 
 export function buildBundle(templates: TransferableTemplate[]): TemplateBundle {
   return {

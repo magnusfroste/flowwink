@@ -16445,7 +16445,8 @@ async function executeDbAction(
           // and kept on the company where it had none (2026-12-16).
           // deal_id without quote_id drafts the agreement straight from the deal: its lines are
           // the price table, the recurring fee and the services (2026-12-17).
-          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address']) {
+          // billing_interval(_count) is said in the text too ({{billing_interval}}): it wins over the quote there as it does on the row.
+          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'billing_interval', 'billing_interval_count']) {
             if (a[k] !== undefined) overrides[k] = a[k];
           }
           if (a.deal_id && !a.quote_id) {

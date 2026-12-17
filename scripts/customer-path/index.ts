@@ -230,7 +230,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     body_markdown: `# ${w.terms}\n\n${w.parent}\n\n${w.termsText}` })) return step.result();
   const template = await must('the order template brings them', 'manage_contract_template', { action: 'create', name: `${w.order} mall ${tag}`, contract_type: 'service', language: lang,
     attached_templates: [`${w.terms} ${tag}`],
-    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}` });
+    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}\n\n| # | {{billing_interval}} | {{term}} |\n|---|---|---|\n| {{service.number}} | {{service.name}} | {{service.recurring_fee}} |` });
   if (!template) return step.result();
   const product = await must('a service is sold by the month', 'manage_product', { action: 'create', name: `Internet ${tag}`, price_cents: 300_000, type: 'recurring' });
   if (!product) return step.result();
@@ -362,6 +362,9 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the page says it awaits the signature', text.includes(w.status), `"${w.status}" is not on the page`);
     step.check('the order names the customer\'s person', text.includes(person), `"${person}" is not on the page`);
     step.check('it carries the quote\'s prices, the monthly one as monthly', text.includes('Installation') && text.includes('Internet 1 Gbit/s') && w.month.test(text), text.slice(0, 800));
+    // FINDING 2026-12-17: an order's own tables were [brackets] for the seller to fill in by hand.
+    const ownRow = (n: string, name: string, fee: RegExp) => page.getByRole('row').filter({ hasText: name }).filter({ hasText: fee }).filter({ hasText: new RegExp(`^\\s*${n}`) }).count();
+    step.check('the order\'s own table has a row per service, with its fee', await ownRow('2', 'Internet 1 Gbit/s', /3.000[,.]00 per m/) === 1 && await ownRow('3', 'Colocation 2U', /1.000[,.]00 per m/) === 1 && text.includes(lang === 'sv' ? 'Månadsvis' : 'Monthly'), text.slice(0, 1200));
     step.check('the terms are on the page, and they name this order', text.includes(w.termsText) && text.includes(w.covered) && text.split(number).length > 2, `terms, "${w.covered}" or a second "${number}" is missing`);
     step.check('nothing is left undecided or unfilled', !/HUVUDAVTALETS|\{\{/.test(text), (text.match(/.{0,40}(HUVUDAVTALETS|\{\{).{0,40}/) ?? [''])[0]);
     await page.getByRole('button', { name: w.accept }).first().click();

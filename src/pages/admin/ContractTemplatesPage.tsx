@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Pencil, Plus, Trash2, FileText, Languages, Copy, Loader2, Download, FileDown, FileUp, AlertTriangle, Search, Link2 } from 'lucide-react';
 import {
   buildBundle, toTransferable, parseBundle, planImport, openBrackets, resolveAttachments, type ImportPlanItem,
+  TOKEN_GROUPS,
 } from '@/lib/contract-template-transfer';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -352,10 +353,10 @@ export default function ContractTemplatesPage() {
           <CardHeader>
             <CardTitle className="text-base">How templates work</CardTitle>
             <CardDescription>
-              Templates contain a markdown body with tokens: <code>{'{{counterparty.name}}'}</code>,{' '}
-              <code>{'{{today}}'}</code>, <code>{'{{start_date}}'}</code>, <code>{'{{end_date}}'}</code>,{' '}
-              <code>{'{{value}}'}</code>, <code>{'{{currency}}'}</code>, <code>{'{{title}}'}</code>. When a contract is
-              created from a template the tokens are replaced and the body is stored on the contract.
+              A template is the agreement's text. What the sale already knows is written as a token, such as{' '}
+              <code>{'{{counterparty.name}}'}</code>, and is filled in when an agreement is drafted. What the seller
+              must decide is written in [brackets]: the agreement is not sent while one is left. Open a template to
+              see every token.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -690,11 +691,20 @@ function TemplateDialog({
               className="font-mono text-xs"
               placeholder="# Agreement&#10;&#10;Between [You] and {{counterparty.name}}..."
             />
-            <p className="text-xs text-muted-foreground">
-              Tokens: <code>{'{{counterparty.name}}'}</code>, <code>{'{{counterparty.email}}'}</code>,{' '}
-              <code>{'{{today}}'}</code>, <code>{'{{start_date}}'}</code>, <code>{'{{end_date}}'}</code>,{' '}
-              <code>{'{{value}}'}</code>, <code>{'{{currency}}'}</code>, <code>{'{{title}}'}</code>
-            </p>
+            <details className="text-xs text-muted-foreground" data-testid="template-tokens">
+              <summary className="cursor-pointer">Tokens the platform fills in</summary>
+              <dl className="mt-2 space-y-2">
+                {TOKEN_GROUPS.map((g) => (
+                  <div key={g.label}>
+                    <dt className="font-medium text-foreground">{g.label}</dt>
+                    {g.hint && <dd>{g.hint}</dd>}
+                    <dd className="flex flex-wrap gap-x-2 gap-y-1 pt-0.5">
+                      {g.tokens.map((token) => <code key={token}>{`{{${token}}}`}</code>)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           </div>
 
           <div className="space-y-2 md:col-span-2">
