@@ -307,6 +307,23 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
     const paid = await until(row, (r) => r.status === 'paid');
     await snap(page, 'invoice-paid');
     step.check('registering the full amount settles the invoice', !!paid && Number(paid.paid_amount_cents) === 1_000_000, `status ${(await row())?.status}, paid ${(await row())?.paid_amount_cents}`);
+
+    // And when an invoice is NOT paid: the page says how the customer is reminded, and the plan is the person's to change
+    // (2026-12-17: an invoice with no agreement was never reminded by itself, and nothing said so).
+    await page.goto(`${base}/admin/invoices?tab=aging`, { waitUntil: 'domcontentloaded' });
+    const planCard = page.getByTestId('payment-reminders');
+    if (step.check('the invoices page says how an unpaid invoice is reminded', await planCard.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false),
+      errors.join(' | ') || 'no "Payment reminders" under Aging Report')) {
+      const words = page.getByTestId('payment-reminder-plan');
+      step.check('with nothing set: 7 and 14 days after the due date', /7 and 14 days after the due date/.test(await words.innerText().catch(() => '')), await words.innerText().catch(() => 'nothing'));
+      await planCard.getByLabel(/days after the due date/i).fill('10, 20');
+      step.check('the plan is read back as it is typed', /10 and 20 days after the due date/.test(await words.innerText().catch(() => '')), await words.innerText().catch(() => 'nothing'));
+      await snap(page, 'invoice-reminder-plan');
+      await planCard.getByRole('button', { name: /^save$/i }).click();
+      const stored = await until(() => s.one<{ v: { enabled?: boolean; days?: number[] } }>(`select value as v from site_settings where key = 'invoice_reminders'`), (r) => !!r.v);
+      step.check('Save stores the switch and the days', stored?.v?.enabled === true && (stored.v.days ?? []).join(',') === '10,20', JSON.stringify(stored?.v ?? 'nothing stored'));
+      await s.sql(`delete from site_settings where key = 'invoice_reminders'`);
+    }
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();

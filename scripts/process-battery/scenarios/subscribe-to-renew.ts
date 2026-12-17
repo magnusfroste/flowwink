@@ -75,15 +75,17 @@ async function run(s: Scenario): Promise<void> {
   s.equal('an auto-finalized cycle invoice is born sent', issued?.status, 'sent');
   s.check('sent_at is stamped', issued?.sent_at != null);
   await s.booksBalance('an invoice born sent is booked at birth', `e.invoice_id = $1 and e.source = 'invoice_issued'`, [autoInvoiceId]);
-  await s.must('the dunning sweep runs', 'send_dunning_reminders', {});
+  await s.must('the overdue check runs', 'invoice_overdue_check', {});
   s.equal('the unpaid cycle invoice is overdue', (await invoiceRow(s, autoInvoiceId))?.status, 'overdue');
-  const reminder = await s.one<{ step_name: string; status: string }>('select step_name, status from invoice_dunning_actions where invoice_id = $1', [autoInvoiceId]);
-  s.equal('ten days overdue is the friendly reminder', reminder?.step_name, 'friendly_reminder');
-  // FINDING 2026-09-19 (same root as quote-to-cash): the reminder row says email/sent; nothing is
-  // handed to the mail rail and no code reads invoice_dunning_actions.
-  const mailed = await s.one<{ n: string }>(`select count(*) as n from outbound_communications where recipient = $1`, [`auto-${s.tag}@example.test`]);
-  s.check('a reminder logged as sent reached the mail rail', Number(mailed?.n ?? 0) > 0 || reminder?.status !== 'sent',
-    `invoice_dunning_actions.status = '${reminder?.status}', outbound_communications has nothing for the customer`);
+  // An invoice born sent was never e-mailed to the customer: the reminder run holds it back and says why
+  // (2026-12-17; the sweep used to log "sent" for it and hand nothing to the mail rail).
+  const cycleNumber = String((await s.one<{ n: string }>('select invoice_number as n from invoices where id = $1', [autoInvoiceId]))?.n);
+  await s.sql('update invoices set due_date = public.platform_today() - 7 where id = $1', [autoInvoiceId]);
+  const reminders = await s.must('the reminder run is asked what is due', 'send_dunning_reminders', { dry_run: true });
+  const cycleHeld = ((reminders.held ?? []) as Array<{ invoice_number: string; why: string }>).find((h) => h.invoice_number === cycleNumber);
+  const cycleDue = ((reminders.due ?? []) as Array<{ invoice_number: string }>).some((d) => d.invoice_number === cycleNumber);
+  s.check('a cycle invoice the customer was never e-mailed is not reminded, and the answer says why', !cycleDue && cycleHeld?.why === 'never_mailed',
+    JSON.stringify({ due: cycleDue, held: cycleHeld ?? null }));
   await s.must('the at-risk sweep runs', 'flag_at_risk_subscriptions', {});
 
   // ── Upgrade in the middle of a BILLED period ───────────────────────────────

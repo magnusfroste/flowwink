@@ -44,20 +44,36 @@ describe('one rule says which invoice is due for a reminder', () => {
   });
 
   it('no later migration redefines the rule without its three never', () => {
+    // The agreements' name may hand over to the one rule for every invoice
+    // (claim_invoice_reminders, 2026-12-17); whichever function holds the rule
+    // holds all three.
     const dir = join(root, 'supabase/migrations');
-    for (const f of readdirSync(dir).filter((x) => x > '20261217110000_paminnelsen-gar-ut.sql' && x.endsWith('.sql'))) {
+    const body = (sql: string, name: string) => {
+      const at = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+      return at < 0 ? null : sql.slice(at, sql.indexOf('\n$$;', at));
+    };
+    let rule = '';
+    for (const f of readdirSync(dir).filter((x) => x > '20261217110000_paminnelsen-gar-ut.sql' && x.endsWith('.sql')).sort()) {
       const sql = readFileSync(join(dir, f), 'utf8');
-      if (!/CREATE OR REPLACE FUNCTION public\.claim_contract_invoice_reminders\(/.test(sql)) continue;
-      expect(sql, f).toMatch(/<= 3/);
-      expect(sql, f).toMatch(/interval '2 days'/);
-      expect(sql, f).toMatch(/SELECT max\(o\)/);
+      const own = body(sql, 'claim_contract_invoice_reminders');
+      if (own && !/public\.claim_invoice_reminders\(p_dry_run, p_limit, 'agreement'\)/.test(own)) {
+        expect(own, f).toMatch(/<= 3/);
+        expect(own, f).toMatch(/interval '2 days'/);
+        expect(own, f).toMatch(/SELECT max\(o\)/);
+      }
+      rule = body(sql, 'claim_invoice_reminders') ?? rule;
     }
+    expect(rule).toMatch(/<= 3/);
+    expect(rule).toMatch(/interval '2 days'/);
+    expect(rule).toMatch(/SELECT max\(o\)/);
+    expect(rule).toMatch(/c\.billing_reminders_enabled/);
   });
 });
 
 describe('one sender', () => {
   it('the sweep hands each due reminder to the invoice mail rail, in the customer\'s language', () => {
-    expect(sweep).toContain("supabase.rpc('claim_contract_invoice_reminders'");
+    expect(sweep).toContain("supabase.rpc('claim_invoice_reminders', { p_dry_run: dry, p_limit: limit, p_scope: scope })");
+    expect(sweep).toContain("export const handler = sweep('agreement');");
     expect(sweep).toMatch(/invoiceEmail\(new Request\(/);
     expect(sweep).toContain('reminder: true');
     expect(sweep).not.toMatch(/<html|<p>|subject:/);

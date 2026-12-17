@@ -31,3 +31,25 @@ export function reminderPlanInWords(days: number[]): string {
   const when = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return `While an invoice is unpaid, the customer is e-mailed a reminder ${when}.`;
 }
+
+/** The business's plan for invoices that belong to no agreement (site_settings.invoice_reminders). */
+export interface InvoiceReminderSettings {
+  enabled: boolean;
+  days: number[];
+}
+
+export const DEFAULT_INVOICE_REMINDERS: InvoiceReminderSettings = { enabled: true, days: [7, 14] };
+
+/**
+ * The stored setting as the database reads it (`_reminder_days_from`): nothing
+ * stored, or a wrong shape, is the default; `enabled: false` is off; a list is
+ * its whole numbers, once each, in order.
+ */
+export function readInvoiceReminderSettings(value: unknown): InvoiceReminderSettings {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return DEFAULT_INVOICE_REMINDERS;
+  const v = value as { enabled?: unknown; days?: unknown };
+  const enabled = v.enabled !== false;
+  if (!Array.isArray(v.days)) return { enabled, days: DEFAULT_INVOICE_REMINDERS.days };
+  const days = v.days.filter((d): d is number => typeof d === 'number' && Number.isInteger(d) && Math.abs(d) <= 999);
+  return { enabled, days: [...new Set(days)].sort((a, b) => a - b) };
+}

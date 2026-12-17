@@ -1,7 +1,7 @@
 {
-  "errors": 79,
+  "errors": 78,
   "files": {
-    "supabase/functions/_shared/execute/core.ts": 5,
+    "supabase/functions/_shared/execute/core.ts": 4,
     "supabase/functions/_shared/handlers/extract-receipt.ts": 1,
     "supabase/functions/_shared/handlers/translate-content.ts": 2,
     "supabase/functions/_shared/pilot/index.ts": 1,
