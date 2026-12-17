@@ -400,7 +400,8 @@ export function useArAgingReport(asOf?: string) {
   return useQuery({
     queryKey: ['ar-aging-report', asOf],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('ar_aging_report' as any, { p_as_of: asOf || null });
+      // No date is left out, not sent as null: until 2026-12-17 the null counted every invoice against no day at all.
+      const { data, error } = await supabase.rpc('ar_aging_report' as any, asOf ? { p_as_of: asOf } : {});
       if (error) throw error;
       return data as unknown as ArAgingReport;
     },

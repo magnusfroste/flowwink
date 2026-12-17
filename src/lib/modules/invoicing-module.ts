@@ -328,7 +328,7 @@ Locale-specific: ${getActivePack().ai_instructions.invoicing}`,
         },
       },
     },
-    instructions: 'Omit p_as_of for a report computed against today. Cancelled invoices and credit notes are excluded; fully-paid invoices (outstanding <= 0) are excluded. Sorted by total_outstanding_cents descending. Admin/approver/service-role only.',
+    instructions: 'Omit p_as_of (or send null) for a report computed against today, on the business\'s clock; the answer\'s as_of says which day it counted on. Cancelled invoices and credit notes are excluded; fully-paid invoices (outstanding <= 0) are excluded. Sorted by total_outstanding_cents descending. Admin/approver/service-role only.',
   },
   {
     name: 'run_month_end_invoicing',
