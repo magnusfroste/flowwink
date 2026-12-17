@@ -345,6 +345,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
   if (!step.check('the mail carries the signing link', !!link, JSON.stringify(mail?.links ?? []))) return step.result();
   step.link = link;
 
+  let businessAdmin: FixtureUser | null = null;
   const { page, errors, rendered } = await visit(browser, onThisStack(link!, base), new RegExp(`^\\s*${esc(w.accept)}`));
   try {
     const onPage = async (text: string | RegExp) => page.getByText(text).first().waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
@@ -361,6 +362,8 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     await snap(page, `order-${lang}-form`);
     const form = await page.locator('body').innerText();
     step.check('no word of the other language is around it', !w.foreign.test(form), (form.match(w.foreign) ?? [''])[0]);
+    // Somebody at the business to tell: the notice goes to the admins.
+    businessAdmin = await createFixtureUser(cfg, db, s.tag, `order-admin-${lang}`, ['admin']);
     await signAs(page, person, email, new RegExp(esc(w.accept)));
     const signed = async () => (await s.one<{ status: string }>('select status from contracts where id = $1', [contractId]))?.status === 'active';
     let ok = false;
@@ -382,6 +385,19 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the way into the portal is too', !!portal, `subjects: ${subjects}`);
     step.check('two services, one invitation', subjects.split(w.portal).length === 2, `subjects: ${subjects}`);
 
+    // FINDING 2026-12-17: the business heard "Agreement signed" with a link to the list of agreements — nothing said
+    // what was now to be delivered. The notice is found by the link it carries, whatever language the site speaks.
+    const dealOfQuote = (await s.one<{ d: string | null }>('select deal_id as d from quotes where id = $1', [quoteId]))?.d ?? null;
+    const door = dealOfQuote ? `/admin/deals/${dealOfQuote}` : `/admin/contracts/${contractId}`;
+    const notice = async () => await s.one<{ html: string }>(
+      `select body_html as html from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
+          and body_html like '%' || $2 || '%' order by created_at desc limit 1`, [businessAdmin!.email, door]);
+    let told = await notice();
+    for (let i = 0; i < 30 && !told; i++) { await page.waitForTimeout(500); told = await notice(); }
+    step.check('the business is told what the signature started, with the place to deliver from',
+      !!told && told.html.includes('Internet 1 Gbit/s') && told.html.includes('Colocation 2U'),
+      told ? told.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) : `no mail to ${businessAdmin!.email} links to ${door}`);
+
     await page.goto(`${onThisStack(link!, base)}/certificate`, { waitUntil: 'domcontentloaded' });
     step.check('the certificate is too', await onPage(new RegExp(w.certificate, 'i')) && await onPage(person), `"${w.certificate}" is not on the certificate`);
     await snap(page, `order-${lang}-certificate`);
@@ -389,6 +405,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the pages raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await page.context().close();
+    if (businessAdmin) await deleteFixtureUser(cfg, businessAdmin).catch(() => {});
   }
   return step.result();
 };

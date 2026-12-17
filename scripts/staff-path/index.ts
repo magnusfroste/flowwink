@@ -745,16 +745,11 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     await page.screenshot({ path: join(OUT_DIR, 'deal-hub.png'), fullPage: true }).catch(() => {});
     step.check('back on the deal: the invoice is listed, and one service is still to deliver',
       billed.includes(invoice?.invoice_number ?? '?') && /One service is waiting to be marked as delivered\./.test(left), `${left} / ${billed.slice(0, 200)}`);
-    // FINDING 2026-12-17: the business heard "Agreement signed" with a link to the list of agreements; the customer's
-    // first word about a delivery was the invoice; and the step was taken in a table of every service.
-    // The business is told in the site's language and the customer in the agreement's: the mails are found by what they
-    // are about (the deal's link, the sentence about the service), never by an English subject.
-    const signedNotice = await s.one<{ html: string }>(
-      `select body_html as html from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
-          and body_html like '%' || $2 || '%' order by created_at desc limit 1`, [admin.email, `/admin/deals/${dealId}`]);
-    step.check('the business was told what the signature started, with the deal to open',
-      !!signedNotice && signedNotice.html.includes(`Internet hand ${s.tag} – Open`) && signedNotice.html.includes(`Colocation hand ${s.tag} – Network`),
-      signedNotice ? signedNotice.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 400) : `no mail to ${admin.email} links to the deal`);
+    // FINDING 2026-12-17: the customer's first word about a delivery was the invoice, and the step was taken in a table
+    // of every service.
+    // The customer is told in the agreement's language: the notice is found by the sentence about the service, never by
+    // an English subject. (What the business is told when the customer signs is read on the customer path, where the
+    // customer signs on the page — this step sets the signature in the database.)
     const deliveryNotices = async (product: string) => (await s.sql<{ subject: string }>(
       `select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
           and subject like '%' || $2 || '%' and body_html ~ 'is delivered as of|är levererad från och med'`, [email, product])).length;
