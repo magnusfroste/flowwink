@@ -480,22 +480,33 @@ export default function InvoiceDetailPage() {
           <section className="space-y-3">
             <Label>Line Items</Label>
             {lineItems.map((item, i) => (
-              <div key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+              <div key={i} className="flex flex-wrap items-end gap-2 sm:flex-nowrap" data-testid="invoice-line">
+                {/* Each field says what it is (2026-12-17): a filled line was three boxes with nothing over them. */}
+                <div className="min-w-0 basis-full space-y-1 sm:flex-1 sm:basis-auto">
+                <Label htmlFor={`invoice-line-${i}-description`} className="text-xs text-muted-foreground">Description</Label>
                 <Input
+                  id={`invoice-line-${i}-description`}
                   placeholder="Description"
                   value={item.description}
                   onChange={(e) => updateLineItem(i, 'description', e.target.value)}
-                  className="min-w-0 basis-full sm:flex-1 sm:basis-auto"
                 />
+                </div>
+                <div className="space-y-1">
+                <Label htmlFor={`invoice-line-${i}-qty`} className="text-xs text-muted-foreground">Quantity</Label>
                 <Input
+                  id={`invoice-line-${i}-qty`}
                   type="number"
                   inputMode="decimal"
                   placeholder="Qty"
                   value={item.qty === 0 ? '' : item.qty}
                   onChange={(e) => updateLineItem(i, 'qty', e.target.value === '' ? 0 : Number(e.target.value))}
-                  className="w-16"
+                  className="w-20"
                 />
+                </div>
+                <div className="space-y-1">
+                <Label htmlFor={`invoice-line-${i}-price`} className="text-xs text-muted-foreground">Price, excl. VAT</Label>
                 <Input
+                  id={`invoice-line-${i}-price`}
                   type="number"
                   inputMode="decimal"
                   step="0.01"
@@ -505,8 +516,9 @@ export default function InvoiceDetailPage() {
                     const v = e.target.value;
                     updateLineItem(i, 'unit_price_cents', v === '' ? 0 : Math.round(Number(v) * 100));
                   }}
-                  className="w-28"
+                  className="w-32"
                 />
+                </div>
                 <Button variant="ghost" size="icon" className="ml-auto sm:ml-0" onClick={() => removeLineItem(i)} aria-label="Remove line">
                   <Trash2 className="h-4 w-4" />
                 </Button>

@@ -102,7 +102,7 @@ function nextStep(next: DealTrailNext, day: (d: string) => string, direct = fals
 export function DealTrailCard({ dealId, leadId, canEdit, agreementStart }: Props) {
   const navigate = useNavigate();
   const { data: quotes = [], isLoading } = useQuotesByDeal(dealId);
-  const { data: trail } = useDealTrail(dealId);
+  const { data: trail, isLoading: trailLoading } = useDealTrail(dealId);
   const createQuote = useCreateQuote();
   const [delivering, setDelivering] = useState<{ id: string; name: string | null } | null>(null);
   const [drafting, setDrafting] = useState(false);
@@ -129,16 +129,21 @@ export function DealTrailCard({ dealId, leadId, canEdit, agreementStart }: Props
           <FileText className="h-4 w-4" />
           From quote to invoice
         </CardTitle>
-        {canEdit && (
+        {/* One button per step (2026-12-17): when the next step IS the quote, its button is in the
+            step, and this one said the same thing twice. Once an agreement exists the deal is past
+            quoting, and "Create Quote" beside a signed agreement invited a second offer by mistake.
+            In between (a quote is out or was turned down) another quote is a real choice. */}
+        {canEdit && !trailLoading && !step?.create && (trail?.agreements?.length ?? 0) === 0 && (
           <Button
             size="sm"
             variant="outline"
             onClick={create}
             disabled={!canCreate}
-            title={!leadId ? 'Link a contact to this deal first' : 'Make a draft quote from this deal and open it'}
+            title={!leadId ? 'Link a contact to this deal first' : 'Make another draft quote from this deal and open it'}
+            data-testid="deal-another-quote"
           >
             <Plus className="h-4 w-4 mr-1" />
-            Create Quote
+            {quotes.length > 0 ? 'Another quote' : 'Create Quote'}
           </Button>
         )}
       </CardHeader>

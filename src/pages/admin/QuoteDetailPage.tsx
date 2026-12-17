@@ -81,6 +81,8 @@ const STATUS_ACTIONS: Record<QuoteStatus, { label: string; next: QuoteStatus; de
   expired: [{ label: 'Revert to Draft', next: 'draft' }],
 };
 
+/** What the price on a line is, by how the line is billed — the words of the deal's dialog. */
+const LINE_PRICE_LABEL: Record<string, string> = { one_time: 'Price', month: 'Price per month', year: 'Price per year' };
 const STATUS_WORDS: Record<string, string> = {
   draft: 'Draft',
   pending_approval: 'Awaiting approval',
@@ -600,6 +602,13 @@ export default function QuoteDetailPage() {
               {/* ONE line: which quote, to whom, where it stands, until when, how much. */}
               <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
                 <span className="font-mono">{quote.quote_number}</span>
+                {quote.deal_id && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    {/* The deal is the hub: every step from it has a way back to it. */}
+                    <Link to={`/admin/deals/${quote.deal_id}`} className="underline-offset-2 hover:text-foreground hover:underline" data-testid="quote-back-to-deal">Open the deal</Link>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
                 <span>To {customerName}</span>
                 {customerEmail && (
@@ -633,7 +642,16 @@ export default function QuoteDetailPage() {
                   </>
                 )}
                 <span aria-hidden="true">·</span>
-                <span className="font-mono">{formatAmount(totals.total_cents)}</span>
+                {/* A service is its price per month and its term, as the deal says it; one period's
+                    total with tax on it read as the price of the whole quote. */}
+                {rollup.hasRecurring ? (
+                  <span data-testid="quote-header-amount">
+                    <span className="font-mono">{formatAmount(rollup.mrrCents)}</span> / month
+                    {termMonths ? ` · ${termMonths} months` : ''} · excl. VAT
+                  </span>
+                ) : (
+                  <span data-testid="quote-header-amount"><span className="font-mono">{formatAmount(totals.total_cents)}</span> incl. VAT</span>
+                )}
               </p>
             </header>
 
@@ -655,16 +673,22 @@ export default function QuoteDetailPage() {
                 </p>
               )}
               {lineItems.map((item, i) => (
-                <div key={i} className="flex flex-wrap items-start gap-2">
+                <div key={i} className="flex flex-wrap items-end gap-2" data-testid="quote-line">
                   {/* The description has its own row: beside five other fields it was a 25 px box. */}
                   <Input
                     placeholder="Description"
+                    aria-label="Description"
                     value={item.description}
                     onChange={(e) => updateLineItem(i, 'description', e.target.value)}
                     className="basis-full"
                     disabled={!linesEditable}
                   />
+                  {/* Each field says what it is (2026-12-17): a filled line read "1 · 12000 · · One-time",
+                      four boxes with nothing over them, where the deal's dialog names every one. */}
+                  <div className="space-y-1">
+                  <Label htmlFor={`quote-line-${i}-qty`} className="text-xs text-muted-foreground">Quantity</Label>
                   <Input
+                    id={`quote-line-${i}-qty`}
                     type="number"
                     inputMode="decimal"
                     min={0}
@@ -676,10 +700,16 @@ export default function QuoteDetailPage() {
                       updateLineItem(i, 'qty', v === '' ? 0 : Number(v));
                     }}
                     onFocus={(e) => e.target.select()}
-                    className="w-16"
+                    className="w-20"
                     disabled={!linesEditable}
                   />
+                  </div>
+                  <div className="space-y-1">
+                  <Label htmlFor={`quote-line-${i}-price`} className="text-xs text-muted-foreground">
+                    {LINE_PRICE_LABEL[item.recurrence ?? 'one_time'] ?? 'Price'}, excl. VAT
+                  </Label>
                   <Input
+                    id={`quote-line-${i}-price`}
                     type="number"
                     inputMode="decimal"
                     min={0}
@@ -696,16 +726,20 @@ export default function QuoteDetailPage() {
                       }
                     }}
                     onFocus={(e) => e.target.select()}
-                    className="w-32"
+                    className="w-36"
                     disabled={!linesEditable}
                   />
+                  </div>
+                  <div className="space-y-1">
+                  <Label htmlFor={`quote-line-${i}-discount`} className="text-xs text-muted-foreground">Discount %</Label>
                   <Input
+                    id={`quote-line-${i}-discount`}
                     type="number"
                     inputMode="decimal"
                     min={0}
                     max={100}
                     step="1"
-                    placeholder="Disc %"
+                    placeholder="0"
                     value={!item.discount_pct ? '' : item.discount_pct}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -721,23 +755,29 @@ export default function QuoteDetailPage() {
                     title="Line discount %"
                     disabled={!linesEditable}
                   />
+                  </div>
+                  <div className="space-y-1">
+                  <Label htmlFor={`quote-line-${i}-billing`} className="text-xs text-muted-foreground">Billing</Label>
                   <Select
                     value={item.recurrence ?? 'one_time'}
                     onValueChange={(v) => updateLineItem(i, 'recurrence', v)}
                     disabled={!linesEditable}
                   >
-                    <SelectTrigger className="w-[128px]" title="Billing cadence">
+                    <SelectTrigger id={`quote-line-${i}-billing`} className="w-[128px]" title="Billing cadence">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="one_time">One-time</SelectItem>
-                      <SelectItem value="month">/ month</SelectItem>
-                      <SelectItem value="year">/ year</SelectItem>
+                      <SelectItem value="one_time">Once</SelectItem>
+                      <SelectItem value="month">Per month</SelectItem>
+                      <SelectItem value="year">Per year</SelectItem>
                     </SelectContent>
                   </Select>
+                  </div>
                   {!!item.product_id && !!variantChoices?.get(item.product_id)?.length && (
+                    <div className="space-y-1">
+                    <Label htmlFor={`quote-line-${i}-variant`} className="text-xs text-muted-foreground">Variant</Label>
                     <Select value={item.variant_id ?? ''} onValueChange={(v) => chooseVariant(i, v)} disabled={!linesEditable}>
-                      <SelectTrigger className="w-[200px]" aria-label="Variant">
+                      <SelectTrigger id={`quote-line-${i}-variant`} className="w-[200px]" aria-label="Variant">
                         <SelectValue placeholder="Choose variant…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -746,6 +786,7 @@ export default function QuoteDetailPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    </div>
                   )}
                   <Button variant="ghost" size="icon" className="ml-auto" onClick={() => removeLineItem(i)} disabled={!linesEditable} aria-label="Remove line">
                     <Trash2 className="h-4 w-4" />
@@ -801,7 +842,7 @@ export default function QuoteDetailPage() {
                   <span className="font-mono">{formatAmount(totals.tax_cents)}</span>
                 </div>
                 <div className="flex justify-between border-t pt-1 text-base font-medium">
-                  <span>Total</span>
+                  <span>{rollup.hasRecurring ? 'Total for the first period, incl. VAT' : 'Total incl. VAT'}</span>
                   <span className="font-mono">{formatAmount(totals.total_cents)}</span>
                 </div>
               </div>
@@ -818,7 +859,7 @@ export default function QuoteDetailPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="binding-term" className="text-sm text-muted-foreground">
-                    Binding term (months)
+                    Contract term (months)
                   </Label>
                   <Input
                     id="binding-term"
@@ -838,20 +879,20 @@ export default function QuoteDetailPage() {
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Monthly (MRR)</span>
+                    <span className="text-muted-foreground">Per month</span>
                     <span className="font-mono">{formatAmount(rollup.mrrCents)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Annual (ARR)</span>
+                    <span className="text-muted-foreground">Per year</span>
                     <span className="font-mono">{formatAmount(rollup.arrCents)}</span>
                   </div>
                   <div className="flex justify-between border-t pt-1 font-medium">
-                    <span>Total contract value{termMonths ? ` · ${termMonths} mo` : ''}</span>
+                    <span>Order value{termMonths ? ` · ${termMonths} months` : ''}</span>
                     <span className="font-mono">{rollup.termMissing ? '—' : formatAmount(rollup.tcvCents)}</span>
                   </div>
                   {rollup.termMissing && (
                     <p className="text-xs text-warning">
-                      Set a binding term to see the total contract value.
+                      Set a contract term to see the order value. All amounts here are excl. VAT.
                     </p>
                   )}
                 </div>
