@@ -32,6 +32,8 @@ export interface Contract {
   billing_interval?: string | null;
   /** The quote this was drafted from, when there was one. */
   quote_id: string | null;
+  /** The deal it belongs to: set when drafted from a deal, or from a quote of one. */
+  deal_id?: string | null;
   /** Joined, not stored — the quote's own number, for showing the origin. */
   quotes?: { quote_number: string | null } | null;
 }

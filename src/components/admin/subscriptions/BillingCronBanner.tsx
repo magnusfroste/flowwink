@@ -53,12 +53,11 @@ export function BillingCronBanner() {
     <div className="rounded-lg border bg-muted/30 p-4 flex items-start gap-3">
       <Info className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
       <div className="flex-1 space-y-1 text-sm">
-        <p className="font-medium">Automated invoice billing</p>
+        <p className="font-medium">Invoicing runs by itself</p>
         <p className="text-muted-foreground">
-          Every day at <strong>06:00 UTC</strong> the platform scans active invoice-billed
-          subscriptions whose next invoice date is due and generates invoices automatically.
-          Stripe-billed subscriptions are charged by Stripe and synced via webhook — they are
-          not touched by this job.
+          Every morning (<strong>06:00 UTC</strong>) each delivered service whose next invoice date has come
+          is invoiced. A service that is still being set up is not invoiced: mark it as delivered first.
+          A service paid by card is charged by Stripe instead, and is not part of this run.
         </p>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground pt-1">
           <span className="inline-flex items-center gap-1">

@@ -42,7 +42,7 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
     extensions: [
       ...contractEditorExtensions(),
       Placeholder.configure({
-        placeholder: 'Write the agreement here. Markdown is the source of truth — what you see is what ClawWink and the counterparty get.',
+        placeholder: 'Write the agreement here. What you see is what the customer signs.',
       }),
     ],
     content: initialHtml,
