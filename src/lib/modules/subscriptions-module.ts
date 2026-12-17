@@ -559,6 +559,29 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
   },
 
   {
+    name: 'send_service_delivered',
+    description: 'E-mail the customer that ONE service is delivered: which service, from which day, the agreement it belongs to, and that it is invoiced from that day when the agreement invoices. Sent once per service, in the agreement\'s language. Runs by itself when a service is marked as delivered (automation "Delivery notice to the customer"). Use when: the customer should be told again (resend) or the automation is off and a person asks for the notice. NOT for: marking the service delivered (mark_service_delivered — the notice follows by itself), the invoice (send_contract_invoice), or a service that is not delivered yet.',
+    category: 'subscriptions',
+    handler: 'edge:comms-send',
+    scope: 'internal',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'send_service_delivered',
+        description: 'E-mail the customer that one service is delivered — once.',
+        parameters: {
+          type: 'object',
+          properties: {
+            subscription_id: { type: 'string', description: 'UUID of the service (subscription_id from mark_service_delivered or list_subscriptions).' },
+            resend: { type: 'boolean', description: 'true = send it again although the customer was already told, or although the delivery day is more than three days back. Default false.' },
+          },
+          required: ['subscription_id'],
+        },
+      },
+    },
+    instructions: 'The answer says what happened: sent "delivered" with emailed_to, or skipped with the reason — not_delivered, service_not_running, no_customer_email, already_told, delivered_long_ago (the delivery day is more than three days back: a correction of the records is not news; resend: true if the customer should hear it anyway). Without an e-mail provider the send is logged as simulated and reaches nobody (see check_integrations).',
+  },
+  {
     name: 'run_subscription_billing',
     description: 'Invoice every manual subscription whose next invoice date has arrived (runs trial conversions first). Use when: running the daily subscription billing sweep — the Subscription Billing automation calls this. Takes no arguments. NOT for: invoicing one subscription (generate_subscription_invoice); Stripe subscriptions, which Stripe bills itself.',
     category: 'subscriptions',
@@ -573,6 +596,14 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
 ];
 
 const SUBSCRIPTIONS_AUTOMATIONS: AutomationSeed[] = [
+  {
+    name: 'Delivery notice to the customer',
+    description: 'When a service is marked as delivered (by a person or an agent), e-mail the customer that it is delivered and from which day, in the agreement\'s language. Once per service; a delivery day entered more than three days back is not mailed. Switch this off if you tell customers about deliveries yourself.',
+    trigger_type: 'event',
+    trigger_config: { event: 'subscription.delivered' },
+    skill_name: 'send_service_delivered',
+    skill_arguments: { subscription_id: '{{event.payload.subscription_id}}' },
+  },
   {
     name: 'Portal invitation for a new service',
     description: 'When a service is created by hand for a customer, invite the customer to the portal so they can see it, its invoices and their agreements. Once per address: a customer who already has an account is mailed nothing, a cancelled service invites nobody. A signed agreement invites its customer itself.',
@@ -632,6 +663,7 @@ export const subscriptionsModule = defineModule<Input, Output>({
     'escalate_dunning',
     'run_trial_conversions',
     'run_subscription_billing',
+    'send_service_delivered',
   ],
   data: {
     tables: [

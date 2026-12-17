@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { useCreateQuote, type QuoteStatus } from '@/hooks/useQuotes';
 import { useDealTrail, type DealTrailNext } from '@/hooks/useDealTrail';
 import { computeRecurringRollup } from '@/lib/recurring-value';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { DeliverServiceDialog } from '@/components/admin/subscriptions/DeliverServiceDialog';
 
 interface Props {
   dealId: string;
@@ -56,7 +58,6 @@ function nextStep(next: DealTrailNext, day: (d: string) => string): { text: stri
     case 'deliver':
       return {
         text: `Agreement ${n} is signed. Next: deliver. ${next.waiting === 1 ? 'One service is' : `${next.waiting} services are`} waiting to be marked as delivered.`,
-        action: 'Open services', to: '/admin/subscriptions',
       };
     case 'invoicing':
       return {
@@ -84,6 +85,7 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
   const { data: quotes = [], isLoading } = useQuotesByDeal(dealId);
   const { data: trail } = useDealTrail(dealId);
   const createQuote = useCreateQuote();
+  const [delivering, setDelivering] = useState<{ id: string; name: string | null } | null>(null);
   const { formatCurrency, formatDate } = usePlatformFormat();
   const money = (cents: number, currency: string) => formatCurrency(cents, currency, { minimumFractionDigits: 0 });
 
@@ -186,15 +188,29 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
           <section className="space-y-2" aria-label="Services">
             <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Services</h3>
             {trail!.services.map((s) => (
-              <Link key={s.id} to="/admin/subscriptions"
-                className="flex items-center justify-between rounded-md border p-3 text-sm hover:bg-muted/40 transition-colors">
-                <div className="flex items-center gap-3">
-                  <span>{s.name ?? 'Service'}</span>
+              <div key={s.id} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Link to="/admin/subscriptions" className="truncate hover:underline">{s.name ?? 'Service'}</Link>
                   <Badge variant={s.status === 'active' ? 'default' : 'secondary'}>{SERVICE_STATUS[s.status] ?? words(s.status)}</Badge>
                 </div>
-                <span className="font-medium">{money(s.unit_amount_cents, s.currency)}{s.interval ? ` / ${s.interval}` : ''}</span>
-              </Link>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-medium">{money(s.unit_amount_cents, s.currency)}{s.interval ? ` / ${s.interval}` : ''}</span>
+                  {/* The step is taken where the seller reads that it is next — not in a list of every service. */}
+                  {canEdit && s.status === 'provisioning' && (
+                    <Button size="sm" variant="outline" onClick={() => setDelivering({ id: s.id, name: s.name })}>
+                      Mark as delivered
+                    </Button>
+                  )}
+                </div>
+              </div>
             ))}
+            {delivering && (
+              <DeliverServiceDialog
+                service={{ id: delivering.id, product_name: delivering.name }}
+                open
+                onOpenChange={(o) => { if (!o) setDelivering(null); }}
+              />
+            )}
           </section>
         )}
 

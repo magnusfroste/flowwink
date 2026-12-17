@@ -999,6 +999,19 @@ beside its payload, so an operator branches instead of guessing:
   answers `due` and `held`), automation "Payment reminders on agreement
   invoices" every morning. A new sender of a reminder asks this rule; it never
   reads the plan itself (a guard discovers a second reader).
+- **The service is delivered (2026-12-17).** Between the signature and the
+  invoice nobody was told anything. Delivery is an event of the row:
+  `subscription.delivered`, raised by a trigger when a waiting service becomes
+  a running one with a delivery day — `mark_service_delivered` raises nothing
+  itself, and a new writer needs to know nothing. The automation "Delivery
+  notice to the customer" runs `send_service_delivered` (`comms-send` kind
+  `service_delivered`, visitor texts `service.mail.*`, the agreement's
+  language): once per service (`delivery_notice_sent_at`, claimed before the
+  send), never for a delivery day entered more than three days back. The
+  business's notice of a signature (`contract.answered`) names the services to
+  deliver and links to the deal; a waiting service is marked delivered on the
+  deal (`DealTrailCard`), and the dialog says what the customer is told only
+  while that automation is on.
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

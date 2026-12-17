@@ -474,6 +474,20 @@ async function run(s: Scenario): Promise<void> {
   const today = (await s.one<{ d: string }>('select public.platform_today()::text as d'))?.d ?? '';
   s.equal('and the agreement is invoiced from today', `${started.billing}/${started.next_invoice_date}`, `started/${today}`);
   s.equal('one is delivered, the other is still on its way', (await s.sql<{ st: string }>('select status::text as st from subscriptions where contract_id = $1 order by contract_line', [twoOrder])).map((x) => x.st).join('/'), 'active/provisioning');
+  // FINDING 2026-12-17: the customer's first word about a delivery was the invoice.
+  await s.pulse('event-dispatcher', async () => !!(await s.mail(contactEmail, 'Delivered:')));
+  const delivery = await s.mail(contactEmail, 'Delivered:');
+  s.check('the customer is told that the service is delivered, in the order\'s language',
+    delivery?.count === 1 && delivery.subject === `Delivered: Battery Access ${s.tag} – Dedicated` && /is delivered as of/.test(delivery.html) && /invoiced from that day/.test(delivery.html),
+    delivery ? `${delivery.count} mails, last "${delivery.subject}"` : `no delivery notice to ${contactEmail}`);
+  const toldTwice = await s.must('telling them again', 'send_service_delivered', { subscription_id: services[0]?.id });
+  s.equal('sends nothing', `${toldTwice.skipped}/${(await s.mail(contactEmail, 'Delivered:'))?.count}`, 'already_told/1');
+  await s.sql('update subscriptions set delivery_notice_sent_at = null, delivered_on = public.platform_today() - 10 where id = $1', [services[0]?.id]);
+  const hindsight = await s.must('a delivery day entered ten days back', 'send_service_delivered', { subscription_id: services[0]?.id });
+  s.equal('is not news to the customer', `${hindsight.skipped}/${(await s.mail(contactEmail, 'Delivered:'))?.count}`, 'delivered_long_ago/1');
+  await s.sql('update subscriptions set delivery_notice_sent_at = now(), delivered_on = public.platform_today() where id = $1', [services[0]?.id]);
+  const waits = await s.must('a service that is not delivered', 'send_service_delivered', { subscription_id: services[1]?.id });
+  s.equal('is not announced', waits.skipped, 'not_delivered');
   await s.sql('update contracts set company_id = $2 where id = $1', [twoOrder, s.idOf(await s.must('the customer is a company', 'manage_company', {
     action: 'create', name: `Battery Två AB ${s.tag}`, org_number: '556677-8899' }), 'company')]);
   type Line = { description: string; total_cents: number };

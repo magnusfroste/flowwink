@@ -621,6 +621,7 @@
     "send_newsletter",
     "send_purchase_order",
     "send_quote_expiry_reminders",
+    "send_service_delivered",
     "send_survey",
     "send_ticket_update",
     "send_webinar_reminders",

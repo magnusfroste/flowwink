@@ -23,6 +23,11 @@ vi.mock('@/hooks/usePlatformFormat', () => ({
   }),
 }));
 
+vi.mock('@/components/admin/subscriptions/DeliverServiceDialog', () => ({
+  DeliverServiceDialog: ({ service }: { service: { id: string; product_name: string | null } }) =>
+    <div data-testid="deliver-dialog">{service.id}: {service.product_name}</div>,
+}));
+
 import { DealTrailCard } from '../DealTrailCard';
 
 const trail = (next: DealTrail['next'], rest: Partial<DealTrail> = {}): DealTrail =>
@@ -110,6 +115,24 @@ describe('the chain', () => {
     expect(screen.getByRole('region', { name: 'Services' }).textContent).toContain('Internet – OpenWaiting for delivery12500 kr / month');
     expect(screen.getByRole('region', { name: 'Invoices' }).textContent).toContain('CTR-2026-00001sentdue 2027-01-165000 kr');
     expect(screen.getByTestId('deal-next-step').textContent).toContain('Delivered. Agreement AGR-0001 is invoiced by itself; the next invoice is due 2027-02-01.');
+  });
+
+  it('a service that waits is delivered from the deal; a delivered one, or a reader, gets no button', () => {
+    const services = [
+      { id: 's1', name: 'Internet – Open', status: 'provisioning', unit_amount_cents: 1_250_000, interval: 'month', currency: 'SEK' },
+      { id: 's2', name: 'Colocation', status: 'active', unit_amount_cents: 400_000, interval: 'month', currency: 'SEK' },
+    ];
+    state.trail = trail({ step: 'deliver', contract_id: 'c1', number: 'AGR-0001', waiting: 1 }, { services });
+    const first = draw();
+    const buttons = screen.getAllByRole('button', { name: 'Mark as delivered' });
+    expect(buttons).toHaveLength(1);
+    expect(screen.queryByTestId('deliver-dialog')).toBeNull();
+    fireEvent.click(buttons[0]);
+    expect(screen.getByTestId('deliver-dialog').textContent).toBe('s1: Internet – Open');
+    first.unmount();
+    draw(false);
+    expect(screen.queryByRole('button', { name: 'Mark as delivered' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Services' }).textContent).toContain('Waiting for delivery');
   });
 
   it('a deal with no contact cannot be quoted, and says why', () => {

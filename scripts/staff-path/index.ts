@@ -745,6 +745,38 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     await page.screenshot({ path: join(OUT_DIR, 'deal-hub.png'), fullPage: true }).catch(() => {});
     step.check('back on the deal: the invoice is listed, and one service is still to deliver',
       billed.includes(invoice?.invoice_number ?? '?') && /One service is waiting to be marked as delivered\./.test(left), `${left} / ${billed.slice(0, 200)}`);
+    // FINDING 2026-12-17: the business heard "Agreement signed" with a link to the list of agreements; the customer's
+    // first word about a delivery was the invoice; and the step was taken in a table of every service.
+    // The business is told in the site's language and the customer in the agreement's: the mails are found by what they
+    // are about (the deal's link, the sentence about the service), never by an English subject.
+    const signedNotice = await s.one<{ html: string }>(
+      `select body_html as html from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
+          and body_html like '%' || $2 || '%' order by created_at desc limit 1`, [admin.email, `/admin/deals/${dealId}`]);
+    step.check('the business was told what the signature started, with the deal to open',
+      !!signedNotice && signedNotice.html.includes(`Internet hand ${s.tag} – Open`) && signedNotice.html.includes(`Colocation hand ${s.tag} – Network`),
+      signedNotice ? signedNotice.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 400) : `no mail to ${admin.email} links to the deal`);
+    const deliveryNotices = async (product: string) => (await s.sql<{ subject: string }>(
+      `select subject from outbound_communications where channel = 'email' and lower(recipient) like '%' || lower($1) || '%'
+          and subject like '%' || $2 || '%' and body_html ~ 'is delivered as of|är levererad från och med'`, [email, product])).length;
+    await s.pulse('event-dispatcher', async () => (await deliveryNotices(`Colocation hand ${s.tag}`)) > 0);
+    step.check('the customer was told that the first service is delivered', (await deliveryNotices(`Colocation hand ${s.tag}`)) === 1,
+      `${await deliveryNotices(`Colocation hand ${s.tag}`)} delivery notices to ${email}`);
+    const deliverHere = page.getByRole('region', { name: 'Services', exact: true }).getByRole('button', { name: 'Mark as delivered' });
+    step.check('the deal offers the delivery on the one service that waits', (await deliverHere.count()) === 1, `${await deliverHere.count()} "Mark as delivered" on the deal`);
+    await deliverHere.first().click();
+    const deliver = page.getByRole('dialog');
+    await deliver.getByLabel('Delivered on').waitFor({ state: 'visible', timeout: 15_000 });
+    const promiseLine = deliver.getByTestId('delivery-notice');
+    const promise = await promiseLine.waitFor({ state: 'visible', timeout: 15_000 }).then(() => promiseLine.innerText(), () => '');
+    step.check('the dialog says the customer is told', /The customer is e-mailed that the service is delivered/.test(promise), promise || 'the dialog says nothing about the customer');
+    await snap(page, 'deal-deliver');
+    await deliver.getByRole('button', { name: 'Mark as delivered' }).click();
+    const done = await until(async () => await nextStep(), (t) => /^Delivered\./.test(t));
+    step.check('delivered from the deal: nothing waits, and the deal says it is invoiced by itself', /^Delivered\. Agreement .+ is invoiced by itself/.test(done ?? ''), done ?? 'the next step did not change');
+    await s.pulse('event-dispatcher', async () => (await deliveryNotices(`Internet hand ${s.tag}`)) > 0);
+    step.check('and the customer is told about that one too, once each',
+      (await deliveryNotices(`Internet hand ${s.tag}`)) === 1 && (await deliveryNotices(`Colocation hand ${s.tag}`)) === 1,
+      `${await deliveryNotices(`Internet hand ${s.tag}`)} + ${await deliveryNotices(`Colocation hand ${s.tag}`)} delivery notices`);
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     if (before) await s.sql("update site_settings set value = $1::jsonb where key = 'quotes'", [JSON.stringify(before.value)]);
