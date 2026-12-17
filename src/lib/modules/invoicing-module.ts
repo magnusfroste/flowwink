@@ -137,25 +137,28 @@ Locale-specific: ${getActivePack().ai_instructions.invoicing}`,
   },
   {
     name: 'send_dunning_reminders',
-    description: 'Sweep overdue invoices and dispatch graduated dunning reminders (friendly 7d, formal 14d, final 30d). Use when: daily AR run, "run reminders", "send overdue reminders". NOT for: single invoice reminders.',
+    description: 'E-mail the payment reminders that are due on invoices that belong to no agreement: an invoice that was e-mailed to the customer, is unpaid, and has reached a day of the business\'s reminder plan (7 and 14 days after the due date unless Invoices → Aging Report says otherwise). One reminder per invoice and day in the plan, in the customer\'s language, with the PDF and the link. Runs by itself every morning (automation "Payment reminders on invoices"). Use when: "send the payment reminders", "send overdue reminders", "run the dunning", "who is due a reminder" (dry_run), or the morning run was missed. NOT for: an agreement\'s invoices (send_contract_invoice_reminders, the agreement\'s own plan), listing what is overdue (invoice_overdue_check), failed card payments on a subscription (dunning sequences), or changing the plan (the setting invoice_reminders, a person\'s to change).',
     category: 'commerce',
-    handler: 'internal:send_dunning_reminders',
+    handler: 'edge:comms-send',
     scope: 'external',
     tool_definition: {
-      "risk":"medium", "reversible":false,
+      // Low: the call decides nothing. Who is reminded and when is the plan's
+      // (a person's setting); no argument names a recipient, and a second call
+      // the same day sends nothing. So the morning automation runs it alone.
+      "risk":"low",
       type: 'function',
       function: {
         name: 'send_dunning_reminders',
-        description: 'Run dunning sweep across all overdue invoices',
+        description: 'E-mail the payment reminders that are due on invoices with no agreement.',
         parameters: {
           type: 'object',
           properties: {
-            dry_run: { type: 'boolean', description: 'Preview without writing actions, default false' },
+            dry_run: { type: 'boolean', description: 'true = answer which reminders are due and which are held back, and send nothing. Default false.' },
           },
         },
       },
     },
-    instructions: 'Returns one row per overdue invoice (status sent/overdue, due_date past, unpaid) with its assigned dunning step. Logs to invoice_dunning_actions — the INVOICE ledger, distinct from dunning_actions which belongs to subscription failed-payment sequences — and flips status sent→overdue. Idempotent per invoice per step per day (a unique index enforces it, so concurrent runs cannot double-remind). dry_run previews without writing; note that a dry run neither flips statuses nor logs. A reminder is recorded as PENDING and then handed to the mail rail: the answer says per invoice whether it was sent or why not (no e-mail provider, no Public Site URL, invoice already paid) — a reminder is never reported as sent unless the mail rail took it.',
+    instructions: 'The answer says per invoice whether the mail went (results: invoice_number, to, days_from_due, sent, error) and which invoices were held back (held, with why: never_mailed = the invoice was never e-mailed to the customer, so it is not reminded: send it first with manage_invoice action=send; no_email = the invoice has no customer e-mail). dry_run answers due and held and sends nothing; switched_off: true means the business has switched its reminders off. Three things it never does: remind for a day of the plan that passed more than three days ago (an old debt is a person\'s matter: call or write), send more than one reminder per invoice in a run, or remind an invoice twice within two days, whoever sent the last one. A second run the same day therefore sends nothing. An invoice of a subscription whose failed payment is being chased by a dunning sequence is left to that sequence. Without an e-mail provider the send is logged as simulated and reaches nobody (check_integrations tells). The plan is the setting invoice_reminders { enabled, days }; a person changes it under Invoices → Aging Report. Refused, with the cause in hint, when the Public Site URL is not set.',
   },
   {
     name: 'invoice_overdue_check',
@@ -178,7 +181,7 @@ Locale-specific: ${getActivePack().ai_instructions.invoicing}`,
         },
       },
     },
-    instructions: 'Overdue means all three at once: status in (sent, overdue) AND due_date < today AND paid_at IS NULL. Drafts are not overdue (never issued), paid and cancelled invoices are not overdue either — the returned `criteria` field states the filter that was applied. Each row carries days_overdue and outstanding_cents (total − paid_amount), plus overdue_count and total_outstanding_cents for the whole set. auto_flag (default true) flips matching sent invoices to overdue and reports flagged_overdue. This skill only REPORTS and flags — the graduated reminder emails are send_dunning_reminders.',
+    instructions: 'Overdue means all three at once: status in (sent, overdue) AND due_date < today AND paid_at IS NULL. Drafts are not overdue (never issued), paid and cancelled invoices are not overdue either — the returned `criteria` field states the filter that was applied. Each row carries days_overdue and outstanding_cents (total − paid_amount), plus overdue_count and total_outstanding_cents for the whole set. auto_flag (default true) flips matching sent invoices to overdue and reports flagged_overdue. This skill only REPORTS and flags — the reminder e-mails are send_dunning_reminders, which runs by itself every morning.',
   },
   {
     name: 'create_credit_note',
@@ -409,6 +412,14 @@ const INVOICING_AUTOMATIONS: AutomationSeed[] = [
     trigger_config: { cron: '0 8 * * *', expression: '0 8 * * *' },
     skill_name: 'invoice_overdue_check',
     skill_arguments: { auto_flag: true },
+  },
+  {
+    name: 'Payment reminders on invoices',
+    description: 'Every morning, e-mail a payment reminder for each invoice that belongs to no agreement, is unpaid and has reached a day of the reminder plan (7 and 14 days after the due date unless Invoices → Aging Report says otherwise). Once per invoice and day; never for a day that passed more than three days ago, and never for an invoice the customer was not e-mailed. An agreement\'s invoices follow the agreement\'s own plan. Switch the reminders off under Invoices → Aging Report, or this automation if reminders are sent from somewhere else.',
+    trigger_type: 'cron',
+    trigger_config: { cron: '20 7 * * *', expression: '20 7 * * *' },
+    skill_name: 'send_dunning_reminders',
+    skill_arguments: {},
   },
   {
     name: 'Month-End Billing Run',

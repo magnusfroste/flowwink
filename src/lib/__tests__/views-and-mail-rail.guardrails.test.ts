@@ -45,15 +45,19 @@ describe('what is reported as sent was handed to the mail rail', () => {
     expect(b).toMatch(/email_sent: emailSent/);
     expect(agentExecute).not.toMatch(/Email delivery is a separate concern/);
   });
-  it('a reminder is recorded as pending, and only the mail rail makes it sent', () => {
-    const m = read('supabase/migrations/20260919235000_paminnelsen-ar-skickad-nar-den-ar-skickad.sql');
-    expect(m).toMatch(/''email'', ''pending''/);
-    expect(m).toMatch(/anchor missing in send_dunning_reminders/);
-    const i = agentExecute.indexOf('async function executeSendDunningReminders(');
-    const b = agentExecute.slice(i, i + 4600);
-    expect(b).toMatch(/\.eq\('status', 'pending'\)/);
-    expect(b).toMatch(/kind: 'invoice_email'/);
-    expect(b).toMatch(/status: sent \? 'sent' : 'failed'/);
+  it('a reminder is claimed before the mail, and only the mail rail makes it sent', () => {
+    // 2026-09-19 the sweep wrote "sent" and sent nothing; it then wrote
+    // "pending" and the skill sent. Since 2026-12-17 the reminder run is the
+    // mail rail's own sweep (comms-send, both scopes): the database claims a
+    // reminder, the rail sends it, and the claim is settled or given back.
+    const sweep = read('supabase/functions/comms-send/invoice_reminders.ts');
+    expect(sweep).toMatch(/supabase\.rpc\('claim_invoice_reminders'/);
+    expect(sweep).toMatch(/invoiceEmail\(new Request\(/);
+    expect(sweep).toMatch(/update\(\{ status: 'sent', sent_at: [^}]+\}\)\.eq\('id', r\.reminder_id\)/);
+    expect(sweep).toMatch(/delete\(\)\.eq\('id', r\.reminder_id\)\.eq\('status', 'claimed'\)/);
+    expect(agentExecute).not.toMatch(/executeSendDunningReminders|invoice_dunning_actions/);
+    const rule = read('supabase/migrations/20261217160000_fakturan-utan-avtal-paminns.sql');
+    expect(rule).toMatch(/VALUES \(r\.id, r\.contract_id, r\.offset_days, 'automation', r\.recipient, 'claimed', now\(\)\)/);
   });
 });
 

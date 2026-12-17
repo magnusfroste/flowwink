@@ -999,6 +999,24 @@ beside its payload, so an operator branches instead of guessing:
   answers `due` and `held`), automation "Payment reminders on agreement
   invoices" every morning. A new sender of a reminder asks this rule; it never
   reads the plan itself (a guard discovers a second reader).
+- **An invoice with no agreement is reminded too (2026-12-17).** The rule
+  above became every invoice's: `claim_invoice_reminders(p_dry_run, p_limit,
+  p_scope)`. `agreement` is the agreement's switch and days;
+  `business` is the invoices of no agreement on the business's plan,
+  `site_settings.invoice_reminders { enabled, days }` — nothing stored is on,
+  7 and 14 days (`invoice_reminder_days()`; the browser reads it the same way,
+  `readInvoiceReminderSettings`). `claim_contract_invoice_reminders` asks it
+  with `agreement`. A subscription with a live dunning sequence is left to that
+  sequence. `send_dunning_reminders` is the business scope (`comms-send` kind
+  `payment_reminders`), run by the automation "Payment reminders on invoices";
+  the daily ladder (`send_dunning_reminders(boolean)` in SQL, one reminder per
+  overdue invoice per day) is dropped and `invoice_dunning_actions` is history.
+  The skill is `risk: 'low'` and declares no `reversible`: the call decides
+  nothing (the plan does), and an unattended run of a write declared
+  irreversible waits for a person — which would stop every morning's run. The
+  stakes are on the setting instead: `access: 'person'` in the catalogue, set
+  under Invoices → Aging Report. A new scheduled sender follows the same
+  split: the decision in a person's setting, the run low.
 - **The service is delivered (2026-12-17).** Between the signature and the
   invoice nobody was told anything. Delivery is an event of the row:
   `subscription.delivered`, raised by a trigger when a waiting service becomes

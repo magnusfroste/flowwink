@@ -91,11 +91,15 @@ describe('writes declare how much they can hurt', () => {
     }
   });
 
-  it('money leaving, a locked period and a seeded chart are high; a sent reminder is not reversible', () => {
+  it('money leaving, a locked period and a seeded chart are high; a sent document is not reversible; the reminder run follows the plan', () => {
     const byName = new Map(finance.map((s) => [s.name, s.tool_definition]));
     expect(byName.get('close_accounting_period')).toMatchObject({ risk: 'high', reversible: true, reversal: expect.stringContaining('reopen_accounting_period') });
     expect(byName.get('import_accounting_standard')).toMatchObject({ risk: 'high', reversible: false });
-    expect(byName.get('send_dunning_reminders')).toMatchObject({ risk: 'medium', reversible: false });
+    // The reminder run decides nothing: who is reminded and when is the plan's,
+    // and the plan is a person's to change. So the morning automation runs it alone.
+    expect(byName.get('send_dunning_reminders')).toMatchObject({ risk: 'low' });
+    expect(read('supabase/functions/_shared/settings/catalog.ts')).toMatch(/invoice_reminders: \{[\s\S]{0,420}access: 'person'/);
+    expect(byName.get('send_einvoice')).toMatchObject({ reversible: false });
     expect(byName.get('manage_journal_entry')).toMatchObject({ risk: 'medium', reversible: true, reversal: expect.stringContaining('action=void') });
     expect(byName.get('accounting_reports')).toMatchObject({ risk: 'low' });
   });

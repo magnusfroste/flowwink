@@ -12,6 +12,7 @@ import { CreateInvoiceDialog } from '@/components/admin/invoices/CreateInvoiceDi
 import { InvoiceFromTimesheetsDialog } from '@/components/admin/invoices/InvoiceFromTimesheetsDialog';
 import { InvoiceBasisExportDialog } from '@/components/admin/invoices/InvoiceBasisExportDialog';
 import { EinvoiceSettingsCard } from '@/components/admin/invoices/EinvoiceSettingsCard';
+import { PaymentRemindersCard } from '@/components/admin/invoices/PaymentRemindersCard';
 import { ArAgingReportTab } from '@/components/admin/invoices/ArAgingReportTab';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -75,7 +76,10 @@ export default function InvoicesPage() {
         </Tabs>
 
         {view === 'aging' ? (
-          <ArAgingReportTab />
+          <>
+            <ArAgingReportTab />
+            <PaymentRemindersCard />
+          </>
         ) : view === 'einvoice' ? (
           <EinvoiceSettingsCard />
         ) : (
