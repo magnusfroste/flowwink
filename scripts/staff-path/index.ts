@@ -872,6 +872,27 @@ async function agreementFromDeal(s: Scenario, browser: Browser, cfg: StackConfig
     step.check('and the empty quote list says why', (await page.getByLabel('Quotes').innerText().catch(() => '')).includes('No quote: the agreement was drafted straight from the deal.'),
       await page.getByLabel('Quotes').innerText().catch(() => 'no quotes section'));
     await snap(page, 'deal-agreement-drafted');
+
+    // FINDING 2026-12-17: with the agreement out for signature the deal still read "Estimate" and its lines could be
+    // changed behind the agreement; and the pipeline was one sum of what customers had and what sellers hoped for.
+    const sent = await s.skill('send_contract_for_signature', { contract_id: contract!.id });
+    step.check('the agreement is sent for signature', sent.ok, JSON.stringify(sent.data).slice(0, 300));
+    await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
+    const badge = await until(async () => await page.getByTestId('deal-value-source').innerText().catch(() => null), (t) => /quoted/i.test(t));
+    step.check('the deal says its figures are what the customer was sent', /^Quoted$/i.test((badge ?? '').trim()),
+      badge ?? await page.getByTestId('deal-value-source').innerText().catch(() => 'no badge'));
+    await page.getByTestId('deal-edit').click();
+    const locked = await page.getByTestId('deal-follows-quote').waitFor({ state: 'visible', timeout: 30_000 })
+      .then(() => page.getByTestId('deal-follows-quote').innerText(), () => '');
+    step.check('and its lines are the agreement\'s: they are not edited on the deal',
+      locked.includes('The lines and the term are what the customer was sent to sign.'), locked || 'the dialog shows editable lines');
+    await snap(page, 'deal-quoted-by-agreement');
+    await page.keyboard.press('Escape');
+    await page.goto(`${base}/admin/deals`, { waitUntil: 'domcontentloaded' });
+    const split = await until(async () => await page.locator('main').innerText().catch(() => null), (t) => /sent to customers ·/.test(t));
+    step.check('the deals page says how much of the pipeline customers have in hand', /sent to customers · .+ estimated/.test(split ?? ''),
+      (split ?? await page.locator('main').innerText().catch(() => 'no deals page')).slice(0, 300));
+    await snap(page, 'deals-pipeline-split');
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();

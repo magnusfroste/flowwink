@@ -1029,6 +1029,18 @@ beside its payload, so an operator branches instead of guessing:
   `manage_contract create` takes `deal_id` and refuses a deal with no lines;
   on the deal, "Draft agreement" stands beside "Create quote" while the deal
   has lines and no quote was declined (`deal_trail` → `next.has_lines`).
+- **The pipeline says what the customer has in hand (2026-12-17).** A deal's
+  `value_source` is `quoted` when the customer has its figures: a sent or
+  accepted quote (`value_quote_id`), or — with no `value_quote_id` — an
+  agreement drafted straight from the deal that is out for signature; the
+  deal's lines are then the agreement's and are not edited on the deal.
+  `deal_follows_its_quote` is the one function that decides (live quote, else
+  that agreement, else `estimate`); a withdrawn, declined or deleted agreement
+  asks it again. The open pipeline is counted in two: "sent to customers" and
+  "estimated" on the deals page (`pipelineSide`, `useDealStats`), and
+  `forecast.open_by_source` in `lead_pipeline_review`. A new document a
+  customer can be sent joins that function, not a second source of the word
+  "quoted".
 - **The customer changes their own booking (2026-11-19).** The confirmation
   mail said "contact us"; there was no link, no page and no way to move a
   booking. A booking carries `manage_token`; the mail links to

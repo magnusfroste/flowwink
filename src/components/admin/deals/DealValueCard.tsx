@@ -18,7 +18,7 @@ import { dealCalculation, dealValue, effectiveCents, type DealLine } from '@/lib
 const PERIOD: Record<string, string> = { month: ' / month', year: ' / year' };
 
 const SOURCE: Record<string, { label: string; hint: string }> = {
-  estimate: { label: 'Estimate', hint: 'The seller\'s own figures. A sent quote replaces them.' },
+  estimate: { label: 'Estimate', hint: 'The seller\'s own figures. A sent quote, or an agreement sent for signature, replaces them.' },
   quoted: { label: 'Quoted', hint: 'What the customer was sent.' },
   signed: { label: 'Signed', hint: 'What the customer signed.' },
 };

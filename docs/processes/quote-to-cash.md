@@ -72,7 +72,12 @@ estimate). The dialog shows the sum while the seller types: "24 000 kr per month
 × 36 months = 864 000 kr". A quote made from the deal starts with those lines
 and that term; once it is sent the deal says **Quoted** and follows the quote
 (its lines are then changed on the quote), and if the customer declines or the
-quote runs out the deal is the seller's **Estimate** again.
+quote runs out the deal is the seller's **Estimate** again. The same holds
+where the order is the offer: an agreement drafted straight from the deal and
+sent for signature makes the deal **Quoted** with the agreement's lines, and a
+declined or withdrawn one makes it an estimate again. The deals page counts the
+open pipeline in two — "sent to customers" and "estimated" — so what customers
+have in hand is not added to what sellers hope for without saying so.
 
 The deal also moves by itself, so the board shows what has happened and not what
 somebody remembered to drag. Sending a quote of the deal moves it to
