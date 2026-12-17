@@ -570,7 +570,9 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       return line.waitFor({ state: 'visible', timeout: 45_000 }).then(() => line.innerText(), () => '');
     };
     const first = await nextStep();
-    step.check('a deal with no quote says a quote is next', /Next: a quote for the customer\./.test(first), first || 'no next step on the deal');
+    // This deal has lines, so the agreement can also be drafted straight from it (2026-12-17): the quote is still named first.
+    step.check('a deal with lines and no quote says a quote is next, or the agreement directly',
+      /Next: a quote for the customer, or the agreement directly when the order is the offer\./.test(first), first || 'no next step on the deal');
     await create.click();
     type Line = { description: string; unit_price_cents: number; recurrence?: string; product_id?: string; variant_id?: string };
     const read = () => s.one<{ id: string; line_items: Line[]; total_cents: number; days: number | null }>(
