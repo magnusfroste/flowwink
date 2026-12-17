@@ -670,6 +670,17 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     // FINDING 2026-12-16: the draft read "[KUNDENS ORGNR]" and "[KUNDENS ADRESS]". Nothing had asked; the dialog
     // asked instead for a type, a status, a renewal and notes that the draft never took.
     const draftDialog = page.getByRole('dialog');
+    // FINDING 2026-12-17: the dialog opened on the quote's row alone, before its lines and term were in the form.
+    // It showed one month's total (20 625) as the agreement's value and no dates, and the services the
+    // agreement started carried no commitment: the 36 months the customer accepted were gone.
+    const opened36 = {
+      start: await draftDialog.getByLabel('Start Date').inputValue().catch(() => ''),
+      end: await draftDialog.getByLabel('End Date').inputValue().catch(() => ''),
+      value: await draftDialog.getByLabel(/^Value/).inputValue().catch(() => ''),
+    };
+    const monthsShown = opened36.start && opened36.end
+      ? (Number(opened36.end.slice(0, 4)) - Number(opened36.start.slice(0, 4))) * 12 + Number(opened36.end.slice(5, 7)) - Number(opened36.start.slice(5, 7)) : null;
+    step.check('the dialog opens with the quote\'s term: 36 months of dates, and the whole term as the value', monthsShown === 36 && Number(opened36.value) === 594_000, JSON.stringify(opened36));
     const asked = await draftDialog.getByTestId('contract-draft-asks').waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
     const labels = await draftDialog.locator('label').allInnerTexts();
     step.check('the draft asks for the org number and the address the text needs, and says where they are kept',
@@ -710,6 +721,8 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     step.check('the customer gets one service per line, each with its name, price and variant',
       services.length === 1 && born.map((b) => `${b.n}=${b.a}/${b.s}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/provisioning; Colocation hand ${s.tag} – Network=400000/provisioning` && born.every((b) => !!b.v),
       JSON.stringify(born));
+    const bound = await s.sql<{ m: number | null; e: string | null }>('select commitment_months as m, commitment_end::text as e from subscriptions where contract_id = $1', [contract!.id]);
+    step.check('and each service is committed for the 36 months the customer accepted', bound.length === 2 && bound.every((b) => Number(b.m) === 36 && !!b.e), JSON.stringify(bound));
 
     // The signature has its own steps too.
     await s.sql("update contracts set status = 'active', signed_at = now() where id = $1", [contract!.id]);
