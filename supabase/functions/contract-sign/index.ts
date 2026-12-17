@@ -260,7 +260,8 @@ Deno.serve(async (req: Request) => {
         if (wErr) console.error('[contract-sign] could not read the services to deliver:', wErr.message);
         toDeliver = (waiting ?? []).map((w: { product_name: string | null; quantity: number | null }) =>
           `${String(w.product_name ?? '').trim() || 'Service'}${(w.quantity ?? 1) > 1 ? ` × ${w.quantity}` : ''}`);
-        if (contract.quote_id) {
+        dealId = (contract as { deal_id?: string | null }).deal_id ?? null;
+        if (!dealId && contract.quote_id) {
           const { data: quote, error: qErr } = await supabase.from('quotes').select('deal_id').eq('id', contract.quote_id).maybeSingle();
           if (qErr) console.error('[contract-sign] could not read the agreement\'s deal:', qErr.message);
           dealId = (quote as { deal_id?: string | null } | null)?.deal_id ?? null;

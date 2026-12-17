@@ -233,13 +233,17 @@ export function DealDialog({ open, onOpenChange, leadId, deal }: DealDialogProps
                   .
                 </p>
               ) : (
-                <p>
-                  The lines and the term follow the quote the customer was sent
-                  {deal.value_quote_id && (
-                    <> — <Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-primary hover:underline">open the quote</Link> to change them</>
-                  )}
-                  .
-                </p>
+                deal.value_quote_id ? (
+                  <p>
+                    The lines and the term follow the quote the customer was sent
+                    {' — '}<Link to={`/admin/quotes/${deal.value_quote_id}`} className="text-primary hover:underline">open the quote</Link> to change them.
+                  </p>
+                ) : (
+                  // No quote: an agreement drafted straight from the deal is out for signature.
+                  <p>
+                    The lines and the term are what the customer was sent to sign. They are the agreement's: withdraw it to change them.
+                  </p>
+                )
               )}
               <ul className="mt-2 space-y-0.5 text-muted-foreground">
                 {dealCalculation(dealValue(deal, 'tcv'), money).map((line) => <li key={line}>{line}</li>)}

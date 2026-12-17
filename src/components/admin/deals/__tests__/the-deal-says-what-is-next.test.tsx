@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { DealTrail } from '@/hooks/useDealTrail';
 
@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   trail: null as unknown,
   quotes: [] as unknown[],
   mutate: null as unknown as ReturnType<typeof import('vitest')['vi']['fn']>,
+  contractsOn: true,
 }));
 
 vi.mock('@/hooks/useDealTrail', () => ({ useDealTrail: () => ({ data: state.trail }) }));
@@ -28,7 +29,12 @@ vi.mock('@/components/admin/subscriptions/DeliverServiceDialog', () => ({
     <div data-testid="deliver-dialog">{service.id}: {service.product_name}</div>,
 }));
 
-import { DealTrailCard } from '../DealTrailCard';
+vi.mock('@/hooks/useModules', () => ({ useIsModuleEnabled: (id: string) => (id === 'contracts' ? state.contractsOn : true) }));
+vi.mock('@/components/admin/contracts/NewContractDialog', () => ({
+  NewContractDialog: ({ prefill }: { prefill?: Record<string, unknown> }) => <div data-testid="agreement-dialog">{JSON.stringify(prefill)}</div>,
+}));
+
+import { DealTrailCard, type DealAgreementStart } from '../DealTrailCard';
 
 const trail = (next: DealTrail['next'], rest: Partial<DealTrail> = {}): DealTrail =>
   ({ found: true, next, agreements: [], services: [], invoices: [], ...rest });
@@ -49,6 +55,63 @@ const draw = (canEdit = true, leadId: string | null = 'lead-1') => render(
 beforeEach(() => {
   state.quotes = [];
   state.mutate = vi.fn();
+  state.contractsOn = true;
+});
+
+// FINDING 2026-12-17: the agreement could only be reached through a quote.
+describe('an agreement straight from the deal', () => {
+  const start: DealAgreementStart = { counterparty_name: 'Kund AB', counterparty_email: 'kim@kund.test', company_id: 'co-1', currency: 'SEK', term_months: 24, value_cents: 6_500_000 };
+  const drawWith = (canEdit = true) => render(
+    <MemoryRouter initialEntries={['/admin/deals/deal-1']}>
+      <Routes>
+        <Route path="/admin/deals/:id" element={<DealTrailCard dealId="deal-1" leadId="lead-1" canEdit={canEdit} agreementStart={start} />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  it('a deal with lines offers both: the quote, and the agreement drafted from the deal', () => {
+    state.trail = trail({ step: 'create_quote', has_lines: true });
+    drawWith();
+    expect(screen.getByTestId('deal-next-step').textContent).toContain('Next: a quote for the customer, or the agreement directly when the order is the offer.');
+    expect(screen.getByRole('button', { name: /^Create quote/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft agreement' }));
+    expect(JSON.parse(screen.getByTestId('agreement-dialog').textContent ?? '{}')).toEqual({ ...start, deal_id: 'deal-1' });
+  });
+
+  it('a deal that does not say what is sold offers the quote only', () => {
+    state.trail = trail({ step: 'create_quote', has_lines: false });
+    drawWith();
+    expect(screen.getByTestId('deal-next-step').textContent).toContain('Next: a quote for the customer.');
+    expect(screen.queryByRole('button', { name: 'Draft agreement' })).toBeNull();
+  });
+
+  it('not after a quote the customer declined, not with Contracts off, not for a reader', () => {
+    state.trail = trail({ step: 'create_quote', has_lines: true, after: 'rejected' });
+    drawWith();
+    expect(screen.queryByRole('button', { name: 'Draft agreement' })).toBeNull();
+    cleanup();
+    state.trail = trail({ step: 'create_quote', has_lines: true });
+    state.contractsOn = false;
+    drawWith();
+    expect(screen.queryByRole('button', { name: 'Draft agreement' })).toBeNull();
+    cleanup();
+    state.contractsOn = true;
+    drawWith(false);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('the page that does not say who the agreement is with offers none', () => {
+    state.trail = trail({ step: 'create_quote', has_lines: true });
+    draw();
+    expect(screen.queryByRole('button', { name: 'Draft agreement' })).toBeNull();
+  });
+
+  it('with an agreement and no quote, the quotes list says why it is empty', () => {
+    state.trail = trail({ step: 'await_signature', contract_id: 'c1', number: 'AGR-0007', since: '2026-12-17T08:00:00Z' },
+      { agreements: [{ id: 'c1', number: 'AGR-0007', title: 'Order', status: 'pending_signature', signed_at: null, sent_at: '2026-12-17T08:00:00Z' }] });
+    drawWith();
+    expect(screen.getByLabelText('Quotes').textContent).toContain('No quote: the agreement was drafted straight from the deal.');
+  });
 });
 
 describe('the next step', () => {

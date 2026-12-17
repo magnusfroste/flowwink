@@ -32,6 +32,11 @@ interface Props {
     value_cents?: number;
     title?: string;
     quote_id?: string;
+    /** Drafted straight from a deal, with no quote: the agreement takes a copy
+     *  of the deal's lines — its price table, recurring fee and services. */
+    deal_id?: string;
+    /** The customer's company, when there is no quote to find it by. */
+    company_id?: string;
     /** The quote's currency: its amounts mean nothing in another. */
     currency?: string;
     /** Recurring-value model: what the agreement bills, inherited from the
@@ -133,12 +138,13 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
   // person last left the field with, not every keystroke.
   const [askName, setAskName] = useState('');
   const { data: draftAsks } = useQuery({
-    queryKey: ['contract-draft-asks', templateId, prefill?.quote_id ?? null, askName],
+    queryKey: ['contract-draft-asks', templateId, prefill?.quote_id ?? null, prefill?.company_id ?? null, askName],
     enabled: open && !isEdit && !!templateId,
     queryFn: async (): Promise<DraftAsks> => {
       const { data, error } = await supabase.rpc('contract_draft_asks', {
         p_template_id: templateId,
         p_quote_id: prefill?.quote_id || undefined,
+        p_company_id: prefill?.company_id || undefined,
         p_counterparty_name: askName || undefined,
       });
       if (error) throw error;
@@ -235,6 +241,9 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
             currency: data.currency,
             // Carried through so the agreement records the quote it came from.
             quote_id: prefill?.quote_id || undefined,
+            // Without a quote the deal is the origin, and its lines are the price.
+            deal_id: prefill?.deal_id || undefined,
+            company_id: prefill?.company_id || undefined,
             // What was asked for goes into the text, and the company keeps it.
             org_number: asksFor('org_number') ? data.org_number.trim() || undefined : undefined,
             counterparty_address: asksFor('address') ? data.counterparty_address.trim() || undefined : undefined,
@@ -257,6 +266,7 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
           if (billErr) toast.error(`Contract created, but billing terms not set: ${billErr.message}`);
         }
         await qc.invalidateQueries({ queryKey: ['contracts'] });
+        if (prefill?.deal_id) await qc.invalidateQueries({ queryKey: ['deal', prefill.deal_id] });
         if (draftAsks?.company) {
           await qc.invalidateQueries({ queryKey: ['company', draftAsks.company.id] });
           await qc.invalidateQueries({ queryKey: ['companies'] });
@@ -316,6 +326,11 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
               </p>
               {brings.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">Attached with it: {brings.join(', ')}</p>
+              )}
+              {prefill?.deal_id && !prefill.quote_id && (
+                <p className="mt-1 text-xs text-muted-foreground" data-testid="contract-from-deal">
+                  Prices, the recurring fee and the services come from the deal's lines, as they are now. Changing the deal afterwards does not change the agreement.
+                </p>
               )}
             </div>
           )}

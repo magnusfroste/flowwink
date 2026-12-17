@@ -150,7 +150,7 @@ Read it before proposing a step; never chase a customer the chain is not waiting
 - **value_cents**: Minor units, excl. VAT. Only for a deal without lines (the estimated order value), or on create together with product_id, where it is that product's price per PERIOD and becomes the deal's one line.
 ### What the value is
 Every answer carries \`value_cents\` = the ORDER VALUE (one-time lines once + recurring lines × term_months; twelve months where no term is stated) and \`value\`: { one_time_cents, monthly_cents, term_months, order_value_cents, term_assumed }. A monthly price is never the deal's value: 24 000 kr a month for 36 months is 864 000 kr.
-\`value_source\` says where lines and value come from: \`estimate\` (the seller's own) or \`quoted\` (a sent or accepted quote, \`value_quote_id\`). When a quote of the deal is sent or accepted, the deal takes the quote's lines and term by itself.
+\`value_source\` says where lines and value come from: \`estimate\` (the seller's own), \`quoted\` (what the customer has in hand: a sent or accepted quote, \`value_quote_id\` — or, with no \`value_quote_id\`, an agreement drafted straight from the deal that is out for signature) or \`signed\`. When a quote of the deal is sent or accepted, the deal takes the quote's lines and term by itself; when an agreement drafted from the deal is sent, the deal's lines are the agreement's. Declined, expired or withdrawn, the deal is an estimate again.
 - **lost_reason** / **lost_note**: Pass together with stage=closed_lost to record WHY the deal was lost. lost_reason is one of price, timing, competitor, no_response, other; lost_note is free text.
 ### Edge cases
 - Moving to 'won' or 'lost' sets closed_at automatically.

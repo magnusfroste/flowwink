@@ -8919,9 +8919,17 @@ async function executeDealsAction(
       const hasLines = Array.isArray(current.line_items) && current.line_items.length > 0;
       if ((given.lines || given.term !== undefined) && current.value_source !== 'estimate') {
         return {
-          error: `This deal's lines and term follow its quote (value_source: ${current.value_source}).`,
+          error: current.value_quote_id
+            ? `This deal's lines and term follow its quote (value_source: ${current.value_source}).`
+            : current.value_source === 'signed'
+              ? `This deal's lines and term are what the customer signed (value_source: ${current.value_source}).`
+              : `This deal's lines and term are what the customer was sent to sign (value_source: ${current.value_source}).`,
           code: 'INVALID_INPUT', retryable: false,
-          hint: `Change the quote instead (manage_quote, quote_id ${current.value_quote_id}); the deal follows what the customer was sent. A rejected or expired quote makes the deal an estimate again.`,
+          hint: current.value_quote_id
+            ? `Change the quote instead (manage_quote, quote_id ${current.value_quote_id}); the deal follows what the customer was sent. A rejected or expired quote makes the deal an estimate again.`
+            : current.value_source === 'signed'
+              ? 'The agreement was drafted straight from this deal and is signed. A change of what is sold is a new deal, or a new agreement on this one.'
+              : 'An agreement drafted straight from this deal is out for signature (the deal\'s next_step names it). The customer is reading these lines: a declined or withdrawn agreement makes the deal an estimate again, and then its lines can be changed.',
         };
       }
       if (hasLines && !given.lines && (rest.value_cents !== undefined || rest.product_id !== undefined)) {
@@ -11326,13 +11334,19 @@ async function executeLeadPipelineReview(
   let forecast: Record<string, unknown> | null = null;
   const { data: deals, error: dealsError } = await supabase
     .from('deals')
-    .select('value_cents, stage_id, pipeline_stages(key, probability, is_won, is_lost)')
+    .select('value_cents, value_source, stage_id, pipeline_stages(key, probability, is_won, is_lost)')
     .not('stage_id', 'is', null);
   if (!dealsError && deals) {
     let weighted = 0;
     let openTotal = 0;
     let wonTotal = 0;
     const byStage: Record<string, { count: number; total_cents: number; weighted_cents: number; probability: number | null }> = {};
+    // Of the OPEN pipeline: what customers have in hand (a sent quote, an
+    // agreement out for signature) and what is the sellers' own estimate.
+    const bySource = {
+      quoted: { count: 0, total_cents: 0, weighted_cents: 0 },
+      estimate: { count: 0, total_cents: 0, weighted_cents: 0 },
+    };
     for (const d of deals as any[]) {
       const s = d.pipeline_stages;
       if (!s || s.is_lost) continue;
@@ -11340,7 +11354,14 @@ async function executeLeadPipelineReview(
       const prob = s.probability == null ? null : Number(s.probability);
       const w = prob == null ? value : Math.round(value * prob / 100);
       weighted += w;
-      if (s.is_won) wonTotal += value; else openTotal += value;
+      if (s.is_won) wonTotal += value;
+      else {
+        openTotal += value;
+        const side = d.value_source === 'quoted' || d.value_source === 'signed' ? bySource.quoted : bySource.estimate;
+        side.count += 1;
+        side.total_cents += value;
+        side.weighted_cents += w;
+      }
       const key = s.key ?? 'unknown';
       byStage[key] ??= { count: 0, total_cents: 0, weighted_cents: 0, probability: prob };
       byStage[key].count += 1;
@@ -11352,6 +11373,7 @@ async function executeLeadPipelineReview(
       open_pipeline_cents: openTotal,
       won_cents: wonTotal,
       by_stage: byStage,
+      open_by_source: bySource,
     };
     if (openTotal > 0) {
       suggestions.push(`Weighted deal forecast: ${(weighted / 100).toFixed(0)} (open pipeline ${(openTotal / 100).toFixed(0)}).`);
@@ -16422,8 +16444,22 @@ async function executeDbAction(
           // an agent-drafted contract rendered the placeholder "[PRISER ENLIGT ACCEPTERAD OFFERT]".
           // org_number and counterparty_address are the customer's: written into the text
           // and kept on the company where it had none (2026-12-16).
-          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'company_id', 'org_number', 'counterparty_address']) {
+          // deal_id without quote_id drafts the agreement straight from the deal: its lines are
+          // the price table, the recurring fee and the services (2026-12-17).
+          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address']) {
             if (a[k] !== undefined) overrides[k] = a[k];
+          }
+          if (a.deal_id && !a.quote_id) {
+            const { data: d, error: dErr } = await supabase.from('deals').select('id, line_items').eq('id', a.deal_id).maybeSingle();
+            if (dErr) throw new Error(`Read deal failed: ${dErr.message}`);
+            if (!d) return { found: false, error: `Deal ${a.deal_id} not found` };
+            if (!Array.isArray(d.line_items) || d.line_items.length === 0) {
+              return {
+                error: 'This deal has no lines: there is nothing for the agreement to price, bill or deliver.',
+                code: 'INVALID_INPUT', retryable: true,
+                hint: 'Say what is sold first (manage_deal update, line_items: [{description, qty, unit_price_cents, recurrence, product_id?}] and term_months), then draft the agreement again. Or draft it from a quote (quote_id).',
+              };
+            }
           }
           // The agreement is in the quote's currency: its price table is.
           if (a.quote_id && !a.currency) {
@@ -16491,7 +16527,7 @@ async function executeDbAction(
         };
         // Recurring-billing config (lets an agent enable generate_contract_invoice; the
         // billing_* columns were previously unreachable via the skill — QA 2026-07-10).
-        for (const k of [...CONTRACT_BILLING_FIELDS, 'quote_id']) {
+        for (const k of [...CONTRACT_BILLING_FIELDS, 'quote_id', 'deal_id']) {
           if (a[k] !== undefined) insertData[k] = a[k];
         }
         const { data, error } = await supabase.from('contracts').insert(insertData)
