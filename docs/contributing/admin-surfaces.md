@@ -192,6 +192,10 @@ in a drawer over its list is a record without an address — make it a page.
 **An order follows (2026-12-15)**: what was bought, where it goes and the
 fulfillment in the middle; notes, history and agents in Activity; payment,
 customer, invoice, tags and followers in the side panel.
+**A booking follows (2026-12-15)**: who comes, when and what they told us
+before in the middle; the booking's history, notes and agents in Activity;
+status, staff, the customer's contact and internal notes in the side panel.
+Delete sits last in the name's menu and says that cancelling keeps a record.
 
 ### 4. The list on the left is for coming back; search is for finding
 

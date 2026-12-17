@@ -83,7 +83,7 @@ describe('the link reaches the customer, the answers reach the admin and the age
     expect(block).toMatch(/data-intake-field=\{f\.id\}/);
     expect(block).toMatch(/intake: Object\.keys\(intake\)\.length > 0 \? intake : undefined,/);
     expect(block).toMatch(/const missingIntake = \(selectedService\?\.intake_fields \?\? \[\]\)\.filter/);
-    const admin = read('src/pages/admin/BookingsPage.tsx');
+    const admin = read('src/pages/admin/BookingDetailPage.tsx');
     expect(admin).toMatch(/data-booking-meeting-url/);
     expect(admin).toMatch(/data-booking-intake/);
     expect(read('src/components/admin/booking/BookingServicesTab.tsx')).toMatch(/data-service-intake/);
