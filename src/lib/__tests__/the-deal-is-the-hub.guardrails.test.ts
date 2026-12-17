@@ -66,7 +66,7 @@ describe('the deal page shows the chain', () => {
   const page = read('src/pages/admin/DealDetailPage.tsx');
 
   it('the card is in the middle of the deal, with the next step first', () => {
-    expect(page).toContain('<DealTrailCard dealId={deal.id} leadId={deal.lead_id} canEdit={isWriter} />');
+    expect(page).toMatch(/<DealTrailCard\s+dealId=\{deal\.id\}\s+leadId=\{deal\.lead_id\}\s+canEdit=\{isWriter\}/);
     expect(card.indexOf('data-testid="deal-next-step"')).toBeGreaterThan(0);
     expect(card.indexOf('data-testid="deal-next-step"')).toBeLessThan(card.indexOf('aria-label="Quotes"'));
     for (const part of ['Quotes', 'Agreement', 'Services', 'Invoices']) expect(card).toContain(`aria-label="${part}"`);

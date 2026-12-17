@@ -14,7 +14,8 @@ const latest = (shape: RegExp) => read(`supabase/migrations/${migrations.filter(
 describe('an agreement bills what the quote says', () => {
   it('the row takes the fee on insert, only where nobody stated one', () => {
     const sql = latest(/CREATE TRIGGER contracts_billing_from_quote/);
-    expect(sql).toMatch(/BEFORE INSERT ON public\.contracts\s+FOR EACH ROW WHEN \(NEW\.quote_id IS NOT NULL AND NEW\.billing_amount_cents IS NULL\)/);
+    // The fee is the quote's, or the agreement's own lines' when it was drafted straight from a deal (2026-12-17).
+    expect(sql).toMatch(/BEFORE INSERT ON public\.contracts\s+FOR EACH ROW WHEN \(\(NEW\.quote_id IS NOT NULL OR NEW\.line_items IS NOT NULL\) AND NEW\.billing_amount_cents IS NULL\)/);
     // Starting to bill is a person's decision, and one currency is not another.
     expect(sql).not.toMatch(/NEW\.billing_enabled :=/);
     expect(sql).toMatch(/upper\(COALESCE\(q\.currency, NEW\.currency\)\) = upper\(NEW\.currency\)/);

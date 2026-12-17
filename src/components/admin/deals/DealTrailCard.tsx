@@ -10,11 +10,25 @@ import { useDealTrail, type DealTrailNext } from '@/hooks/useDealTrail';
 import { computeRecurringRollup } from '@/lib/recurring-value';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { DeliverServiceDialog } from '@/components/admin/subscriptions/DeliverServiceDialog';
+import { NewContractDialog } from '@/components/admin/contracts/NewContractDialog';
+import { useIsModuleEnabled } from '@/hooks/useModules';
+
+/** Who and what an agreement drafted straight from the deal starts with. */
+export interface DealAgreementStart {
+  counterparty_name?: string;
+  counterparty_email?: string;
+  company_id?: string;
+  currency?: string;
+  term_months?: number | null;
+  value_cents?: number;
+}
 
 interface Props {
   dealId: string;
   leadId: string | null;
   canEdit: boolean;
+  /** The deal's own facts for an agreement drafted without a quote. */
+  agreementStart?: DealAgreementStart;
 }
 
 const QUOTE_VARIANT: Partial<Record<QuoteStatus, 'secondary' | 'default' | 'outline' | 'destructive'>> = {
@@ -26,13 +40,14 @@ const SERVICE_STATUS: Record<string, string> = { provisioning: 'Waiting for deli
 const words = (status: string) => status.replace(/_/g, ' ');
 
 /** What the next step is, in a sentence, and where its button goes. */
-function nextStep(next: DealTrailNext, day: (d: string) => string): { text: string; action?: string; to?: string; create?: boolean } | null {
+function nextStep(next: DealTrailNext, day: (d: string) => string, direct = false): { text: string; action?: string; to?: string; create?: boolean } | null {
   const n = next.number ?? '';
   switch (next.step) {
     case 'create_quote':
       return {
         text: next.after === 'rejected' ? 'The customer declined the last quote. Next: a new quote, or mark the deal as lost.'
           : next.after === 'expired' ? 'The last quote expired. Next: a new quote.'
+          : direct ? 'Next: a quote for the customer, or the agreement directly when the order is the offer.'
           : 'Next: a quote for the customer.',
         action: 'Create quote', create: true,
       };
@@ -79,13 +94,19 @@ function nextStep(next: DealTrailNext, day: (d: string) => string): { text: stri
  * FINDING 2026-12-17: the page listed quotes and nothing after them, and what
  * to do next was the seller's to remember. "Create Quote" opened a dialog that
  * asked for one optional date; it makes the draft and opens it now.
+ *
+ * FINDING 2026-12-17: the agreement could only be reached through a quote. A
+ * business whose customer signs an order had to quote first. A deal with lines
+ * offers both: the quote, or the agreement drafted from the deal's own lines.
  */
-export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
+export function DealTrailCard({ dealId, leadId, canEdit, agreementStart }: Props) {
   const navigate = useNavigate();
   const { data: quotes = [], isLoading } = useQuotesByDeal(dealId);
   const { data: trail } = useDealTrail(dealId);
   const createQuote = useCreateQuote();
   const [delivering, setDelivering] = useState<{ id: string; name: string | null } | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const contractsOn = useIsModuleEnabled('contracts');
   const { formatCurrency, formatDate } = usePlatformFormat();
   const money = (cents: number, currency: string) => formatCurrency(cents, currency, { minimumFractionDigits: 0 });
 
@@ -93,7 +114,12 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
     if (!leadId) return;
     createQuote.mutate({ lead_id: leadId, deal_id: dealId }, { onSuccess: (q) => navigate(`/admin/quotes/${q.id}`) });
   };
-  const step = trail?.found ? nextStep(trail.next, (d) => formatDate(d)) : null;
+  // Straight from the deal: only when the deal says what is sold (the
+  // agreement's prices, fee and services are its lines) and nothing was quoted
+  // and turned down — after a "no" the next offer is the seller's to shape.
+  const direct = canEdit && contractsOn && !!agreementStart
+    && trail?.next.step === 'create_quote' && trail.next.has_lines === true && !trail.next.after;
+  const step = trail?.found ? nextStep(trail.next, (d) => formatDate(d), direct) : null;
   const canCreate = canEdit && !!leadId && !createQuote.isPending;
 
   return (
@@ -121,7 +147,16 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm" data-testid="deal-next-step">
             <p>{step.text}</p>
             {step.create
-              ? canEdit && <Button size="sm" onClick={create} disabled={!canCreate}>{step.action}<ArrowRight className="ml-1 h-4 w-4" /></Button>
+              ? canEdit && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {direct && (
+                    <Button size="sm" variant="outline" onClick={() => setDrafting(true)} title="Draft the agreement from this deal's lines, without a quote first">
+                      Draft agreement
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={create} disabled={!canCreate}>{step.action}<ArrowRight className="ml-1 h-4 w-4" /></Button>
+                </div>
+              )
               : step.to && (
                 <Button size="sm" asChild>
                   <Link to={step.to}>{step.action}<ArrowRight className="ml-1 h-4 w-4" /></Link>
@@ -136,7 +171,8 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : quotes.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {leadId ? 'No quote yet. A quote starts as the deal: its lines, prices and term.' : 'Link a contact to this deal to quote it.'}
+              {(trail?.agreements?.length ?? 0) > 0 ? 'No quote: the agreement was drafted straight from the deal.'
+                : leadId ? 'No quote yet. A quote starts as the deal: its lines, prices and term.' : 'Link a contact to this deal to quote it.'}
             </p>
           ) : (
             quotes.map((q) => {
@@ -231,6 +267,13 @@ export function DealTrailCard({ dealId, leadId, canEdit }: Props) {
           </section>
         )}
       </CardContent>
+      {drafting && (
+        <NewContractDialog
+          open
+          onOpenChange={(o) => { if (!o) setDrafting(false); }}
+          prefill={{ ...agreementStart, deal_id: dealId }}
+        />
+      )}
     </Card>
   );
 }
