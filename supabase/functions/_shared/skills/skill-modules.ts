@@ -612,6 +612,7 @@ export const SKILL_OWNER_MODULE: Readonly<Record<string, string>> = Object.freez
   "send_channel_message": "liveSupport",
   "send_contract_for_signature": "contracts",
   "send_contract_invoice": "contracts",
+  "send_contract_invoice_reminders": "contracts",
   "send_due_surveys": "surveys",
   "send_dunning_reminders": "invoicing",
   "send_einvoice": "invoicing",
