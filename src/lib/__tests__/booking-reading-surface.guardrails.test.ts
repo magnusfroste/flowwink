@@ -98,6 +98,6 @@ describe('what happened, read from the row', () => {
 
 describe('the index behind the Agents section', () => {
   it('is partial on input->>booking_id', () => {
-    expect(read('supabase/migrations/20261215160002_agentens-arbete-pa-en-bokning.sql')).toMatch(/agent_activity_input_booking_id_idx[\s\S]*input->>'booking_id'/);
+    expect(read('supabase/migrations/20261217120001_agentens-arbete-pa-en-bokning.sql')).toMatch(/agent_activity_input_booking_id_idx[\s\S]*input->>'booking_id'/);
   });
 });
