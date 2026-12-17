@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   buildBundle, parseBundle, planImport, unknownTokens, toTransferable,
-  KNOWN_TOKENS, BUNDLE_FORMAT,
+  KNOWN_TOKENS, TOKEN_GROUPS, BUNDLE_FORMAT,
   type TransferableTemplate,
 } from '../contract-template-transfer';
 
@@ -26,10 +26,10 @@ describe('the token list cannot drift from the renderer', () => {
   // KNOWN_TOKENS gates import warnings; the DB allowlist gates authoring; the
   // renderer fills tokens. All three must agree — this reads the latest
   // migration's allowlist and compares set-for-set.
-  const sql = readFileSync(
-    resolve(__dirname, '../../../supabase/migrations/20261215170000_offertens-priser-i-ordern.sql'),
-    'utf-8',
-  );
+  const dir = resolve(__dirname, '../../../supabase/migrations');
+  const sql = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().reverse()
+    .map((f) => readFileSync(resolve(dir, f), 'utf-8'))
+    .find((s) => s.includes('CREATE OR REPLACE FUNCTION public._contract_template_unrendered_tokens'))!;
   const allowlistBlock = sql.slice(
     sql.indexOf('FUNCTION public._contract_template_unrendered_tokens'),
     sql.indexOf('$$;', sql.indexOf('FUNCTION public._contract_template_unrendered_tokens')),
@@ -49,6 +49,10 @@ describe('the token list cannot drift from the renderer', () => {
     for (const t of KNOWN_TOKENS) {
       expect(allowlistBlock).toContain(`'${t}'`);
     }
+  });
+
+  it('the template editor shows every one of them, once', () => {
+    expect(TOKEN_GROUPS.flatMap((g) => g.tokens).sort()).toEqual([...KNOWN_TOKENS].sort());
   });
 });
 

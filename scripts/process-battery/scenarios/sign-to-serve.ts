@@ -108,7 +108,7 @@ async function run(s: Scenario): Promise<void> {
   const monthly = s.idOf(await s.must('a service is sold by the month', 'manage_product', {
     action: 'create', name: `Battery Internet ${s.tag}`, price_cents: 300_000, type: 'recurring' }), 'product');
   const contactEmail = `kim-${s.tag}@example.test`;
-  await s.must('the customer has a contact person', 'add_lead', { email: contactEmail, name: `Kim Kontakt ${s.tag}` });
+  await s.must('the customer has a contact person', 'add_lead', { email: contactEmail, name: `Kim Kontakt ${s.tag}`, phone: '+46 70 000 00 00' });
   const mixedQuote = s.idOf(await s.must('a quote has a one-off fee and a monthly one', 'manage_quote', {
     action: 'create', customer_name: customerName, customer_email: contactEmail, title: `Internet ${s.tag}`,
     items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
@@ -136,6 +136,34 @@ async function run(s: Scenario): Promise<void> {
     title: `Order egna villkor ${s.tag}`, billing_amount_cents: 2_500_000, billing_interval: 'year' }), 'contract');
   s.equal('what was said wins over the quote', await bills(ownTerms), '2500000/year/false');
   s.check('and it names the contact person', en.includes(`contact person Kim Kontakt ${s.tag}`), en.slice(0, 200));
+
+  // FINDING 2026-12-17 (optic): the first order drafted from an accepted quote had 27 [brackets] left. The service, the
+  // fees, the term, the interval and the phone were on the quote and the contact; the template had no way to ask for them
+  // in tables of its own.
+  await s.sql('update quotes set default_term_months = 36 where id = $1', [mixedQuote]);
+  const rowsBody = (w: { person: string; once: string; qty: string }) => `# Order {{contract.number}}\n\n${w.person}: {{counterparty.contact}}, {{counterparty.phone}}. Term: {{term}}. Interval: {{billing_interval}}. Last day {{end_date}}.\n\n`
+    + `| No | Service | Delivery |\n|---|---|---|\n| {{service.number}} | {{service.name}}, ${w.qty} {{service.quantity}} | [Date] |\n\n`
+    + `| No | Item | ${w.once} | Recurring |\n|---|---|---|---|\n| {{line.number}} | {{line.name}} | {{line.one_time_fee}} | {{line.recurring_fee}} |\n\nAfter the tables.`;
+  const ownAppendix = `Battery own language ${s.tag}`;
+  await s.must('an appendix says the term too', 'manage_contract_template', {
+    action: 'create', name: ownAppendix, contract_type: 'other', language: 'en', body_markdown: '# Annex\n\nOrder [HUVUDAVTALETS NUMMER], invoiced {{billing_interval}}, runs {{term}}.' });
+  const rowTpl = await s.must('an order has tables of its own', 'manage_contract_template', {
+    action: 'create', name: `Battery order, own tables ${s.tag}`, contract_type: 'service', language: 'en', attached_templates: [ownAppendix],
+    body_markdown: rowsBody({ person: 'Contact', once: 'One-time', qty: 'quantity' }) });
+  s.check('its tokens are ones the platform fills', ((rowTpl.unrendered_tokens ?? []) as unknown[]).length === 0, JSON.stringify(rowTpl.unrendered_tokens));
+  const rowOrder = s.idOf(await s.must('it is drafted from the quote, with no dates said', 'manage_contract', {
+    action: 'create', template_id: s.idOf(rowTpl, 'template'), quote_id: mixedQuote, counterparty_name: customerName, counterparty_email: contactEmail, title: `Order rows ${s.tag}` }), 'contract');
+  const row = await s.one<{ b: string; a: string | null; term: boolean }>(
+    `select c.body_markdown as b, (select d.body_markdown from contract_documents d where d.contract_id = c.id limit 1) as a,
+            c.end_date = (c.start_date + interval '36 months')::date as term from contracts c where c.id = $1`, [rowOrder]);
+  const own = (row?.b ?? '').replace(/[\u00a0\u202f]/g, ' ');
+  s.check('the service table has the recurring line only, the fee table both, each with its own number',
+    /\| 2 \| Internet 1 Gbit\/s, quantity 1 \| \[Date\] \|/.test(own) && !/Installation, quantity/.test(own)
+      && /\| 1 \| Installation \| 5.000.00 \| – \|/.test(own) && /\| 2 \| Internet 1 Gbit\/s \| – \| 2.700.00 per month \|/.test(own)
+      && own.endsWith('After the tables.'), own);
+  s.check('the phone, the term and the interval come from the sale', own.includes('+46 70 000 00 00. Term: 36 months. Interval: Monthly.') && row?.term === true, own.slice(0, 300));
+  s.check('only what a person must decide is left open', JSON.stringify(own.match(/\[[^\]]+\]/g)) === '["[Date]"]' && !own.includes('{{'), own);
+  s.check('the appendix says the same, in the order\'s language', /invoiced Monthly, runs 36 months\.$/.test(row?.a ?? ''), row?.a ?? 'no appendix');
 
   // Billing dates are the database's calendar, not the file's: the first period opens on the first
   // of THIS month (due today, whatever today is) and the next on the first of next month (never due
