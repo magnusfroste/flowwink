@@ -623,6 +623,7 @@ export const SKILL_OWNER_MODULE: Readonly<Record<string, string>> = Object.freez
   "send_newsletter": "newsletter",
   "send_purchase_order": "purchasing",
   "send_quote_expiry_reminders": "quotes",
+  "send_service_delivered": "subscriptions",
   "send_survey": "surveys",
   "send_ticket_update": "tickets",
   "send_webinar_reminders": "webinars",
