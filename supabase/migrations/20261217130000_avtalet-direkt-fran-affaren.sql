@@ -1130,8 +1130,12 @@ BEGIN
     IF v_row.end_date IS DISTINCT FROM (v_row.start_date + interval '24 months')::date THEN
       RAISE EXCEPTION 'proof: it runs for the deal''s term, got % to %', v_row.start_date, v_row.end_date USING ERRCODE = 'P0BAD';
     END IF;
+    -- How a figure is written is the business country's: the proof reads the
+    -- table's shape, never a thousands separator.
     IF position('| Proof internet | 2 |' in v_row.body_markdown) = 0 OR position('{{quote.lines}}' in v_row.body_markdown) > 0
-       OR position('Per month excl. VAT:** 2.500,00' in v_row.body_markdown) = 0 THEN
+       OR position('**One-off fees excl. VAT:** ' in v_row.body_markdown) = 0
+       OR position('**Per month excl. VAT:** ' in v_row.body_markdown) = 0
+       OR v_row.body_markdown ~* 'VAT is added|accepted quote' THEN
       RAISE EXCEPTION 'proof: the text carries the price table, got %', v_row.body_markdown USING ERRCODE = 'P0BAD';
     END IF;
 
