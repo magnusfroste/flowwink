@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217120000",
-      "migrations_count": 822,
+      "migration_head": "20261217130000",
+      "migrations_count": 823,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3293,19 +3293,23 @@
         {
           "version": "20261217120000",
           "name": "tjansten-ar-levererad"
+        },
+        {
+          "version": "20261217130000",
+          "name": "avtalet-direkt-fran-affaren"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:84ce711121e64c6589e03ce6b63840feb225aa7ed5d9f7b343472854d600fabe",
+      "seed_hash": "sha256:0a1cbad245126130f5893c8629b72b30f93930a2cba1441eaa78ec931a9791a4",
       "skill_count": 695,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:b6b6ae66d3aa72056b3066f3f94f7f063cf3ed722417f6744dfdf7301ebcb186",
+      "shared_hash": "sha256:00c5e89251926b9efd08f74f7930fbca1fdd42efd00db5def5ed2b0e0593e718",
       "functions": {
-        "agent-execute": "sha256:65ecc2b576bb0b076ee54be77dbec756e99617a8b800ca0a990e4c59ad9ac0bd",
+        "agent-execute": "sha256:484ecfde27117c03f2e14a6f185611c5dda04e65f2af1a43d392317429ed48e8",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3319,7 +3323,7 @@
         "consultant-match": "sha256:73a34fd5b974c44a2bfe54c42fc5b145a61710d8a9b45866d5a18cd21c44d2e7",
         "content-api": "sha256:fdefa5bea17c8e34446fac869a8ed0f59ec6187e44e7885f5b952f8594f321f1",
         "contract-billing-cron": "sha256:6ef2611f206df7e93c637997e6a834e69f74226c2b91e8a1fca057ba1a8900f9",
-        "contract-sign": "sha256:ba40689f02014d539da9ba43ae313c329ef57fe7530c0fead3cbe2f478417a47",
+        "contract-sign": "sha256:fa67258f4da45a2db256ea49ba372d4212927db5124e2d1540f388d9068a26f2",
         "create-checkout": "sha256:20631693230bc18a487641be4b8a5decb20107630d8ce260b0c96a46fa906c91",
         "create-invoice-payment": "sha256:a46c82e437303cc1311748da524fa750c4b0068d2ff7e7dc17e365443a51e166",
         "create-user": "sha256:9f6d84e3e07c734a17b261551e1ca825cf84f4238c74d510c9e23de8b3805a61",

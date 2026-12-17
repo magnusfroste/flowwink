@@ -6117,9 +6117,13 @@
                     "type": "string",
                     "description": "On create: UUID of the accepted quote this contract follows. Carries the quoted lines into the pricing section ({{quote_lines}}) and links quote → contract. Without it a template renders the pricing placeholder."
                   },
+                  "deal_id": {
+                    "type": "string",
+                    "description": "On create: UUID of the deal this agreement is drafted straight from, with no quote. The agreement takes a copy of the deal's lines: they are its price table ({{quote.lines}}), its recurring fee and interval, its services and the one-off fees on the first invoice; currency, value, term and the customer's company are the deal's. Refused when the deal has no lines. With quote_id, omit it: the quote's deal is found by itself."
+                  },
                   "company_id": {
                     "type": "string",
-                    "description": "On create from a template: UUID of the customer's company, when there is no quote_id to find it by."
+                    "description": "On create from a template: UUID of the customer's company, when there is no quote_id or deal_id to find it by."
                   },
                   "org_number": {
                     "type": "string",
@@ -6145,7 +6149,7 @@
               }
             }
           },
-          "instructions": "Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nTHE CUSTOMER'S ORG NUMBER AND ADDRESS: an agreement text usually prints both. The company's own are used when it has them. When it does not, ask the person and pass org_number and counterparty_address on create: they go into the text and are kept on the company, so they are asked for once. Never guess one. The answer's `undecided` lists every value the text still leaves open in [brackets]; the agreement is not sent while there is one.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Pass quote_id and the agreement takes the quote's recurring per-period sum and its cadence by itself (a 10 000/month line stays month, NOT the annual figure); the answer's `billing` says what it took. Without a quote, set billing_amount_cents and billing_interval yourself. Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service's commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period's total. Leave billing_enabled alone: seed WHAT to bill, and billing starts by itself when the first service is marked as delivered (mark_service_delivered). One-time items belong on the first invoice, and the platform puts the quote's there by itself: never in billing_amount_cents.\n\nDefault currency: SEK."
+          "instructions": "Contracts track agreements with external parties. Status flow: draft → pending_signature → active → expired/terminated.\n\nFOR action=create: ALWAYS prefer template_id — run list_contract_templates first to find a matching template (NDA, Service, MSA, SOW). The template renders the full agreement body via tokens automatically. Only fall back to body_markdown (>=200 chars) or file_url when no template fits — never create contracts with empty or fabricated bodies. The DB rejects empty contracts.\n\nTHE CUSTOMER'S ORG NUMBER AND ADDRESS: an agreement text usually prints both. The company's own are used when it has them. When it does not, ask the person and pass org_number and counterparty_address on create: they go into the text and are kept on the company, so they are asked for once. Never guess one. The answer's `undecided` lists every value the text still leaves open in [brackets]; the agreement is not sent while there is one.\n\nRECURRING SERVICE from a quote (the recurring-value model): the dimension travels, never re-invent it. Pass quote_id and the agreement takes the quote's recurring per-period sum and its cadence by itself (a 10 000/month line stays month, NOT the annual figure); the answer's `billing` says what it took. STRAIGHT FROM A DEAL (no quote, the order is the offer): pass deal_id instead. The agreement takes a copy of the deal's lines (manage_deal line_items) — price table, recurring fee, services, the one-off fees on the first invoice — and what the customer signs is that copy: editing the deal afterwards does not change it. A deal without lines is refused: say what is sold on the deal first. Sent for signature moves the deal to Negotiation; signed wins it. With neither a quote nor a deal, set billing_amount_cents and billing_interval yourself. Set start_date + end_date from the binding term (end = start + term months) — create_subscription_from_contract reads these dates to compute the born service's commitment_months. value_cents = the TOTAL contract value (per-period × term + one-time items), not one period's total. Leave billing_enabled alone: seed WHAT to bill, and billing starts by itself when the first service is marked as delivered (mark_service_delivered). One-time items belong on the first invoice, and the platform puts the quote's there by itself: never in billing_amount_cents.\n\nDefault currency: SEK."
         },
         {
           "name": "list_contract_templates",
@@ -6326,7 +6330,7 @@
             "type": "function",
             "function": {
               "name": "create_service_from_contract",
-              "description": "Create the services a signed, active contract should have (idempotent, one per recurring line of its quote).",
+              "description": "Create the services a signed, active contract should have (idempotent, one per recurring line the agreement was signed with: the lines of its quote, or its own from a deal).",
               "parameters": {
                 "type": "object",
                 "properties": {
