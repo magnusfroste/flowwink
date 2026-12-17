@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217140000",
-      "migrations_count": 824,
+      "migration_head": "20261217140001",
+      "migrations_count": 825,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3301,6 +3301,10 @@
         {
           "version": "20261217140000",
           "name": "pipelinen-sager-vad-kunden-fatt"
+        },
+        {
+          "version": "20261217140001",
+          "name": "agentens-arbete-pa-en-bokning"
         }
       ]
     },
