@@ -13,7 +13,6 @@ import { useIsModuleEnabled } from '@/hooks/useModules';
 import { PinnedPagesBar } from './PinnedPagesBar';
 import { PinnedScroller } from './PinnedScroller';
 import { QuickCreateMenu } from './QuickCreateMenu';
-import { PersonMenu } from './PersonMenu';
 
 
 // Icon registry — resolves the stored lucide icon NAME to its component.
@@ -46,9 +45,6 @@ export function AdminContentHeader() {
       <NotificationsBell />
       <FlowPilotBriefingBell />
       <AdminThemeToggle />
-
-      {/* The person menu — the one place for you (profile, security, employment, agents). */}
-      <PersonMenu />
     </div>
   );
 }

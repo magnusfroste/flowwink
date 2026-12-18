@@ -38,11 +38,11 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
-import { ROLE_LABELS } from "@/types/cms";
 import { useModules, type ModulesSettings } from "@/hooks/useModules";
 import { usePinnedPages } from "@/hooks/usePinnedPages";
 import { useBrandingSettings } from "@/hooks/useSiteSettings";
 import { UpdateNotice } from "./UpdateNotice";
+import { PersonMenu } from "./PersonMenu";
 import {
   Sidebar,
   SidebarContent,
@@ -76,7 +76,7 @@ import { RolePreviewSwitcher } from './RolePreview';
 export function AdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, profile, role, roles, isAdmin, hasAnyRole } = useAuth();
+  const { user, roles, isAdmin, hasAnyRole } = useAuth();
   const { state } = useSidebar();
   const { data: modules } = useModules();
   const { addPin, removePin, isPinned, isFull, max: maxPins } = usePinnedPages(user?.id);
@@ -303,20 +303,8 @@ export function AdminSidebar() {
           <TeamPresence collapsed={isCollapsed} />
           <RolePreviewSwitcher collapsed={isCollapsed} />
 
-          {/* Who you are — a display, not a second menu: the person menu is top right. */}
-          <div className="flex items-center gap-3 w-full p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center" title={profile?.full_name || profile?.email || ''}>
-            <div className="h-8 w-8 shrink-0 rounded-full bg-sidebar-accent flex items-center justify-center">
-              <span className="text-sidebar-accent-foreground font-medium text-sm">
-                {profile?.full_name?.charAt(0) || profile?.email?.charAt(0) || "?"}
-              </span>
-            </div>
-            {!isCollapsed && (
-              <div className="flex-1 min-w-0 overflow-hidden">
-                <p className="text-sm font-medium truncate">{profile?.full_name || profile?.email}</p>
-                <p className="text-xs text-sidebar-foreground/60">{role ? ROLE_LABELS[role] : "Loading..."}</p>
-              </div>
-            )}
-          </div>
+          {/* Who you are, and your menu — at the foot of the sidebar, as in Claude. */}
+          <PersonMenu collapsed={isCollapsed} />
           <UpdateNotice collapsed={isCollapsed} />
         </SidebarFooter>
       </Sidebar>
