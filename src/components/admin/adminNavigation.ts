@@ -208,8 +208,11 @@ export const navigationGroups: NavGroup[] = [
       { name: "Contacts", href: "/admin/contacts", icon: UserCheck, moduleId: "leads" },
       { name: "Companies", href: "/admin/companies", icon: Building2, moduleId: "companies" },
       { name: "Deals", href: "/admin/deals", icon: Briefcase, moduleId: "deals" },
-      { name: "Activities", href: "/admin/activities", icon: CheckSquare, moduleId: "crm" },
-      { name: "Pipeline Stages", href: "/admin/pipelines/stages", icon: FolderKanban, moduleId: "crm" },
+      // "crm" was never a module: no modules row and no role carried it, so the
+      // two items below were hidden from everyone and their routes answered
+      // "module off". Activities are the CRM's (leads), stages the deals'.
+      { name: "Activities", href: "/admin/activities", icon: CheckSquare, moduleId: "leads" },
+      { name: "Pipeline Stages", href: "/admin/pipelines/stages", icon: FolderKanban, moduleId: "deals" },
       { name: "Bookings", href: "/admin/bookings", icon: CalendarDays, moduleId: "bookings" },
       { name: "Meeting polls", href: "/admin/bookings/polls", icon: CalendarCheck, moduleId: "meetingPolls" },
       { name: "Calendar", href: "/admin/calendar", icon: CalendarDays, moduleId: "calendar" },
@@ -222,8 +225,12 @@ export const navigationGroups: NavGroup[] = [
   {
     label: "Finance",
     items: [
-      { name: "Quotes", href: "/admin/quotes", icon: FileQuote, moduleId: "invoicing" },
-      { name: "Quote templates", href: "/admin/quotes/templates", icon: FileText, moduleId: "invoicing" },
+      // Quotes are their own module, the key the role matrix grants and every
+      // quote table's policy asks (can_access_module(…, 'quotes')). Gated as
+      // "invoicing" here, a salesperson granted Quotes was refused the page
+      // the deal sent them to (Optic, 2026-12-18).
+      { name: "Quotes", href: "/admin/quotes", icon: FileQuote, moduleId: "quotes" },
+      { name: "Quote templates", href: "/admin/quotes/templates", icon: FileText, moduleId: "quotes" },
       { name: "Invoices", href: "/admin/invoices", icon: Receipt, moduleId: "invoicing" },
       { name: "Subscriptions", href: "/admin/subscriptions", icon: RefreshCw, moduleId: "subscriptions" },
       {

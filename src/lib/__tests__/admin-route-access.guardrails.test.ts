@@ -1,9 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isRouteAllowed, findNavMatch, findRouteOwner, moduleOffForRoute, routeModuleId, ROUTE_OWNERS } from '../admin-route-access';
 import { discoverRoutes } from '../../../scripts/view-sweep/routes';
 import type { AppRole } from '@/types/cms';
+import { navigationGroups } from '@/components/admin/adminNavigation';
+import { defaultModulesSettings } from '@/hooks/useModules';
 
 /**
  * A salesperson typed /admin/settings and got the page. The sidebar hid the
@@ -35,19 +38,6 @@ describe('admin-only surfaces are gated, not just hidden', () => {
 describe('granted modules stay reachable', () => {
   it('sales reaches the modules their roles grant', () => {
     expect(isRouteAllowed('/admin/deals', salesAccess)).toBe(true);
-  });
-
-  it('documents the quotes/invoicing vocabulary split', () => {
-    // The Quotes nav item is gated by moduleId 'invoicing', NOT 'quotes' —
-    // so a matrix grant of 'quotes' does not open /admin/quotes. The sidebar
-    // and the route guard share this reading (same source), so there is no
-    // drift between them — but the matrix key and the nav key disagree, and
-    // this test pins the current behaviour until that is deliberately fixed.
-    expect(isRouteAllowed('/admin/quotes', salesAccess)).toBe(false);
-    expect(isRouteAllowed('/admin/quotes', {
-      ...salesAccess,
-      accessMap: { sales: new Set(['invoicing']) } as never,
-    })).toBe(true);
   });
 
   it('sales is denied modules outside the grant', () => {
@@ -184,5 +174,54 @@ describe('a module that is off is off for the route too (2026-11-07)', () => {
       // Not inside the `!isAdmin` branch: the admin is gated too.
       expect(src.indexOf('const offModule'), file).toBeGreaterThan(src.indexOf('<AccessDenied reason="route"'));
     }
+  });
+});
+
+/**
+ * The salesperson runs the whole chain (Optic, 2026-12-18): Staffan, role
+ * sales, opened the quote the deal sent him to and was told "Your role does
+ * not include /admin/quotes/…". The matrix granted 'quotes' and every quote
+ * table's policy asked 'quotes'; the page asked 'invoicing'.
+ */
+describe('the sales role reaches every step of the sale', () => {
+  // Optic's sales grant as it stood that day (role_module_access, read only).
+  const opticSales = {
+    isAdmin: false,
+    roles: ['sales'] as AppRole[],
+    accessMap: { sales: new Set(['analytics', 'blog', 'bookings', 'calendar', 'chat', 'companies', 'companyInsights',
+      'consultants', 'contracts', 'deals', 'docs', 'documents', 'ecommerce', 'email', 'fieldService', 'flowtable',
+      'forms', 'handbook', 'knowledgeBase', 'leads', 'meetingPolls', 'newsletter', 'pricelists', 'projects', 'quotes',
+      'reports', 'river', 'salesIntelligence', 'shipping', 'subscriptions', 'tickets', 'wiki', 'workspaceChat']) } as never,
+  };
+  const everyModuleOn = Object.fromEntries(Object.keys(defaultModulesSettings).map((k) => [k, { enabled: true }]));
+
+  it.each([
+    '/admin/contacts', '/admin/contacts/c1', '/admin/companies', '/admin/deals', '/admin/deals/d1',
+    '/admin/activities', '/admin/quotes', '/admin/quotes/b845ddb5-cecf-450e-9cd7-244299580b41',
+    '/admin/quotes/templates', '/admin/contracts', '/admin/contracts/k1', '/admin/contracts/templates',
+    '/admin/products', '/admin/subscriptions',
+  ])('sales opens %s', (path) => {
+    expect(isRouteAllowed(path, opticSales)).toBe(true);
+    expect(moduleOffForRoute(path, everyModuleOn)).toBeNull();
+  });
+
+  it('a quote follows the quotes grant, not the invoicing one', () => {
+    expect(routeModuleId('/admin/quotes/q1')).toBe('quotes');
+    expect(isRouteAllowed('/admin/quotes/q1', { ...opticSales, accessMap: { sales: new Set(['invoicing']) } as never })).toBe(false);
+  });
+
+  it('the invoices stay finance\'s', () => {
+    expect(isRouteAllowed('/admin/invoices', opticSales)).toBe(false);
+  });
+});
+
+describe('every menu item names a module that exists', () => {
+  // A key no modules row carries hides the item from everyone and answers
+  // "module off" on its route; a key no role is granted locks out all but
+  // admins. 'crm' (Activities, Pipeline Stages) was both, unnoticed.
+  const known = new Set(Object.keys(defaultModulesSettings));
+  const items = navigationGroups.flatMap((g) => g.items.filter((i) => i.moduleId).map((i) => [g.label, i.name, i.moduleId!] as const));
+  it.each(items)('%s → %s (%s)', (_g, _n, id) => {
+    expect(known.has(id)).toBe(true);
   });
 });

@@ -944,7 +944,7 @@ export const SIDEBAR_TO_MODULE: Record<string, keyof ModulesSettings> = {
   '/admin/templates': 'templates',
   '/admin/template-export': 'templates',
   '/admin/invoices': 'invoicing',
-  '/admin/quotes': 'invoicing',
+  '/admin/quotes': 'quotes',
   '/admin/accounting': 'accounting',
   '/admin/expenses': 'expenses',
   '/admin/handbook': 'handbook',
