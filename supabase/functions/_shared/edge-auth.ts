@@ -71,6 +71,9 @@ export async function requireServiceOrModule(
   req: Request,
   supabase: SupabaseClient,
   moduleId: string,
+  /** 'view' for a surface that only reads (a PDF of an invoice): any grant
+   *  passes, as can_view_module() does. Default 'manage': can_access_module(). */
+  level: "view" | "manage" = "manage",
 ): Promise<EdgeAuth> {
   const token = (req.headers.get("authorization") ?? "")
     .replace(/^Bearer\s+/i, "")
@@ -86,7 +89,7 @@ export async function requireServiceOrModule(
     const { data } = await supabase.auth.getUser(token);
     if (data?.user) {
       // can_access_module() short-circuits to true for admins.
-      const { data: canAccess } = await supabase.rpc("can_access_module", {
+      const { data: canAccess } = await supabase.rpc(level === "view" ? "can_view_module" : "can_access_module", {
         _user_id: data.user.id,
         _module_id: moduleId,
       });

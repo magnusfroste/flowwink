@@ -1528,6 +1528,17 @@ managed-ledger lessons still apply to every fork's Supabase integration:
   A definer function that reads the service key (vault) and asks nobody who
   is calling carries no EXECUTE for a session — `qa:open-access` fails the
   night on one (2026-11-25, `dispatch_automation_event`).
+- **See or manage (2026-12-18).** A grant in `role_module_access` has a
+  level, `access_level` 'view' | 'manage'. `can_view_module()` answers reads
+  (any grant), `can_access_module()` writes (a 'manage' grant); admins pass
+  both. Read rules are derived, never written by hand:
+  `matrix_view_policies()` gives every policy asking `can_access_module` a
+  SELECT twin asking `can_view_module` — a migration that creates such a
+  policy calls it at its end (`see-or-manage` reads for it). The admin asks
+  `useModuleAccess()`: `canAccess` to show, `canManage` for a button that
+  changes something. A read function or edge surface asks the read question
+  (`requireServiceOrModule(…, "view")`). Sales views Invoicing: the customer
+  calls the salesperson about the invoice.
 - **An address is not a credential (2026-11-23).** A link about an e-mail
   address — unsubscribe, "manage my data" — carries `addressToken(email)`
   (`_shared/email/address-token.ts`, HMAC with the service key, derived and

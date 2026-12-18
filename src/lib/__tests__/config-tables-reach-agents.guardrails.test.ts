@@ -55,7 +55,7 @@ describe('what moves money, data or access waits for a person', () => {
   });
   it('the role matrix always waits for a person', () => {
     expect(seedOf('manage_role_access')).toMatch(/trust_level: 'approve'/);
-    expect(seedOf('manage_role_access')).toMatch(/enum: \['list', 'create', 'delete'\]/);
+    expect(seedOf('manage_role_access')).toMatch(/enum: \['list', 'create', 'update', 'delete'\]/);
     expect(seedOf('manage_role_access')).not.toMatch(/'admin'/);
   });
   it('a bank account and an expense rate are never deleted through the skill', () => {

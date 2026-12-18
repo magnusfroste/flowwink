@@ -91,7 +91,7 @@ describe('the plan as it is read', () => {
     expect(card).toContain('save.mutate({ enabled, days })');
     expect(reminderPlanInWords([7, 14])).toBe('While an invoice is unpaid, the customer is e-mailed a reminder 7 and 14 days after the due date.');
     // Above the report, not under it: the list grows with every customer, the plan is one card.
-    expect(read('src/pages/admin/InvoicesPage.tsx')).toMatch(/<PaymentRemindersCard \/>\s*<ArAgingReportTab \/>/);
+    expect(read('src/pages/admin/InvoicesPage.tsx')).toMatch(/<PaymentRemindersCard \/>\}?\s*<ArAgingReportTab \/>/);
   });
 
   it('the invoicing people set it, and a person not an agent', () => {

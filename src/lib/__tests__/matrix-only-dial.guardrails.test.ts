@@ -110,7 +110,7 @@ describe('no shadow role lists beside a moduleId (frontend)', () => {
 
   it('expense approval follows the expenses module, not the admin role', () => {
     const tab = read('src/components/admin/expenses/ExpenseReportsTab.tsx');
-    expect(tab).toMatch(/canAccess\('expenses'\)/);
+    expect(tab).toMatch(/canManage\('expenses'\)/);
     expect(tab).not.toMatch(/\bisAdmin\b/);
   });
 });
