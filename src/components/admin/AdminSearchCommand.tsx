@@ -180,7 +180,7 @@ interface AdminSearchCommandProps {
 export function AdminSearchCommand({ open, onOpenChange }: AdminSearchCommandProps) {
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const { canAccess } = useModuleAccess();
+  const { canAccess, canManage } = useModuleAccess();
   const { data: modules } = useModules();
   const { data: featureFlags } = useNavFeatureFlags();
   const [query, setQuery] = useState('');
@@ -217,9 +217,10 @@ export function AdminSearchCommand({ open, onOpenChange }: AdminSearchCommandPro
   const quickActions = useMemo(() => {
     return QUICK_ACTIONS.filter((a) => {
       if (a.moduleId && modules && !(modules[a.moduleId]?.enabled ?? true)) return false;
-      return a.moduleId ? canAccess(a.moduleId) : true;
+      // A quick action creates something: it takes a 'manage' grant.
+      return a.moduleId ? canManage(a.moduleId) : true;
     });
-  }, [modules, canAccess]);
+  }, [modules, canManage]);
 
   // The views inside Accounting and HR (src/lib/page-views.ts): offered once
   // something is typed, filtered by the same module and role rules as a page.

@@ -44,8 +44,8 @@ export function ExpenseReportsTab() {
   const { data: reports, isLoading } = useExpenseReports();
   // #102: approval follows the expenses module via the matrix (RLS enforces
   // the same rule server-side) — not the admin role.
-  const { canAccess } = useModuleAccess();
-  const canApprove = canAccess('expenses');
+  const { canManage } = useModuleAccess();
+  const canApprove = canManage('expenses');
   const { formatCurrency, formatDateTime } = usePlatformFormat();
   const formatCents = (cents: number, currency?: string | null) => formatCurrency(cents, currency);
   const generate = useGenerateMonthlyReport();

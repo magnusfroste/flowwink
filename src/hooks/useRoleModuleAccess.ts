@@ -33,9 +33,40 @@ export function useRoleModuleAccess() {
   });
 }
 
+export type AccessLevel = 'view' | 'manage';
+export type RoleModuleLevelMap = Partial<Record<AppRole, Map<string, AccessLevel>>>;
+
 /**
- * Client-side mirror of the DB's can_access_module(): true when the user is
- * admin, or any of their roles is granted the module in role_module_access.
+ * The same matrix with each grant's level (2026-12-18): 'view' reads a
+ * module, 'manage' runs it. `useRoleModuleAccess` answers "may this role
+ * reach the module at all" (menu, routes, reads); this answers "may it change
+ * anything there". Shares the query-key prefix, so one invalidation refreshes
+ * both.
+ */
+export function useRoleModuleLevels() {
+  return useQuery({
+    queryKey: ['role-module-access', 'levels'],
+    queryFn: async (): Promise<RoleModuleLevelMap> => {
+      const { data, error } = await supabase
+        .from('role_module_access')
+        .select('role, module_id, access_level' as 'role, module_id');
+      if (error) throw error;
+      const map: RoleModuleLevelMap = {};
+      ((data ?? []) as Array<{ role: string; module_id: string; access_level?: string }>).forEach((row) => {
+        const r = row.role as AppRole;
+        if (!map[r]) map[r] = new Map<string, AccessLevel>();
+        map[r]!.set(row.module_id, row.access_level === 'view' ? 'view' : 'manage');
+      });
+      return map;
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Client-side mirror of the DB's two questions: `canAccess` is
+ * can_view_module() (any grant — reach and read), `canManage` is
+ * can_access_module() (a 'manage' grant — write). Admin passes both.
  *
  * UI-gating ONLY (which buttons/actions to render) — the server re-checks on
  * every access via RLS policies and edge-function gates. Rollsvepet #102: use
@@ -45,6 +76,8 @@ export function useRoleModuleAccess() {
 export function useModuleAccess() {
   const { isAdmin, roles } = useAuth();
   const { data: accessMap } = useRoleModuleAccess();
+  const { data: levels } = useRoleModuleLevels();
+  /** Reach the module: see its pages and read its data (a 'view' or 'manage' grant) — can_view_module(). */
   const canAccess = useCallback(
     (moduleId: string): boolean => {
       if (isAdmin) return true;
@@ -53,7 +86,16 @@ export function useModuleAccess() {
     },
     [isAdmin, roles, accessMap],
   );
-  return { canAccess, isAdmin };
+  /** Run the module: create, send, pay, delete (a 'manage' grant) — can_access_module(). */
+  const canManage = useCallback(
+    (moduleId: string): boolean => {
+      if (isAdmin) return true;
+      if (!levels) return false;
+      return roles.some((r) => levels[r as AppRole]?.get(moduleId) === 'manage');
+    },
+    [isAdmin, roles, levels],
+  );
+  return { canAccess, canManage, isAdmin };
 }
 
 export function useToggleRoleModuleAccess() {
@@ -64,12 +106,22 @@ export function useToggleRoleModuleAccess() {
       role,
       moduleId,
       grant,
+      level,
     }: {
       role: AppRole;
       moduleId: string;
       grant: boolean;
+      /** Set the level of a grant (granting it if absent). */
+      level?: AccessLevel;
     }) => {
-      if (grant) {
+      if (grant && level) {
+        const { data, error } = await supabase
+          .from('role_module_access')
+          .upsert({ role, module_id: moduleId, access_level: level } as never, { onConflict: 'role,module_id' })
+          .select('id');
+        if (error) throw error;
+        if (!data?.length) throw new Error('The level was not saved — only an admin can change role permissions.');
+      } else if (grant) {
         const { error } = await supabase
           .from('role_module_access')
           .insert({ role, module_id: moduleId });

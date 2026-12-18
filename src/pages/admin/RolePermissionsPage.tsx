@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useModules } from '@/hooks/useModules';
 import {
   useRoleModuleAccess,
+  useRoleModuleLevels,
   useToggleRoleModuleAccess,
 } from '@/hooks/useRoleModuleAccess';
 import { useResetRoleModuleAccess } from '@/hooks/useResetRoleModuleAccess';
@@ -45,6 +46,7 @@ export default function RolePermissionsPage() {
 function RolePermissionsContent() {
   const { data: modules, isLoading: loadingModules } = useModules();
   const { data: accessMap, isLoading: loadingAccess } = useRoleModuleAccess();
+  const { data: levels } = useRoleModuleLevels();
   const toggle = useToggleRoleModuleAccess();
   const { resetOne, resetAll } = useResetRoleModuleAccess();
   const [resetRoleTarget, setResetRoleTarget] = useState<AppRole | null>(null);
@@ -72,7 +74,7 @@ function RolePermissionsContent() {
         <div className="flex-1">
           <h1 className="font-serif text-2xl font-bold text-foreground">Role permissions</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Control which modules each functional role can see and use — one grant governs the sidebar, page access and row-level data alike.
+            Control which modules each functional role can see and use — one grant governs the sidebar, page access and row-level data alike. A grant is "manage" (run the module) or "view only" (read everything, change nothing) — click the word under a tick to switch.
             Admins always see everything. MCP agents are unaffected — skill exposure
             is module-based, not role-based.
           </p>
@@ -148,8 +150,10 @@ function RolePermissionsContent() {
                     </TableCell>
                     {FUNCTIONAL_ROLES.map((role) => {
                       const granted = accessMap?.[role]?.has(mod.id) ?? false;
+                      const level = levels?.[role]?.get(mod.id) ?? 'manage';
                       return (
                         <TableCell key={role} className="text-center">
+                          <div className="flex flex-col items-center gap-0.5">
                           <Checkbox
                             checked={granted}
                             disabled={toggle.isPending}
@@ -162,6 +166,27 @@ function RolePermissionsContent() {
                             }
                             aria-label={`${ROLE_LABELS[role]} can access ${mod.name}`}
                           />
+                          {granted && (
+                            <button
+                              type="button"
+                              disabled={toggle.isPending}
+                              onClick={() =>
+                                toggle.mutate({
+                                  role,
+                                  moduleId: mod.id,
+                                  grant: true,
+                                  level: level === 'view' ? 'manage' : 'view',
+                                })
+                              }
+                              className={`text-[10px] transition-colors hover:text-foreground ${level === 'view' ? 'text-primary' : 'text-muted-foreground'}`}
+                              title={level === 'view'
+                                ? `${ROLE_LABELS[role]} sees ${mod.name} but changes nothing. Click to let them manage it.`
+                                : `${ROLE_LABELS[role]} manages ${mod.name}. Click to make it view only.`}
+                            >
+                              {level === 'view' ? 'view only' : 'manage'}
+                            </button>
+                          )}
+                          </div>
                         </TableCell>
                       );
                     })}
