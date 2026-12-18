@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261217180000",
-      "migrations_count": 829,
+      "migration_head": "20261217200000",
+      "migrations_count": 830,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3321,11 +3321,15 @@
         {
           "version": "20261217180000",
           "name": "ordern-tar-med-sig-sina-rader"
+        },
+        {
+          "version": "20261217200000",
+          "name": "ordern-foljer-sina-produkter"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:315a1304c93c0b5b54148d7a8bd295413cedb3df61280e8cc1f3d4803d3af8dd",
+      "seed_hash": "sha256:9234b3694e5a9e36f669cd2655aab3a7d2b4e743a410cd4a7a03c3bce1cff8f6",
       "skill_count": 695,
       "module_count": 69
     },
@@ -3333,7 +3337,7 @@
       "count": 76,
       "shared_hash": "sha256:3ffae76b54197f36d66319a6eec7aa61ff22aab028efbc5e6bf11cedd3b0e319",
       "functions": {
-        "agent-execute": "sha256:ee717b1c962b7d75f28f4ed9762f897438e70088b280476f1fe881c74dab88fa",
+        "agent-execute": "sha256:6bc9feee1bc9bae33a4e6fe1bb3b5b1d8751a4007df49748c16cf1488cd50dd6",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
