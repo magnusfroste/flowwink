@@ -23080,7 +23080,7 @@
         },
         {
           "name": "manage_role_access",
-          "description": "Which roles see which modules: the access matrix behind the admin sidebar and every module gate (role_module_access — one row per role and module). Use when: a role should get or lose a module (sales gets Quotes, support loses Accounting); reading who can reach a module. NOT for: a person's roles (invite_colleague, the Users page); switching a module on or off for everyone (manage_modules). Admins see everything whatever this says.",
+          "description": "Which roles see which modules: the access matrix behind the admin sidebar and every module gate (role_module_access — one row per role and module, each 'manage' or 'view'). Use when: a role should get or lose a module (sales gets Quotes, support loses Accounting), or see one without running it (sales views Invoicing); reading who can reach a module. NOT for: a person's roles (invite_colleague, the Users page); switching a module on or off for everyone (manage_modules). Admins see everything whatever this says.",
           "category": "system",
           "handler": "db:role_module_access",
           "scope": "internal",
@@ -23101,13 +23101,14 @@
                     "enum": [
                       "list",
                       "create",
+                      "update",
                       "delete"
                     ]
                   },
                   "id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "The grant (delete)."
+                    "description": "The grant (update, delete)."
                   },
                   "role": {
                     "type": "string",
@@ -23129,6 +23130,14 @@
                   "module_id": {
                     "type": "string",
                     "description": "The module, e.g. quotes, accounting."
+                  },
+                  "access_level": {
+                    "type": "string",
+                    "enum": [
+                      "manage",
+                      "view"
+                    ],
+                    "description": "manage (default) runs the module; view reads everything in it and changes nothing."
                   }
                 },
                 "required": [
@@ -23139,6 +23148,10 @@
                     "role",
                     "module_id"
                   ],
+                  "update": [
+                    "id",
+                    "access_level"
+                  ],
                   "delete": [
                     "id"
                   ]
@@ -23146,7 +23159,7 @@
               }
             }
           },
-          "instructions": "list (filter role or module_id) reads the matrix. create {role, module_id} grants; delete {id} revokes. Every change waits for a person to approve it — it decides what staff can see."
+          "instructions": "list (filter role or module_id) reads the matrix. create {role, module_id, access_level?} grants (manage unless view); update {id, access_level} changes the level; delete {id} revokes. Every change waits for a person to approve it — it decides what staff can see."
         }
       ]
     },
