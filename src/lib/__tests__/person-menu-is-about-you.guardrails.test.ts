@@ -34,9 +34,15 @@ describe('the person menu is about you', () => {
     expect(menu).not.toMatch(/\/admin\/settings/);
   });
 
-  it('there is one person menu: the header renders it, the sidebar does not copy it', () => {
-    expect(readFileSync('src/components/admin/AdminContentHeader.tsx', 'utf8')).toContain('<PersonMenu />');
+  it('there is one person menu: at the foot of the sidebar, as in Claude — the header no longer carries it', () => {
+    // Top right from 2026-11-01; moved to the sidebar's foot 2026-12-18, where
+    // your name is the button and the menu opens above it.
+    expect(readFileSync('src/components/admin/AdminContentHeader.tsx', 'utf8')).not.toContain('PersonMenu');
     const sidebar = readFileSync('src/components/admin/AdminSidebar.tsx', 'utf8');
+    const foot = sidebar.slice(sidebar.indexOf('<SidebarFooter'), sidebar.indexOf('</SidebarFooter>'));
+    expect(foot).toContain('<PersonMenu collapsed={isCollapsed} />');
+    expect(sidebar.match(/<PersonMenu\b/g)).toHaveLength(1);
+    expect(readFileSync('src/components/admin/PersonMenu.tsx', 'utf8')).toMatch(/side=\{collapsed \? 'right' : 'top'\}/);
     expect(sidebar).not.toMatch(/to="\/admin\/profile"/);
     expect(sidebar).not.toMatch(/DropdownMenuTrigger/);
     const inNav = navigationGroups.flatMap((g) => g.items).filter((i) => i.href === '/admin/profile');
