@@ -52,7 +52,6 @@ const BASELINE = new Set<string>([
   'FlowBoxPage.tsx | components/admin/flowbox/TicketReply.tsx → tickets',
   // Read leads (CRM) as context — the task's record, an owner, a push target.
   // Left to judge one at a time: whether a CRM-less instance should see them.
-  'ActivitiesPage.tsx | components/admin/CreateTaskDialog.tsx → leads|deals',
   'CompaniesPage.tsx | components/admin/OwnerChip.tsx → leads',
   'PurchaseOrdersPage.tsx | components/admin/purchasing/AutoReorderSettings.tsx → ecommerce',
   'FlowtablePage.tsx | components/admin/flowtable/FieldsMenu.tsx → leads',
