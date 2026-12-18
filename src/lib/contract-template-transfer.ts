@@ -177,6 +177,19 @@ export function unknownTokens(body: string): string[] {
   return [...seen];
 }
 
+/**
+ * The product names a template's sections ask for: {{#product A, B}} … {{/product}}
+ * is in the agreement only when an agreed line is A or B, {{^product A}} only when
+ * none is. The SQL twin is `_contract_section_products`.
+ */
+export function sectionProducts(body: string): string[] {
+  const names = new Set<string>();
+  for (const m of (body ?? '').matchAll(/\{\{\s*[#^]\s*product\s+([^}]*)\}\}/gi)) {
+    for (const n of m[1].split(/\s*[,|]\s*/)) if (n.trim()) names.add(n.trim());
+  }
+  return [...names];
+}
+
 export type ImportStatus = 'new' | 'exists';
 
 export interface ImportPlanItem {

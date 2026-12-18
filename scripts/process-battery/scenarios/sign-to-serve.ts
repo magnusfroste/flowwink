@@ -165,6 +165,50 @@ async function run(s: Scenario): Promise<void> {
   s.check('only what a person must decide is left open', JSON.stringify(own.match(/\[[^\]]+\]/g)) === '["[Date]"]' && !own.includes('{{'), own);
   s.check('the appendix says the same, in the order\'s language', /invoiced Monthly, runs 36 months\.$/.test(row?.a ?? ''), row?.a ?? 'no appendix');
 
+  // FINDING 2026-12-17 (optic): one order for fibre and a private AI service asked an AI customer for a route, and each
+  // service's product specification was a document the seller had to remember. A part follows the products now, and so
+  // does the specification.
+  const aiName = `Battery AI ${s.tag}`;
+  const netName = `Battery Internet ${s.tag}`;
+  const ai = s.idOf(await s.must('a second kind of service is sold', 'manage_product', { action: 'create', name: aiName, price_cents: 900_000, type: 'recurring' }), 'product');
+  await s.must('the internet service has its specification, in English', 'manage_contract_template', {
+    action: 'create', name: `Battery spec internet ${s.tag}`, contract_type: 'other', language: 'en', products: [netName], body_markdown: '# Internet specification\n\nFor order [HUVUDAVTALETS NUMMER].' });
+  const aiSpec = await s.must('the AI service has one, in Swedish only', 'manage_contract_template', {
+    action: 'create', name: `Battery spec AI ${s.tag}`, contract_type: 'other', language: 'sv', products: [ai], body_markdown: '# Produktspecifikation AI' });
+  s.check('a document names the products it comes with', JSON.stringify(aiSpec.products).includes(aiName), JSON.stringify(aiSpec));
+  const partsBody = `# Order\n\n| No | Service |\n|---|---|\n| {{service.number}} | {{service.name}} |\n\n{{#product ${netName}, Battery Fibre that is not sold}}\n## Route\n\n| No | Route |\n|---|---|\n| {{service.number}} | {{service.name}}: [Route] |\n{{/product}}\n\n{{#product ${aiName}}}\n## Model\n\n| No | Model |\n|---|---|\n| {{line.number}} | {{line.name}}: [Model] |\n{{/product}}\n\n{{^product ${aiName}}}\nNo AI in this order.\n{{/product}}\n\nThe end.`;
+  const partsTpl = await s.must('one order has parts for each kind of product', 'manage_contract_template', {
+    action: 'create', name: `Battery order, parts ${s.tag}`, contract_type: 'service', language: 'en', body_markdown: partsBody });
+  s.check('a part that names no product is pointed out, and no part is a token', JSON.stringify(partsTpl.unknown_products) === '["Battery Fibre that is not sold"]'
+    && ((partsTpl.unrendered_tokens ?? []) as unknown[]).length === 0, JSON.stringify(partsTpl));
+  const bothQuote = s.idOf(await s.must('a deal has both kinds', 'manage_quote', {
+    action: 'create', customer_name: customerName, customer_email: contactEmail, title: `Both ${s.tag}`,
+    items: [{ description: 'Installation', quantity: 1, unit_price_cents: 500_000, tax_rate_pct: 25 },
+      { product_id: monthly, description: 'Internet 1 Gbit/s', quantity: 1, unit_price_cents: 300_000, tax_rate_pct: 25 },
+      { product_id: ai, description: 'Private AI, 4 GPU', quantity: 1, unit_price_cents: 900_000, tax_rate_pct: 25 }] }), 'quote');
+  const draftParts = async (quote: string, title: string) => {
+    const id = s.idOf(await s.must(`the order is drafted: ${title}`, 'manage_contract', {
+      action: 'create', template_id: s.idOf(partsTpl, 'template'), quote_id: quote, counterparty_name: customerName, counterparty_email: contactEmail, title: `${title} ${s.tag}` }), 'contract');
+    const r = await s.one<{ b: string; docs: string | null }>(
+      `select c.body_markdown as b, (select string_agg(d.label, ' + ' order by d.sort_order) from contract_documents d where d.contract_id = c.id) as docs
+         from contracts c where c.id = $1`, [id]);
+    return { body: r?.b ?? '', docs: r?.docs ?? '' };
+  };
+  const both = await draftParts(bothQuote, 'both');
+  s.check('with both kinds, each part is there with its own service only, and the numbers stay the services\' own',
+    /## Route[\s\S]*\| 2 \| Internet 1 Gbit\/s: \[Route\] \|/.test(both.body) && !/Private AI, 4 GPU: \[Route\]/.test(both.body)
+      && /## Model[\s\S]*\| 3 \| Private AI, 4 GPU: \[Model\] \|/.test(both.body) && !/Internet 1 Gbit\/s: \[Model\]/.test(both.body)
+      && !both.body.includes('No AI in this order.') && !both.body.includes('{{') && both.body.endsWith('The end.'), both.body);
+  s.check('and it brings each service\'s specification, the AI one in Swedish since that is the one there is',
+    both.docs === `Battery spec internet ${s.tag} + Battery spec AI ${s.tag}`, both.docs);
+  const netOnly = await draftParts(mixedQuote, 'internet only');
+  s.check('without the AI service, its part is gone and the other side of it is there',
+    netOnly.body.includes('## Route') && !netOnly.body.includes('## Model') && netOnly.body.includes('No AI in this order.'), netOnly.body);
+  s.check('and only the internet specification comes with it', netOnly.docs === `Battery spec internet ${s.tag}`, netOnly.docs);
+  // The orders below are about other things: the internet service stops bringing its specification.
+  const unlinked = await s.must('a document can stop coming with a product', 'manage_contract_template', { action: 'update', template: `Battery spec internet ${s.tag}`, products: [] });
+  s.check('and says so', JSON.stringify(unlinked.products) === '[]', JSON.stringify(unlinked));
+
   // Billing dates are the database's calendar, not the file's: the first period opens on the first
   // of THIS month (due today, whatever today is) and the next on the first of next month (never due
   // yet). A literal '2026-09-01' here passed every day of September and billed the period twice on
