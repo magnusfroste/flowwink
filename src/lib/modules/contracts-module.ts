@@ -84,7 +84,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'manage_contract',
-        description: 'CRUD for contracts and agreements, and decide_renewal (renew | terminate | renegotiate — the recorded answer to a renewal window; a decided contract leaves the renewal radar). NOTE: action=create REQUIRES counterparty_name (NOT NULL in DB).',
+        description: 'CRUD for contracts and agreements, and decide_renewal (renew | terminate | renegotiate — the recorded answer to a renewal window; a decided contract leaves the renewal radar). NOTE: action=create needs counterparty_name, unless it drafts from a template with quote_id or deal_id: then the customer\'s name and e-mail are the sale\'s.',
         parameters: {
           type: 'object',
           properties: {
@@ -96,7 +96,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             title: { type: 'string', description: 'Optional override — defaults to "<template name> — <counterparty_name>" or "Contract — <counterparty_name>"' },
             contract_type: { type: 'string', enum: ['service', 'nda', 'employment', 'lease', 'other'], description: 'Ignored when template_id is set (template defines type).' },
             status: { type: 'string', enum: ['draft', 'pending_signature', 'active', 'expired', 'terminated'] },
-            counterparty_name: { type: 'string', description: 'REQUIRED for action=create — the party that enters the agreement: the COMPANY when the customer is one (the quote\'s company), never its contact person; a person only for a private customer. The org number and address in the text are the company\'s.' },
+            counterparty_name: { type: 'string', description: 'For action=create — leave it out when drafting from a template with quote_id or deal_id (the quote\'s company, else its person, is taken). Otherwise required: the party that enters the agreement: the COMPANY when the customer is one (the quote\'s company), never its contact person; a person only for a private customer. The org number and address in the text are the company\'s.' },
             counterparty_email: { type: 'string' },
             start_date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today when using template_id.' },
             end_date: { type: 'string', description: 'YYYY-MM-DD' },
@@ -124,9 +124,6 @@ const CONTRACT_SKILLS: SkillSeed[] = [
             search_query: { type: 'string', description: 'Free-text search in title/counterparty' },
           },
           required: ['action'],
-          'x-action-required': {
-            create: ['counterparty_name'],
-          },
         },
       },
     },
