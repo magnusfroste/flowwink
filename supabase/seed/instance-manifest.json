@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261218100000",
-      "migrations_count": 831,
+      "migration_head": "20261219150000",
+      "migrations_count": 832,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3329,19 +3329,23 @@
         {
           "version": "20261218100000",
           "name": "se-eller-hantera"
+        },
+        {
+          "version": "20261219150000",
+          "name": "avtalet-vet-vem-det-ar-med"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:8e350affe3077d02ec5837594bc5384fab6d9a94fe8cb5c3a1ede30853817f48",
+      "seed_hash": "sha256:844b2e7e2b78b1febf9d34c68cd0934299444c5e3e53ce904d05a52529107f10",
       "skill_count": 695,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:b3b3395e516adb5a63206cf3565241258fbd99bd0d73fe3827ad53474e8cc102",
+      "shared_hash": "sha256:5f4ef6eb4c684d82971f0482c89ce9f2195330ffcbc727b73f7613ee7da33781",
       "functions": {
-        "agent-execute": "sha256:55914a5984db02fd99553cbb9246952ecb2b1e0e6cc892b68d44afc55ed7a5a2",
+        "agent-execute": "sha256:99da5673598230c4fa3cf1a70da256d86e1ec76460b7300fbcf4e5e4cb26fab2",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
