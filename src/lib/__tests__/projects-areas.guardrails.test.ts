@@ -39,7 +39,7 @@ describe('the area is a field on the task', () => {
 
 describe('one rule reads the area', () => {
   it('the page and the dialog read task-area, nobody re-parses the title', () => {
-    const page = read('src/pages/admin/ProjectsPage.tsx');
+    const page = read('src/components/admin/projects/ProjectWork.tsx');
     const dialog = read('src/components/admin/projects/TaskEditDialog.tsx');
     expect(page).toMatch(/import \{ groupTasksByArea \} from "@\/lib\/task-area"/);
     expect(dialog).toMatch(/import \{ areaFromTitle, knownAreas \} from "@\/lib\/task-area"/);
@@ -50,17 +50,17 @@ describe('one rule reads the area', () => {
   });
 
   it('the Areas tab exists and the dialog saves the field', () => {
-    const page = read('src/pages/admin/ProjectsPage.tsx');
+    const page = read('src/pages/admin/ProjectDetailPage.tsx');
     expect(page).toMatch(/<TabsTrigger value="areas">Areas<\/TabsTrigger>/);
-    expect(page).toMatch(/<TabsContent value="areas"[^>]*>\s*<TaskAreas projectId=\{selected\.id\} \/>/);
+    expect(page).toMatch(/<TabsContent value="areas"[^>]*>\s*<TaskAreas projectId=\{project\.id\} \/>/);
     const dialog = read('src/components/admin/projects/TaskEditDialog.tsx');
     expect(dialog).toMatch(/area: area\.trim\(\) \|\| null,/);
     expect(dialog).toMatch(/<Label>Area<\/Label>/);
   });
 
   it('the sections keep sort_order — no priority sort, no status sort — and fold per browser', () => {
-    const page = read('src/pages/admin/ProjectsPage.tsx');
-    const view = page.slice(page.indexOf('function TaskAreas('), page.indexOf('function ProjectCard('));
+    const page = read('src/components/admin/projects/ProjectWork.tsx');
+    const view = page.slice(page.indexOf('function TaskAreas('));
     expect(view).toMatch(/groupTasksByArea\(allTasks\)/);
     expect(view).not.toMatch(/sortByPriority/);
     expect(view).toMatch(/aria-expanded=\{open\}/);

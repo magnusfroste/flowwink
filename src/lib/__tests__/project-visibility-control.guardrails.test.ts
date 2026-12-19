@@ -13,12 +13,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const src = readFileSync(join(process.cwd(), 'src/pages/admin/ProjectsPage.tsx'), 'utf-8');
+const src = readFileSync(join(process.cwd(), 'src/components/admin/projects/ProjectDialogs.tsx'), 'utf-8');
 
 const dialogBody = (name: string) => {
   const start = src.indexOf(`function ${name}`);
   expect(start).toBeGreaterThan(-1);
-  const next = src.indexOf('\nfunction ', start + 1);
+  const next = src.indexOf('\nexport function ', start + 1);
   return src.slice(start, next === -1 ? undefined : next);
 };
 

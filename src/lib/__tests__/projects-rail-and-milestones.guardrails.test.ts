@@ -34,11 +34,12 @@ describe('milestone progress is the milestone\'s own tasks', () => {
 
 describe('the project rail scrolls on its own', () => {
   it('the aside is a flex column with a bound height', () => {
-    const page = read('src/pages/admin/ProjectsPage.tsx');
-    const aside = page.match(/<aside className="([^"]*)">\s*<ProjectRail/);
+    // The rail is the list beside a project's own page (2026-12-19).
+    const page = read('src/pages/admin/ProjectDetailPage.tsx');
+    const aside = page.match(/<aside[^>]*className="([^"]*)">\s*<ProjectRail/);
     expect(aside, 'the rail aside').toBeTruthy();
     const cls = aside![1].split(/\s+/);
-    expect(cls).toContain('flex');
+    expect(cls.some((c) => c === 'flex' || c === 'lg:flex')).toBe(true);
     expect(cls).toContain('flex-col');
     expect(cls.some((c) => c.startsWith('lg:max-h-['))).toBe(true);
   });

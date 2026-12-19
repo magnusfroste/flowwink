@@ -220,6 +220,15 @@ and where the refund stands in the middle, the next step (approve, receive,
 inspect, refund) as the primary action; history, pickups, what goes back to
 the supplier, notes and agents in Activity; customer, order, the label and
 the confirmation mail, internal notes in the side panel.
+**A project follows (2026-12-19)** and stopped being state on the list page:
+`/admin/projects/:id` (`ProjectDetailPage`). Where it stands and the work —
+board, areas, timeline, milestones, capacity — in the middle; what changed,
+the reports about it and the agents in Activity, closed until asked for
+because the board needs the width; client, deadline, budget and visibility in
+the side panel. The project list stays on the left (`ProjectRail`, put away
+with the left toggle), because a team moves between many projects;
+`/admin/projects` is the list, the tasks across projects and the changes, and
+`?project=<id>` leads to the page.
 
 ### 4. The list on the left is for coming back; search is for finding
 

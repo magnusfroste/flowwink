@@ -369,7 +369,7 @@ export const OBJECT_ROUTES: ObjectRoute[] = [
   { param: 'return_id', entity: 'return', label: 'return', href: (id) => `/admin/returns/${id}` },
   { param: 'subscription_id', entity: 'subscription', label: 'service', href: (id) => `/admin/subscriptions/${id}` },
   { param: 'product_id', entity: 'product', label: 'product', href: (id) => `/admin/products/${id}` },
-  { param: 'project_id', entity: 'project', label: 'project', href: (id) => `/admin/projects?project=${id}` },
+  { param: 'project_id', entity: 'project', label: 'project', href: (id) => `/admin/projects/${id}` },
   { param: 'page_id', entity: 'page', label: 'page', href: (id) => `/admin/pages/${id}` },
   { param: 'article_id', entity: 'article', label: 'article', href: (id) => `/admin/knowledge-base/${id}` },
   { param: 'candidate_id', entity: 'candidate', label: 'candidate', href: (id) => `/admin/recruitment/candidates/${id}` },

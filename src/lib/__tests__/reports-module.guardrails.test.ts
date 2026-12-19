@@ -224,7 +224,7 @@ describe('reports where they belong — on the subject\'s page, in the accountin
     const { subjectHref } = await import('@/lib/report-subjects');
     expect(subjectHref('company', 'c1')).toBe('/admin/companies/c1');
     expect(subjectHref('Deal', 'd1')).toBe('/admin/deals/d1');
-    expect(subjectHref('project', 'p1')).toBe('/admin/projects?project=p1');
+    expect(subjectHref('project', 'p1')).toBe('/admin/projects/p1');
     expect(subjectHref('fiscal_year', '2026')).toBeNull();
     expect(subjectHref(null, 'x')).toBeNull();
   });
@@ -232,7 +232,7 @@ describe('reports where they belong — on the subject\'s page, in the accountin
   it('the company, deal and project pages show their reports', () => {
     expect(readFileSync('src/pages/admin/CompanyDetailPage.tsx', 'utf8')).toMatch(/<SubjectReports subjectType="company"/);
     expect(readFileSync('src/pages/admin/DealDetailPage.tsx', 'utf8')).toMatch(/<SubjectReports subjectType="deal"/);
-    expect(readFileSync('src/pages/admin/ProjectsPage.tsx', 'utf8')).toMatch(/<SubjectReports subjectType="project"/);
+    expect(readFileSync('src/pages/admin/ProjectDetailPage.tsx', 'utf8')).toMatch(/<SubjectReports subjectType="project"/);
     // Read through RLS like the list — the role matrix decides, no service path.
     const hook = readFileSync('src/hooks/useReports.ts', 'utf8');
     expect(hook).toMatch(/export function useSubjectReports[\s\S]*\.eq\('subject_type', subjectType\)[\s\S]*\.eq\('status', 'active'\)/);

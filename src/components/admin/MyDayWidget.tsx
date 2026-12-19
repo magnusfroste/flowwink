@@ -84,7 +84,7 @@ function useMyDay(userId: string | undefined) {
           kind: 'Project task',
           title: r.title,
           due: r.due_date,
-          href: `/admin/projects?project=${r.project_id}`,
+          href: `/admin/projects/${r.project_id}`,
         });
       }
       for (const r of (tickets.data ?? []) as { id: string; subject: string; sla_deadline: string | null }[]) {
