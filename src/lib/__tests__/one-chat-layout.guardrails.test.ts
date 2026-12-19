@@ -59,14 +59,33 @@ describe('the chat panel is the platform side panel (2026-12-14)', () => {
     expect(chatPanel).not.toMatch(/hidden md:flex/);
   });
 
-  it('both chats show and hide it with the button in the head, remembered per chat, open where it docks', () => {
+  it('both chats have two panels, as Claude has: Activity and the side panel, each with its button in the head', () => {
+    const hook = read('src/components/admin/chat/useChatPanels.ts');
     expect(shell).toMatch(/onClick=\{panel\.onToggle\}/);
     expect(shell).toMatch(/aria-pressed=\{panel\.open\}/);
-    expect(flowchat).toMatch(/useSidePanelState\('flowchat', 'overview', true\)/);
-    expect(flowwork).toMatch(/useSidePanelState\('flowwork', 'overview', true\)/);
-    for (const page of [flowchat, flowwork]) {
-      expect(page).toMatch(/panel=\{\{ open: panel\.open, onToggle: panel\.toggle \}\}/);
+    expect(shell).toMatch(/onClick=\{activity\.onToggle\}/);
+    expect(shell).toMatch(/aria-pressed=\{activity\.open\}/);
+    // Activity first, then the side panel — on the page and in the head.
+    expect(shell).toMatch(/\{activityAside\}\s*\{aside\}/);
+    expect(shell.indexOf('onClick={activity.onToggle}')).toBeLessThan(shell.indexOf('onClick={panel.onToggle}'));
+    // Activity open where it docks, the side panel closed until asked for; one at a time below the fit.
+    expect(hook).toMatch(/useSidePanelState\(`\$\{chat\}-activity`, 'activity', true\)/);
+    expect(hook).toMatch(/useSidePanelState\(chat, 'overview', false\)/);
+    expect(hook).toMatch(/CHAT_BOTH_FIT = 1600/);
+    for (const [page, name] of [[flowchat, 'flowchat'], [flowwork, 'flowwork']] as const) {
+      expect(page).toContain(`useChatPanels('${name}')`);
+      expect(page).toMatch(/activity=\{activity\}\s*panel=\{panel\}/);
+      expect(page).toMatch(/activityAside=\{\s*<ChatSidePanel[\s\S]*?title="Activity"\s*open=\{activity\.open\}\s*onOpenChange=\{activity\.setOpen\}/);
       expect(page).toMatch(/open=\{panel\.open\}\s*onOpenChange=\{panel\.setOpen\}/);
+    }
+  });
+
+  it('the head carries actions, never status: no badges or provenance lines beside the panel buttons', () => {
+    for (const page of [flowchat, flowwork]) {
+      const head = page.slice(page.indexOf('actions={'), page.indexOf('</ChatShell>'));
+      const actions = head.slice(0, head.indexOf('\n        }\n      >'));
+      expect(actions).not.toMatch(/<Badge\b/);
+      expect(actions).not.toMatch(/<ProvenanceLine\b/);
     }
   });
 
@@ -77,14 +96,21 @@ describe('the chat panel is the platform side panel (2026-12-14)', () => {
   });
 });
 
-describe('the right side is an overview of the session', () => {
-  it('Flowwork: Running, Outputs, Changes, Context, Sources — an opened document fills the panel', () => {
-    for (const id of ["id: 'running'", "id: 'outputs'", "id: 'changes'", "id: 'context'", "id: 'sources'"]) expect(flowwork).toContain(id);
+describe('what happens is Activity, what was made and is known is the side panel', () => {
+  const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+  it('Flowwork: Activity = Running, Changes; side panel = Outputs, Context, Sources — an opened document fills it', () => {
+    const act = between(flowwork, 'activityAside={', 'aside={\n');
+    const side = between(flowwork, '        aside={\n', 'actions={');
+    for (const id of ["id: 'running'", "id: 'changes'", "id: 'quiet'"]) expect(act).toContain(id);
+    for (const id of ["id: 'outputs'", "id: 'context'", "id: 'sources'"]) expect(side).toContain(id);
     expect(flowwork).toMatch(/focus=\{doc && docFocus \? \{/);
   });
 
-  it('FlowChat: Running, Steps, Context', () => {
-    for (const id of ["id: 'running'", "id: 'steps'", "id: 'context'"]) expect(flowchat).toContain(id);
+  it('FlowChat: Activity = Running, Steps; side panel = Outputs, Context', () => {
+    const act = between(flowchat, 'activityAside={', 'aside={\n');
+    const side = between(flowchat, '        aside={\n', 'actions={');
+    for (const id of ["id: 'running'", "id: 'steps'", "id: 'quiet'"]) expect(act).toContain(id);
+    for (const id of ["id: 'outputs'", "id: 'context'"]) expect(side).toContain(id);
   });
 
   it('a turn’s steps are one line in the chat that opens in place', () => {

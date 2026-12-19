@@ -1,5 +1,5 @@
 import type { ReactNode, DragEvent } from 'react';
-import { PanelRight } from 'lucide-react';
+import { Activity, PanelRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -9,8 +9,9 @@ import { cn } from '@/lib/utils';
  *   │▪│ (left)   │ header: icon · title      · actions  │ overview /   │
  *   │▪│          │ body: hero or messages + composer    │ output open  │
  *
- * Sessions on the left, where Claude and ChatGPT keep them, and the session's
- * overview and its outputs on the right (design: flowchat-flowwork-layout,
+ * Sessions on the left, where Claude and ChatGPT keep them, and on the right
+ * two panels, as Claude has (2026-12-19): Activity — what happens in the
+ * session — and the side panel — its outputs and what it knows (design: flowchat-flowwork-layout,
  * 2026-10-30). Both pages used to build this frame themselves and drifted.
  * The admin menu stays as the person left it: it used to fold to icons on the
  * way in, and switching between a chat and a page made the menu jump
@@ -23,7 +24,9 @@ export function ChatShell({
   actions,
   sessions,
   aside,
+  activityAside,
   panel,
+  activity,
   session,
   children,
   onDrop,
@@ -37,8 +40,12 @@ export function ChatShell({
   sessions?: ReactNode;
   /** Usually <ChatSidePanel …/>: the session's overview and its outputs. */
   aside?: ReactNode;
-  /** The panel's show/hide button, last in the head as on every surface. */
+  /** The Activity panel (what happens in the session), left of the side panel. */
+  activityAside?: ReactNode;
+  /** The side panel's show/hide button, last in the head as on every surface. */
   panel?: { open: boolean; onToggle: () => void };
+  /** The Activity panel's button, before the side panel's (useChatPanels). */
+  activity?: { open: boolean; onToggle: () => void };
   /** The session's name as its menu (ChatSessionTitle), after the assistant's name. */
   session?: ReactNode;
   children: ReactNode;
@@ -72,9 +79,24 @@ export function ChatShell({
               its place, last on the first line, as on every surface. */}
           <div className="flex min-w-0 items-center gap-1.5">
             {actions && <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{actions}</div>}
+            {(panel || activity) && <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border" />}
+            {activity && (
+              <button
+                type="button"
+                onClick={activity.onToggle}
+                aria-pressed={activity.open}
+                aria-label={activity.open ? 'Hide activity' : 'Show activity'}
+                title="Activity — running, steps, changes"
+                className={cn(
+                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                  activity.open && 'bg-muted text-foreground',
+                )}
+              >
+                <Activity className="h-4 w-4" />
+              </button>
+            )}
             {panel && (
               <>
-                <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border" />
                 <button
                   type="button"
                   onClick={panel.onToggle}
@@ -94,6 +116,7 @@ export function ChatShell({
         </div>
         <div className="flex-1 flex flex-col min-h-0">{children}</div>
       </div>
+      {activityAside}
       {aside}
     </div>
   );
