@@ -317,7 +317,8 @@
       "counterparty_name"
     ],
     "manage_contract": [
-      "title"
+      "title",
+      "counterparty_name"
     ],
     "flag_invoice_variance": [
       "invoice_number",

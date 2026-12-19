@@ -16434,7 +16434,10 @@ async function executeDbAction(
 
       if (action === 'create') {
         const a = args as any;
-        if (!a.counterparty_name) throw new Error('counterparty_name is required (NOT NULL in DB)');
+        // From a template with a quote or a deal, the customer is the sale's: the
+        // database takes the name and e-mail from it where none is given (2026-12-19).
+        const fromSale = Boolean(a.template_id && (a.quote_id || a.deal_id));
+        if (!a.counterparty_name && !fromSale) throw new Error('counterparty_name is required (NOT NULL in DB) — or draft from a template with quote_id or deal_id, which name the customer');
 
         // Preferred path: render from template via RPC (handles tokens + guard)
         if (a.template_id) {
@@ -16469,7 +16472,7 @@ async function executeDbAction(
           }
           const { data, error } = await supabase.rpc('create_contract_from_template', {
             p_template_id: a.template_id,
-            p_counterparty_name: a.counterparty_name,
+            p_counterparty_name: a.counterparty_name || null,
             p_counterparty_email: a.counterparty_email || null,
             p_overrides: overrides,
           });
