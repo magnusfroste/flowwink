@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { callSkill } from '@/lib/call-skill';
 import { toast } from 'sonner';
+import { readAllRows } from '@/lib/read-all-rows';
 import type { Lead, LeadStatus, LeadActivity } from '@/lib/lead-utils';
 
 // Extended Lead type with company relation
@@ -18,30 +19,26 @@ export function useLeads(options?: { status?: LeadStatus; needsReview?: boolean 
   return useQuery({
     queryKey: ['leads', options],
     queryFn: async () => {
-      let query = supabase
-        .from('leads')
-        .select(`
-          *,
-          companies (
-            id,
-            name,
-            domain
-          )
-        `)
-        .order('score', { ascending: false });
-
-      if (options?.status) {
-        query = query.eq('status', options.status);
-      }
-
-      if (options?.needsReview !== undefined) {
-        query = query.eq('needs_review', options.needsReview);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data as unknown as LeadWithCompany[];
+      // Every contact, page by page: one request stops at 1000 rows without saying so.
+      const rows = await readAllRows((from, to) => {
+        let query = supabase
+          .from('leads')
+          .select(`
+            *,
+            companies (
+              id,
+              name,
+              domain
+            )
+          `);
+        if (options?.status) query = query.eq('status', options.status);
+        if (options?.needsReview !== undefined) query = query.eq('needs_review', options.needsReview);
+        return query
+          .order('score', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to);
+      });
+      return rows as unknown as LeadWithCompany[];
     },
   });
 }
