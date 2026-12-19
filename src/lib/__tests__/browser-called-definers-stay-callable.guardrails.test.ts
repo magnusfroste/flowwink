@@ -87,3 +87,42 @@ describe('functions the browser calls stay callable and guard themselves', () =>
     });
   }
 });
+
+/*
+ * One step further in (2026-12-19). A function the browser calls that runs as
+ * the CALLER (no SECURITY DEFINER) needs EXECUTE on every function its body
+ * calls. project_changes (the Projects page's Changes tab) is invoker and
+ * calls project_person_name, which 20261029120000 revoked: "permission denied
+ * for function project_person_name", admin included, for seven weeks.
+ */
+describe('a function the browser calls can call what it calls', () => {
+  const isInvoker = (body: string) => !/SECURITY\s+DEFINER/i.test(body);
+  const definedHere = new Set(
+    [...sql.values()].flatMap((s) => [...s.matchAll(/CREATE OR REPLACE FUNCTION public\.([a-z_0-9]+)\(/gi)].map((m) => m[1])),
+  );
+  const cases: Array<[string, string]> = [];
+  for (const fn of called) {
+    const body = newestBody(fn);
+    if (!body || !isInvoker(body)) continue;
+    const inner = body.slice(body.indexOf('AS $'));
+    for (const m of inner.matchAll(/public\.([a-z_0-9]+)\(/g)) {
+      const callee = m[1];
+      if (callee === fn || !definedHere.has(callee)) continue;
+      if (lastRevoke(callee) !== null) cases.push([fn, callee]);
+    }
+  }
+  const unique = [...new Map(cases.map((c) => [c.join('>'), c])).values()];
+
+  it('finds the case that bit', () => {
+    expect(unique.map((c) => c.join(' → '))).toContain('project_changes → project_person_name');
+  });
+
+  for (const [fn, callee] of unique) {
+    it(`${fn} → ${callee}: granted back to authenticated and guarded`, () => {
+      const r = lastRevoke(callee)!;
+      const g = lastGrant(callee);
+      expect(g !== null && g > r, `${fn} runs as the caller and calls ${callee}, revoked in ${r}`).toBe(true);
+      expect(newestBody(callee) ?? '', `${callee} must guard its own body`).toMatch(/service_role|can_access_module\(|can_view_module\(|has_role\(|is_staff\(|auth\.uid\(\)\s*=/);
+    });
+  }
+});
