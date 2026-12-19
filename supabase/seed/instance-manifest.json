@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261219150000",
-      "migrations_count": 832,
+      "migration_head": "20261219150224",
+      "migrations_count": 833,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3333,6 +3333,10 @@
         {
           "version": "20261219150000",
           "name": "avtalet-vet-vem-det-ar-med"
+        },
+        {
+          "version": "20261219150224",
+          "name": "agentens-arbete-pa-en-retur"
         }
       ]
     },
