@@ -91,7 +91,7 @@ describe('two panels and a name menu, as a contact', () => {
 
   it('agent calls that name the return are found by an index', () => {
     expect(read('src/components/admin/crm/RecordAgentWork.tsx')).toContain("['return_id', scope.returnId]");
-    expect(read('supabase/migrations/20261217140002_agentens-arbete-pa-en-retur.sql'))
+    expect(read('supabase/migrations/20261219150224_agentens-arbete-pa-en-retur.sql'))
       .toMatch(/agent_activity_input_return_id_idx[\s\S]*input->>'return_id'/);
   });
 });
