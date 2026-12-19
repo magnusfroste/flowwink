@@ -11,49 +11,19 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Undo2, CheckCircle2, PackageCheck, ClipboardCheck, DollarSign, Plus, Settings2 } from 'lucide-react';
+import { Undo2, CheckCircle2, PackageCheck, Plus, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
-import { ReturnDetailDrawer } from '@/components/admin/returns/ReturnDetailDrawer';
+import { Link, useNavigate } from 'react-router-dom';
+import { InspectDialog, RefundDialog, type ReturnRow } from '@/components/admin/returns/ReturnActions';
+import { useReturnSteps } from '@/hooks/useReturnSteps';
+import { REASON_CODES, RETURN_STATUS_LABELS, canRefund, reasonLabel } from '@/lib/return-labels';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-
-interface ReturnRow {
-  id: string;
-  orders?: { customer_name: string | null; customer_email: string | null } | null;
-  rma_number: string;
-  order_id: string;
-  status: string;
-  reason: string | null;
-  reason_code: string | null;
-  refund_amount_cents: number | null;
-  refund_currency: string | null;
-  restocking_fee_cents: number | null;
-  total_amount_cents: number | null;
-  refunded_cents: number | null;
-  return_label_url: string | null;
-  return_tracking_number: string | null;
-  return_carrier_code: string | null;
-  created_at: string;
-}
 
 const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   requested: 'outline', approved: 'secondary', received: 'secondary',
   refunded: 'default', rejected: 'destructive', cancelled: 'destructive',
 };
-
-const REASON_CODES = [
-  { value: 'defective', label: 'Defective' },
-  { value: 'wrong_item', label: 'Wrong item' },
-  { value: 'not_as_described', label: 'Not as described' },
-  { value: 'changed_mind', label: 'Changed mind' },
-  { value: 'damaged_in_transit', label: 'Damaged in transit' },
-  { value: 'other', label: 'Other' },
-];
-
-function reasonLabel(code: string | null) {
-  return REASON_CODES.find((r) => r.value === code)?.label ?? code ?? '—';
-}
 
 function CreateReturnDialog() {
   const qc = useQueryClient();
@@ -108,144 +78,6 @@ function CreateReturnDialog() {
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
           <Button onClick={() => create.mutate()} disabled={!orderId || create.isPending}>Create</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function InspectDialog({ returnRow }: { returnRow: ReturnRow }) {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [notes, setNotes] = useState('');
-  const [fee, setFee] = useState('0');
-
-  const inspect = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('inspect_return' as any, {
-        p_return_id: returnRow.id,
-        p_notes: notes || null,
-        p_restocking_fee_cents: Math.round(Number(fee || '0') * 100),
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['returns'] });
-      toast.success('Inspection recorded');
-      setOpen(false);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline"><ClipboardCheck className="h-3 w-3 mr-1" /> Inspect</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Inspect {returnRow.rma_number}</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Inspection notes</Label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
-          </div>
-          <div className="space-y-2">
-            <Label>Restocking fee</Label>
-            <Input type="number" min="0" step="0.01" value={fee} onChange={(e) => setFee(e.target.value)} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={() => inspect.mutate()} disabled={inspect.isPending}>Save inspection</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RefundDialog({ returnRow }: { returnRow: ReturnRow }) {
-  const { formatCurrency } = usePlatformFormat();
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const expectedTotal = (returnRow.total_amount_cents ?? 0) - (returnRow.restocking_fee_cents ?? 0);
-  const alreadyRefunded = returnRow.refunded_cents ?? 0;
-  const remaining = Math.max(0, expectedTotal - alreadyRefunded);
-
-  const [amount, setAmount] = useState((remaining / 100).toFixed(2));
-  const [method, setMethod] = useState('manual');
-  const [isFinal, setIsFinal] = useState(true);
-  const [lastRemaining, setLastRemaining] = useState<number | null>(null);
-
-  const refund = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('refund_return' as any, {
-        p_return_id: returnRow.id,
-        p_refund_cents: Math.round(Number(amount) * 100),
-        p_method: method,
-        p_final: isFinal,
-      });
-      if (error) throw error;
-      return (data ?? {}) as { remaining_cents?: number };
-    },
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['returns'] });
-      setLastRemaining(r.remaining_cents ?? 0);
-      toast.success(
-        (r.remaining_cents ?? 0) > 0
-          ? `Refund posted. Remaining: ${formatCurrency(r.remaining_cents ?? 0, returnRow.refund_currency)}`
-          : 'Refund completed'
-      );
-      if ((r.remaining_cents ?? 0) === 0) setOpen(false);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setLastRemaining(null); }}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline"><DollarSign className="h-3 w-3 mr-1" /> Refund</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Refund {returnRow.rma_number}</DialogTitle></DialogHeader>
-        <div className="space-y-3 text-sm">
-          <div className="grid grid-cols-3 gap-2 p-3 rounded-md bg-muted/40">
-            <div><div className="text-xs text-muted-foreground">Items</div><div className="font-medium">{formatCurrency(returnRow.total_amount_cents, returnRow.refund_currency)}</div></div>
-            <div><div className="text-xs text-muted-foreground">Restock fee</div><div className="font-medium">−{formatCurrency(returnRow.restocking_fee_cents, returnRow.refund_currency)}</div></div>
-            <div><div className="text-xs text-muted-foreground">Already refunded</div><div className="font-medium">{formatCurrency(alreadyRefunded, returnRow.refund_currency)}</div></div>
-          </div>
-          <div className="text-sm">
-            <span className="text-muted-foreground">Remaining: </span>
-            <span className="font-semibold">{formatCurrency(lastRemaining ?? remaining, returnRow.refund_currency)}</span>
-          </div>
-          <div className="space-y-2">
-            <Label>Refund amount</Label>
-            <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label>Method</Label>
-            <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="manual">Manual</SelectItem>
-                <SelectItem value="stripe">Stripe</SelectItem>
-                <SelectItem value="bank">Bank transfer</SelectItem>
-                <SelectItem value="store_credit">Store credit</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div>
-              <Label className="text-sm">Final refund</Label>
-              <p className="text-xs text-muted-foreground">Closes the RMA after this payout</p>
-            </div>
-            <Switch checked={isFinal} onCheckedChange={setIsFinal} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Close</Button>
-          <Button onClick={() => refund.mutate()} disabled={refund.isPending || Number(amount) <= 0}>
-            Post refund
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -316,8 +148,8 @@ function ReasonsWidget() {
 
 export default function ReturnsPage() {
   const { formatCurrency } = usePlatformFormat();
-  const qc = useQueryClient();
-  const [detailRow, setDetailRow] = useState<ReturnRow | null>(null);
+  const navigate = useNavigate();
+  const { approve, receive } = useReturnSteps();
   const { data, isLoading } = useQuery({
     queryKey: ['returns'],
     queryFn: async () => {
@@ -332,23 +164,6 @@ export default function ReturnsPage() {
     },
   });
 
-  const approve = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('approve_return' as any, { p_return_id: id });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['returns'] }); toast.success('Return approved'); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const receive = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('receive_return' as any, { p_return_id: id });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['returns'] }); toast.success('Return received & restocked'); },
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   return (
     <AdminLayout>
@@ -397,7 +212,9 @@ export default function ReturnsPage() {
                 <TableBody>
                   {data!.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="font-medium">{r.rma_number}</TableCell>
+                      <TableCell className="font-medium">
+                        <Link to={`/admin/returns/${r.id}`} className="hover:underline">{r.rma_number}</Link>
+                      </TableCell>
                       <TableCell>
                         <div className="text-sm">{r.orders?.customer_name || r.orders?.customer_email || '—'}</div>
                         <div className="text-xs font-mono text-muted-foreground">{r.order_id.slice(0, 8)}</div>
@@ -409,7 +226,7 @@ export default function ReturnsPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_COLORS[r.status] ?? 'outline'}>{r.status}</Badge>
+                        <Badge variant={STATUS_COLORS[r.status] ?? 'outline'}>{RETURN_STATUS_LABELS[r.status] ?? r.status}</Badge>
                       </TableCell>
                       <TableCell>
                         {formatCurrency(r.refunded_cents ?? r.refund_amount_cents, r.refund_currency)}
@@ -429,11 +246,11 @@ export default function ReturnsPage() {
                           </Button>
                         )}
                         {r.status === 'received' && <InspectDialog returnRow={r} />}
-                        {(r.status === 'received' || r.status === 'inspected' || r.status === 'partially_refunded') && (
+                        {canRefund(r.status) && (
                           <RefundDialog returnRow={r} />
                         )}
-                        <Button size="sm" variant="ghost" onClick={() => setDetailRow(r)}>
-                          <Settings2 className="h-3 w-3 mr-1" /> Manage
+                        <Button size="sm" variant="ghost" onClick={() => navigate(`/admin/returns/${r.id}`)}>
+                          Open <ArrowRight className="h-3 w-3 ml-1" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -443,7 +260,6 @@ export default function ReturnsPage() {
             )}
           </CardContent>
         </Card>
-        <ReturnDetailDrawer returnRow={detailRow} onClose={() => setDetailRow(null)} />
       </div>
     </AdminLayout>
   );
