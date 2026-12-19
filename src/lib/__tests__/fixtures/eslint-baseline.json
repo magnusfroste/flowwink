@@ -1,5 +1,5 @@
 {
-  "errors": 3034,
+  "errors": 3030,
   "warnings": 92,
   "files": {
     "scripts/agent-surface-sweep.ts": 2,
@@ -352,7 +352,7 @@
     "src/pages/admin/ProfilePage.tsx": 5,
     "src/pages/admin/QuotesPage.tsx": 2,
     "src/pages/admin/ReconciliationPage.tsx": 5,
-    "src/pages/admin/ReturnsPage.tsx": 8,
+    "src/pages/admin/ReturnsPage.tsx": 4,
     "src/pages/admin/ShippingPage.tsx": 2,
     "src/pages/admin/SiteSettingsPage.tsx": 4,
     "src/pages/admin/SubscriptionsPage.tsx": 2,

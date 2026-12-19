@@ -196,6 +196,11 @@ customer, invoice, tags and followers in the side panel.
 before in the middle; the booking's history, notes and agents in Activity;
 status, staff, the customer's contact and internal notes in the side panel.
 Delete sits last in the name's menu and says that cancelling keeps a record.
+**A return follows (2026-12-17)**: what comes back, what the customer said
+and where the refund stands in the middle, the next step (approve, receive,
+inspect, refund) as the primary action; history, pickups, what goes back to
+the supplier, notes and agents in Activity; customer, order, the label and
+the confirmation mail, internal notes in the side panel.
 
 ### 4. The list on the left is for coming back; search is for finding
 
