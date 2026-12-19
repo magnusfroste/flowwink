@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261219170000",
-      "migrations_count": 835,
+      "migration_head": "20261219200000",
+      "migrations_count": 836,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3345,6 +3345,10 @@
         {
           "version": "20261219170000",
           "name": "agentens-arbete-i-ett-projekt"
+        },
+        {
+          "version": "20261219200000",
+          "name": "projektets-andringar-far-namnen"
         }
       ]
     },
