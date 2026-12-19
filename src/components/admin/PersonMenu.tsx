@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import packageJson from '../../../package.json';
 import { PERSON_MENU_LINKS, MY_EMPLOYMENT_LINK } from '@/lib/person-menu';
+import { RolePreviewSubmenu } from './RolePreview';
 
 const GIT_COMMIT = typeof __GIT_COMMIT__ !== 'undefined' ? __GIT_COMMIT__ : '';
 const CHANGELOG_URL = 'https://github.com/magnusfroste/flowwink/blob/main/CHANGELOG.md';
@@ -77,6 +78,8 @@ export function PersonMenu({ collapsed = false }: { collapsed?: boolean }) {
             </Link>
           </DropdownMenuItem>
         )}
+        {/* Admin only — renders nothing for anyone else. */}
+        <RolePreviewSubmenu />
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="cursor-pointer text-xs text-muted-foreground">

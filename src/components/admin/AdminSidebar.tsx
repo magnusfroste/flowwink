@@ -69,7 +69,6 @@ import { AdminSearchCommand } from './AdminSearchCommand';
 import { useNavFeatureFlags, isFeatureFlagOn } from '@/hooks/useNavFeatureFlags';
 import { useRoleModuleAccess } from '@/hooks/useRoleModuleAccess';
 import type { AppRole } from '@/types/cms';
-import { RolePreviewSwitcher } from './RolePreview';
 
 
 
@@ -301,7 +300,6 @@ export function AdminSidebar() {
         {/* User section */}
         <SidebarFooter className="border-t border-sidebar-border p-2 space-y-1">
           <TeamPresence collapsed={isCollapsed} />
-          <RolePreviewSwitcher collapsed={isCollapsed} />
 
           {/* Who you are, and your menu — at the foot of the sidebar, as in Claude. */}
           <PersonMenu collapsed={isCollapsed} />

@@ -49,6 +49,15 @@ describe('the person menu is about you', () => {
     expect(inNav, 'Profile is in the person menu, not the sidebar').toEqual([]);
   });
 
+  it('view as role is in the person menu, for admins only', () => {
+    // A row of its own in the sidebar's foot until 2026-12-18.
+    expect(readFileSync('src/components/admin/PersonMenu.tsx', 'utf8')).toContain('<RolePreviewSubmenu />');
+    expect(readFileSync('src/components/admin/AdminSidebar.tsx', 'utf8')).not.toMatch(/RolePreview/);
+    const preview = readFileSync('src/components/admin/RolePreview.tsx', 'utf8');
+    const submenu = preview.slice(preview.indexOf('export function RolePreviewSubmenu'));
+    expect(submenu.slice(0, submenu.indexOf('return ('))).toMatch(/if \(!realIsAdmin\) return null;/);
+  });
+
   it('an employee reaches their own pages in /account, and nothing else there', () => {
     for (const p of ['/account/leave', '/account/payslips', '/account/contracts', '/account/expenses', '/account/agents']) {
       expect(isStaffSelfService(p), p).toBe(true);
