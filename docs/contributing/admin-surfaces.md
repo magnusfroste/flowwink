@@ -167,6 +167,14 @@ two toggles, the activity panel and the side panel; a record can have both:
   last). A component that only ever lives in a panel draws no card or title
   of its own — the section names it.
 
+**A chat has the record's two panels (2026-12-19).** FlowChat and Flowwork
+read like Claude: **Activity** (what happens in the session — Running, the
+last turn's Steps, Changes waiting for approval) open where it docks, and the
+**side panel** (what it made and knows — Outputs, Context, Sources) closed
+until asked for or until the chat makes something, which opens there.
+`useChatPanels` keeps the pair, one at a time below 1600 px. The head carries
+actions only (call, settings, New) and the two toggles: the mode, the sources,
+the skills and the session's length are told in Context, never as badges.
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
 `ChatShell`'s `session` slot) — new, rename, copy link where the surface has

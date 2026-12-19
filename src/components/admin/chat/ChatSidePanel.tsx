@@ -30,6 +30,7 @@ export interface PanelSection {
  */
 export function ChatSidePanel({
   label,
+  title = 'Overview',
   sections,
   focus,
   onCloseFocus,
@@ -38,6 +39,8 @@ export function ChatSidePanel({
 }: {
   /** Which chat's panel ("FlowChat"): names it for screen readers and keeps its folds apart. */
   label: string;
+  /** The panel's heading: "Overview" (the side panel) or "Activity". */
+  title?: string;
   sections: PanelSection[];
   /** An opened output — fills the panel. */
   focus?: { title: string; content: ReactNode } | null;
@@ -57,7 +60,7 @@ export function ChatSidePanel({
   return (
     <SidePanel
       label={`${label} panel`}
-      title="Overview"
+      title={title}
       edge
       focus={focus}
       onCloseFocus={onCloseFocus}

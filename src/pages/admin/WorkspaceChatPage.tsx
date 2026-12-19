@@ -3,7 +3,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import {
   Popover,
   PopoverContent,
@@ -30,7 +29,7 @@ import { SessionsAside } from '@/components/admin/workspace/SessionsAside';
 import { ChatShell } from '@/components/admin/chat/ChatShell';
 import { ChatSessionTitle } from '@/components/admin/chat/ChatSessionTitle';
 import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
-import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { useChatPanels } from '@/components/admin/chat/useChatPanels';
 import { citedRefs } from '@/lib/cited-refs';
 import { DocumentPanel } from '@/components/admin/chat/DocumentPanel';
 import { ChatComposer } from '@/components/admin/chat/ChatComposer';
@@ -45,8 +44,6 @@ import {
   Workflow,
   MessageSquarePlus,
   Globe,
-  Database,
-  Brain,
   FileText,
   Layers,
   RotateCcw,
@@ -92,7 +89,7 @@ export default function WorkspaceChatPage() {
   const [modeOverride, setModeOverride] = useState<'strict' | 'cowork' | null>(null);
   // An opened output fills the right panel; otherwise it shows the overview.
   const [docFocus, setDocFocus] = useState(false);
-  const panel = useSidePanelState('flowwork', 'overview', true);
+  const { activity, panel } = useChatPanels('flowwork');
   // The document beside the chat (write_document). `docSaved` is the text as
   // last saved — dirty is a comparison, not a flag to forget to reset.
   const [doc, setDoc] = useState<ChatDocument | null>(null);
@@ -436,7 +433,8 @@ export default function WorkspaceChatPage() {
       <ChatShell
         icon={<Sparkles className="h-4 w-4 text-primary" />}
         title="Flowwork"
-        panel={{ open: panel.open, onToggle: panel.toggle }}
+        activity={activity}
+        panel={panel}
         session={
           <ChatSessionTitle
             session={sessions.find((s) => s.id === activeSessionId) ?? null}
@@ -470,6 +468,48 @@ export default function WorkspaceChatPage() {
             viewAllHref="/admin/flowwork/sessions"
           />
         }
+        activityAside={
+          <ChatSidePanel
+            label="Flowwork activity"
+            title="Activity"
+            open={activity.open}
+            onOpenChange={activity.setOpen}
+            sections={[
+              {
+                id: 'running',
+                title: 'Running',
+                hidden: !isStreaming,
+                content: <p className="text-muted-foreground">Working on your message…</p>,
+              },
+              {
+                id: 'changes',
+                title: 'Changes',
+                hidden: !messages.some((m) => m.staged?.length),
+                meta: (() => {
+                  const open = messages.flatMap((m) => m.staged ?? []).filter((a) => !a.resolution).length;
+                  return open ? `${open} waiting` : undefined;
+                })(),
+                content: (
+                  <ul className="space-y-1">
+                    {messages.flatMap((m) => m.staged ?? []).map((a) => (
+                      <li key={a.operation_id} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{a.skill.replace(/_/g, ' ')}</span>
+                        <span className="text-[11px] text-muted-foreground shrink-0">{a.resolution ?? 'awaiting approval'}</span>
+                      </li>
+                    ))}
+                    <li className="pt-1"><Link to="/admin/approvals" className="text-primary hover:underline">Approvals →</Link></li>
+                  </ul>
+                ),
+              },
+              {
+                id: 'quiet',
+                title: 'Nothing yet',
+                hidden: isStreaming || messages.some((m) => m.staged?.length),
+                content: <p className="text-muted-foreground">What Flowwork is doing, and the changes it stages for your approval, show here.</p>,
+              },
+            ]}
+          />
+        }
         aside={
           <ChatSidePanel
             label="Flowwork"
@@ -496,12 +536,6 @@ export default function WorkspaceChatPage() {
             onCloseFocus={() => setDocFocus(false)}
             sections={[
               {
-                id: 'running',
-                title: 'Running',
-                hidden: !isStreaming,
-                content: <p className="text-muted-foreground">Working on your message…</p>,
-              },
-              {
                 id: 'outputs',
                 title: 'Outputs',
                 hidden: !doc,
@@ -518,26 +552,6 @@ export default function WorkspaceChatPage() {
                 ) : null,
               },
               {
-                id: 'changes',
-                title: 'Changes',
-                hidden: !messages.some((m) => m.staged?.length),
-                meta: (() => {
-                  const open = messages.flatMap((m) => m.staged ?? []).filter((a) => !a.resolution).length;
-                  return open ? `${open} waiting` : undefined;
-                })(),
-                content: (
-                  <ul className="space-y-1">
-                    {messages.flatMap((m) => m.staged ?? []).map((a) => (
-                      <li key={a.operation_id} className="flex items-center justify-between gap-2">
-                        <span className="truncate">{a.skill.replace(/_/g, ' ')}</span>
-                        <span className="text-[11px] text-muted-foreground shrink-0">{a.resolution ?? 'awaiting approval'}</span>
-                      </li>
-                    ))}
-                    <li className="pt-1"><Link to="/admin/approvals" className="text-primary hover:underline">Approvals →</Link></li>
-                  </ul>
-                ),
-              },
-              {
                 id: 'context',
                 title: 'Context',
                 meta: lastContextMeta?.window_tokens && lastContextMeta.prompt_tokens_est != null
@@ -551,6 +565,19 @@ export default function WorkspaceChatPage() {
                         <p>{(lastContextMeta.tokens_used / 1000).toFixed(1)}k of {(lastContextMeta.tokens_budget / 1000).toFixed(0)}k tokens of workspace context · {lastContextMeta.sources_active} sources</p>
                         {lastContextMeta.sources_truncated.length > 0 && <p className="text-warning">Truncated: {lastContextMeta.sources_truncated.join(', ')}</p>}
                         {lastContextMeta.history_distilled && <p>Older turns are summarized to fit the model window.</p>}
+                        {lastContextMeta.window_tokens && lastContextMeta.prompt_tokens_est != null && (() => {
+                          // The session's length, said where it is read: a long one is told, not badged.
+                          const pct = lastContextMeta.prompt_tokens_est / lastContextMeta.window_tokens;
+                          const approx = lastContextMeta.window_known === false ? '~' : '';
+                          if (pct < 0.7) return <p>{approx}{Math.round(lastContextMeta.prompt_tokens_est / 1000)}k of a {Math.round(lastContextMeta.window_tokens / 1000)}k token window.</p>;
+                          return (
+                            <p className={pct >= 0.85 ? 'text-destructive' : 'text-warning'}>
+                              {pct >= 0.85
+                                ? `Near the model's window (${approx}${Math.round(pct * 100)}%) — older turns are ${lastContextMeta.history_distilled ? 'being summarized' : 'trimmed'}. A new session keeps answers sharp.`
+                                : `A long session (${approx}${Math.round(pct * 100)}% of the window) — a new session keeps answers sharp.`}
+                            </p>
+                          );
+                        })()}
                       </>
                     ) : <p>Shown after the first answer.</p>}
                   </div>
@@ -596,58 +623,6 @@ export default function WorkspaceChatPage() {
               className="h-8 w-8"
               roomName={sessions.find((s) => s.id === activeSessionId)?.title ?? null}
             />
-            <Badge variant="secondary" className="gap-1 text-[10px]">
-              <Database className="h-3 w-3" /> Workspace
-            </Badge>
-            {worldOn && (
-              <Badge variant="secondary" className="gap-1 text-[10px]">
-                <Brain className="h-3 w-3" /> Model
-              </Badge>
-            )}
-            {webOn && (
-              <Badge variant="secondary" className="gap-1 text-[10px]">
-                <Globe className="h-3 w-3" /> Web
-              </Badge>
-            )}
-            {mode === 'strict' && (
-              <Badge variant="outline" className="text-[10px]">Strict</Badge>
-            )}
-            {lastContextMeta && (
-              <Badge
-                variant={lastContextMeta.sources_truncated.length > 0 ? 'destructive' : 'outline'}
-                className="text-[10px]"
-                title={`Truncated: ${lastContextMeta.sources_truncated.join(', ') || 'none'}`}
-              >
-                {(lastContextMeta.tokens_used / 1000).toFixed(1)}k tok
-              </Badge>
-            )}
-            {lastContextMeta?.window_tokens && lastContextMeta.prompt_tokens_est != null && (() => {
-              const meta = lastContextMeta;
-              const pct = meta.prompt_tokens_est! / meta.window_tokens!;
-              const level: 'green' | 'amber' | 'red' = pct >= 0.85 ? 'red' : pct >= 0.7 ? 'amber' : 'green';
-              const approx = meta.window_known === false ? '~' : '';
-              const label = `${approx}${Math.round(pct * 100)}% window`;
-              const title =
-                level === 'green'
-                  ? `Estimated prompt ${approx}${Math.round(meta.prompt_tokens_est! / 1000)}k of ${Math.round(meta.window_tokens! / 1000)}k token window`
-                  : level === 'amber'
-                    ? 'Long session — a new session keeps answers sharp'
-                    : `Near the model's context window — older turns are ${meta.history_distilled ? 'being summarized' : 'trimmed'} to keep the session alive. A new session keeps answers sharp.`;
-              return (
-                <Badge
-                  variant={level === 'red' ? 'destructive' : 'outline'}
-                  className={
-                    level === 'amber'
-                      ? 'text-[10px] border-warning/50 text-warning'
-                      : 'text-[10px]'
-                  }
-                  title={title}
-                >
-                  {label}
-                  {meta.history_distilled ? ' · distilled' : ''}
-                </Badge>
-              );
-            })()}
             <CoworkSettingsPanel />
             <Button
               variant="ghost"
