@@ -166,6 +166,8 @@ const TicketsPage = lazy(() => import("./pages/admin/TicketsPage"));
 const TicketDetailPage = lazy(() => import("./pages/admin/TicketDetailPage"));
 const OrderDetailPage = lazy(() => import("./pages/admin/OrderDetailPage"));
 const BookingDetailPage = lazy(() => import("./pages/admin/BookingDetailPage"));
+const ServiceDetailPage = lazy(() => import("./pages/admin/ServiceDetailPage"));
+const ProductRecordPage = lazy(() => import("./pages/admin/ProductRecordPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
@@ -418,6 +420,7 @@ const router = createBrowserRouter([
       { path: "/admin/companies/:id", element: <CompanyDetailPage /> },
       { path: "/admin/products", element: <ProductsPage /> },
       { path: "/admin/products/units", element: <UnitsOfMeasurePage /> },
+      { path: "/admin/products/:id", element: <ProductRecordPage /> },
       { path: "/admin/orders", element: <OrdersPage /> },
       { path: "/admin/orders/:id", element: <OrderDetailPage /> },
       { path: "/admin/pipelines", element: <Navigate to="/admin/pipelines/stages" replace /> },
@@ -527,6 +530,7 @@ const router = createBrowserRouter([
       { path: "/admin/calendar", element: <CalendarPage /> },
       { path: "/admin/subscriptions", element: <SubscriptionsPage /> },
       { path: "/admin/subscriptions/dunning", element: <DunningPage /> },
+      { path: "/admin/subscriptions/:id", element: <ServiceDetailPage /> },
       { path: "/admin/approvals", element: <ApprovalsPage /> },
       { path: "/admin/reconciliation", element: <ReconciliationPage /> },
       { path: "/admin/pricelists", element: <PricelistsPage /> },

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
@@ -177,7 +178,10 @@ export default function ProductsPage() {
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-3">
-                      <h3 className="font-medium truncate">{product.name}</h3>
+                      <h3 className="font-medium truncate">
+                        {/* The product has a page of its own (ProductRecordPage). */}
+                        <Link to={`/admin/products/${product.id}`} className="hover:underline">{product.name}</Link>
+                      </h3>
                       <Badge variant={product.type === 'recurring' ? 'secondary' : 'outline'}>
                         {product.type === 'recurring' ? 'Recurring' : 'One-time'}
                       </Badge>

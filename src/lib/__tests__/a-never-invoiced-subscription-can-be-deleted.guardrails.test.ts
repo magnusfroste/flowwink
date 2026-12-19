@@ -16,6 +16,9 @@ const migDir = join(ROOT, 'supabase/migrations');
 const file = readdirSync(migDir).find((f) => f.endsWith('_ett-abonnemang-som-aldrig-fakturerats-kan-raderas.sql'));
 const sql = file ? readFileSync(join(migDir, file), 'utf8') : '';
 const page = readFileSync(join(ROOT, 'src/pages/admin/SubscriptionsPage.tsx'), 'utf8');
+// The list and the service's page share one delete (2026-12-19).
+const actions = readFileSync(join(ROOT, 'src/lib/service-actions.ts'), 'utf8');
+const servicePage = readFileSync(join(ROOT, 'src/pages/admin/ServiceDetailPage.tsx'), 'utf8');
 
 describe('delete_subscription', () => {
   it('exists, is idempotent and asks for an admin before anything', () => {
@@ -47,8 +50,11 @@ describe('delete_subscription', () => {
   });
 
   it('every subscription row offers it, behind a confirmation', () => {
-    expect(page).toContain("supabase.rpc('delete_subscription' as never");
-    expect(page).toMatch(/const ok = confirm\([\s\S]*never invoiced[\s\S]*if \(!ok\) return;[\s\S]*delete_subscription/);
+    expect(actions).toContain("supabase.rpc('delete_subscription' as never");
+    expect(page).toMatch(/const ok = confirm\([\s\S]*never invoiced[\s\S]*if \(ok\) void deleteService\(/);
     expect(page).toContain('Delete (never invoiced)');
+    // The page asks in an AlertDialog that says what can be deleted.
+    expect(servicePage).toMatch(/Only a service that was never invoiced can be deleted[\s\S]*onClick=\{remove\}/);
+    expect(servicePage).toContain('deleteService(sub, qc)');
   });
 });

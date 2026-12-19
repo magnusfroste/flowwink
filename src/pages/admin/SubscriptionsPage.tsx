@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SERVICE_STATUS, cancelManualService, deleteService, inviteServiceCustomer } from '@/lib/service-actions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,17 +31,6 @@ import { useSubscriptionPlans, useConvertTrial } from '@/hooks/useSubscriptionPl
 import { differenceInDays, differenceInCalendarMonths } from 'date-fns';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
-const STATUS_LABEL: Record<SubscriptionStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-  provisioning: { label: 'Being set up', variant: 'secondary' },
-  active: { label: 'Active', variant: 'default' },
-  trialing: { label: 'Trialing', variant: 'secondary' },
-  past_due: { label: 'Past due', variant: 'destructive' },
-  canceled: { label: 'Canceled', variant: 'outline' },
-  paused: { label: 'Paused', variant: 'outline' },
-  incomplete: { label: 'Incomplete', variant: 'outline' },
-  incomplete_expired: { label: 'Expired', variant: 'outline' },
-  unpaid: { label: 'Unpaid', variant: 'destructive' },
-};
 
 export default function SubscriptionsPage() {
   const { formatCurrency, formatNumber } = usePlatformFormat();
@@ -138,56 +128,19 @@ export default function SubscriptionsPage() {
                       <SubscriptionRow
                         key={s.id}
                         sub={s}
-                        onCancel={async () => {
-                          if (s.provider === 'manual') {
-                            const { error } = await supabase.rpc('cancel_manual_subscription', {
-                              _subscription_id: s.id,
-                              _reason: null,
-                              _effective_date: null,
-                            });
-                            if (error) { toast.error(error.message); return; }
-                            toast.success('Subscription canceled');
-                            await Promise.all([
-                              qc.invalidateQueries({ queryKey: ['subscriptions'] }),
-                              qc.invalidateQueries({ queryKey: ['subscription-metrics'] }),
-                            ]);
-                          } else {
-                            action.mutate({ action: 'cancel', subscriptionId: s.id, atPeriodEnd: true });
-                          }
+                        onCancel={() => {
+                          if (s.provider === 'manual') void cancelManualService(s, qc);
+                          else action.mutate({ action: 'cancel', subscriptionId: s.id, atPeriodEnd: true });
                         }}
                         onResume={() => action.mutate({ action: 'resume', subscriptionId: s.id })}
                         onPortal={() => openCustomerPortal(s.id)}
-                        onInvite={async () => {
-                          const { data, error } = await supabase.functions.invoke('agent-execute', {
-                            body: { skill_name: 'invite_customer_to_portal', arguments: { subscription_id: s.id }, agent_type: 'flowpilot' },
-                          });
-                          const r = ((data as { result?: Record<string, unknown> } | null)?.result ?? data) as Record<string, unknown> | null;
-                          if (error || !r || r.error) { toast.error(String(r?.error ?? error?.message ?? 'Could not invite the customer')); return; }
-                          if (r.status === 'invited') toast.success(`Invitation sent to ${s.customer_email}`);
-                          else if (r.status === 'existing') toast.info(`${s.customer_email} already has an account — they can sign in and see the service`);
-                          else if (r.status === 'invited_no_mail') {
-                            toast.warning('No e-mail provider: the account exists, but no mail went out. The link has been copied — send it to the customer.');
-                            if (typeof r.action_link === 'string') void navigator.clipboard?.writeText(r.action_link);
-                          } else toast.error(String(r.hint ?? r.reason ?? 'Not invited'));
-                        }}
-                        onDelete={async () => {
-                          // Only a subscription that was never invoiced, and not
-                          // one still live at Stripe — delete_subscription says
-                          // no in words otherwise (migration 20261209120000).
+                        onInvite={() => void inviteServiceCustomer(s)}
+                        onDelete={() => {
                           const ok = confirm(
                             `Delete the subscription for ${s.customer_name ?? s.customer_email ?? 'this customer'} permanently? `
                             + 'Only a subscription that was never invoiced can be deleted. This cannot be undone.',
                           );
-                          if (!ok) return;
-                          const { error } = await supabase.rpc('delete_subscription' as never, {
-                            p_subscription_id: s.id,
-                          } as never);
-                          if (error) { toast.error(error.message); return; }
-                          toast.success('Subscription deleted');
-                          await Promise.all([
-                            qc.invalidateQueries({ queryKey: ['subscriptions'] }),
-                            qc.invalidateQueries({ queryKey: ['subscription-metrics'] }),
-                          ]);
+                          if (ok) void deleteService(s, qc);
                         }}
                       />
                     ))}
@@ -235,7 +188,7 @@ function SubscriptionRow({
   onDelete: () => void;
 }) {
   const { formatCurrency, formatDate } = usePlatformFormat();
-  const status = STATUS_LABEL[sub.status];
+  const status = SERVICE_STATUS[sub.status];
   const isManual = sub.provider === 'manual';
   const nextInvoice = (sub as any).next_invoice_date as string | null | undefined;
   // `current_period_end` is a timestamptz, but a renewal is read as a DAY —
@@ -268,7 +221,10 @@ function SubscriptionRow({
   return (
     <TableRow>
       <TableCell>
-        <div className="font-medium">{sub.customer_name ?? sub.customer_email ?? 'Unknown'}</div>
+        {/* The service has a page of its own (ServiceDetailPage). */}
+        <Link to={`/admin/subscriptions/${sub.id}`} className="font-medium hover:underline">
+          {sub.customer_name ?? sub.customer_email ?? 'Unknown'}
+        </Link>
         {sub.customer_email && sub.customer_name && (
           <div className="text-xs text-muted-foreground">{sub.customer_email}</div>
         )}

@@ -175,6 +175,17 @@ until asked for or until the chat makes something, which opens there.
 `useChatPanels` keeps the pair, one at a time below 1600 px. The head carries
 actions only (call, settings, New) and the two toggles: the mode, the sources,
 the skills and the session's length are told in Context, never as badges.
+**A service and a product are records (2026-12-19).** A service (a
+`subscriptions` row) is `/admin/subscriptions/:id` (`ServiceDetailPage`): the
+price per period, delivered or waiting, the commitment, the next invoice, its
+agreement and its invoices in the middle; History (`serviceHistory`), notes and
+agents in Activity; customer, billing and the provider's ids in the side panel.
+The list and the page take their steps and words from one place
+(`src/lib/service-actions.ts`). A product is `/admin/products/:id`
+(`ProductRecordPage`; `ProductDetailPage` is the shop's): the price, the
+description, the customers who have it, the quotes it is on and the agreement
+texts that follow it; sale, stock and codes in the side panel; Edit is the
+primary action and opens the product dialog.
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
 `ChatShell`'s `session` slot) — new, rename, copy link where the surface has
