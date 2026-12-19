@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261219150224",
-      "migrations_count": 833,
+      "migration_head": "20261219160000",
+      "migrations_count": 834,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3337,6 +3337,10 @@
         {
           "version": "20261219150224",
           "name": "agentens-arbete-pa-en-retur"
+        },
+        {
+          "version": "20261219160000",
+          "name": "agentens-arbete-pa-tjanst-och-produkt"
         }
       ]
     },
