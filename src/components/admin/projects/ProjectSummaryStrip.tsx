@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { EMPTY_PROJECT_STATS, type Project, type ProjectTaskStats } from "@/hooks/useProjects";
@@ -15,7 +14,7 @@ function Metric({
   tone?: "default" | "warning" | "danger" | "success";
 }) {
   return (
-    <div className="min-w-0 flex-1 px-4 py-3">
+    <div className="min-w-[7.5rem] flex-1 px-4 py-3">
       <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
       <p
         className={cn(
@@ -61,25 +60,8 @@ export function ProjectSummaryStrip({
 
   return (
     <div className="rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-base font-semibold">{project.name}</h2>
-            <Badge variant={project.is_active === false ? "outline" : "secondary"} className="h-5">
-              {project.is_active === false ? "Completed" : "Active"}
-            </Badge>
-            {!!s.overdue && (
-              <Badge variant="destructive" className="h-5">
-                {s.overdue} overdue
-              </Badge>
-            )}
-          </div>
-          {project.client_name && (
-            <p className="truncate text-xs text-muted-foreground">{project.client_name}</p>
-          )}
-        </div>
-      </div>
-
+      {/* The figures only: the project's name, status and client are the
+          page's heading and its one line (ProjectDetailPage, 2026-12-19). */}
       <div className="flex flex-wrap divide-x divide-border">
         <Metric
           label="Progress"

@@ -7,7 +7,7 @@
 export const SUBJECT_PAGES: Record<string, (id: string) => string> = {
   company: (id) => `/admin/companies/${id}`,
   deal: (id) => `/admin/deals/${id}`,
-  project: (id) => `/admin/projects?project=${id}`,
+  project: (id) => `/admin/projects/${id}`,
   contact: (id) => `/admin/leads/${id}`,
 };
 

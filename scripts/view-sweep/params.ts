@@ -98,6 +98,7 @@ const RESOLVERS: Record<string, string> = {
   '/admin/bookings/:id': `select id::text as id from bookings order by created_at desc limit 1`,
   '/admin/orders/:id': `select id::text as id from orders order by created_at desc limit 1`,
   '/admin/returns/:id': `select id::text as id from returns order by created_at desc limit 1`,
+  '/admin/projects/:id': `select id::text as id from projects order by created_at desc limit 1`,
   '/admin/subscriptions/:id': `select id::text as id from subscriptions order by created_at desc limit 1`,
   '/admin/products/:id': `select id::text as id from products order by created_at desc limit 1`,
   '/admin/tickets/:id': `select id::text as id from tickets order by created_at desc limit 1`,

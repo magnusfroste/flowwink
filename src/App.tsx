@@ -201,6 +201,7 @@ const JobAdminPage = lazy(() => import("./pages/admin/JobAdminPage"));
 const DocumentsPage = lazy(() => import("./pages/admin/DocumentsPage"));
 const DocumentDetailPage = lazy(() => import("./pages/admin/DocumentDetailPage"));
 const ProjectsPage = lazy(() => import("./pages/admin/ProjectsPage"));
+const ProjectDetailPage = lazy(() => import("./pages/admin/ProjectDetailPage"));
 const CalendarPage = lazy(() => import("./pages/admin/CalendarPage"));
 const SubscriptionsPage = lazy(() => import("./pages/admin/SubscriptionsPage"));
 const DunningPage = lazy(() => import("./pages/admin/DunningPage"));
@@ -527,6 +528,7 @@ const router = createBrowserRouter([
       { path: "/admin/documents/rooms", element: <DocumentRoomsPage /> },
       { path: "/admin/documents/:id", element: <DocumentDetailPage /> },
       { path: "/admin/projects", element: <ProjectsPage /> },
+      { path: "/admin/projects/:id", element: <ProjectDetailPage /> },
       { path: "/admin/calendar", element: <CalendarPage /> },
       { path: "/admin/subscriptions", element: <SubscriptionsPage /> },
       { path: "/admin/subscriptions/dunning", element: <DunningPage /> },

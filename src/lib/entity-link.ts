@@ -21,7 +21,7 @@ export function entityLink(entityType: string | null | undefined, entityId: stri
     case 'product': return `/admin/products/${entityId}`;
     case 'invoice': return `/admin/invoices/${entityId}`;
     case 'quote': return `/admin/quotes/${entityId}`;
-    case 'project': return `/admin/projects?project=${entityId}`;
+    case 'project': return `/admin/projects/${entityId}`;
     case 'page': return `/admin/pages/${entityId}`;
     case 'blog_post': return `/admin/blog/${entityId}`;
     case 'chat': return '/admin/flowbox';
