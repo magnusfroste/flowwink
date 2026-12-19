@@ -34,7 +34,8 @@ import { resolveQuoteLines } from '../quote-lines';
  *
  * Gamla signaturer räknas ALDRIG om — det vore att förfalska historik. De bär
  * bar hex, de från 2026-08-23 `sha256-quote-v2:<hex>` (raderna), nya
- * `sha256-quote-v3:<hex>` (också radernas period och avtalstiden). Certifikatsidan läser stämpeln och
+ * `sha256-quote-v3:<hex>` (också radernas period och avtalstiden), och från 2026-12-17
+ * `sha256-quote-v4:<hex>` (samma täckning; radens belopp är före moms). Certifikatsidan läser stämpeln och
  * redovisar varje signatur för exakt vad den täcker.
  */
 
@@ -54,7 +55,8 @@ const AGENT_ROW = {
   quantity: 1,
   unit: 'h',
   unit_price_cents: 179800,
-  line_total_cents: 224750,
+  // Tabellen bär radens belopp före moms; summan med moms är offertens, inte radens.
+  line_subtotal_cents: 179800,
   position: 0,
 };
 const AGENT_QUOTE_TOTAL_CENTS = 224750;
@@ -300,7 +302,7 @@ describe('fakturan bär de rader som signerades', () => {
 
 describe('gamla signaturer redovisas för vad de är — de räknas aldrig om', () => {
   it('nya hashar bär algoritmstämpeln i själva värdet', () => {
-    expect(QUOTE_CONTENT_HASH_ALG).toBe('sha256-quote-v3');
+    expect(QUOTE_CONTENT_HASH_ALG).toBe('sha256-quote-v4');
     expect(signFn).toMatch(/\$\{QUOTE_CONTENT_HASH_ALG\}:\$\{await sha256Hex\(/);
   });
 
@@ -310,6 +312,8 @@ describe('gamla signaturer redovisas för vad de är — de räknas aldrig om', 
     );
     expect(certPage).toMatch(/hashCoverage = cert\.kind === 'contract' \? 'lines_and_term' : quoteHashCoverage\(hashAlg\)/);
     expect(quoteHashCoverage(QUOTE_CONTENT_HASH_ALG)).toBe('lines_and_term');
+    // En v3-signatur täcker detsamma som en v4; skillnaden är radbeloppets moms, och stämpeln håller isär dem.
+    expect(quoteHashCoverage('sha256-quote-v3')).toBe('lines_and_term');
     expect(quoteHashCoverage('sha256-quote-v2')).toBe('lines');
     expect(quoteHashCoverage(null)).toBe('header_only');
   });
@@ -337,5 +341,36 @@ describe('gamla signaturer redovisas för vad de är — de räknas aldrig om', 
   it('avtalssignaturer är inte legacy — deras hash har alltid täckt bilagorna', () => {
     expect(contractSignFn).toMatch(/appendices: appendices\.map/);
     expect(certPage).toMatch(/cert\.kind === 'contract' \? 'lines_and_term' :/);
+  });
+});
+
+describe('radens belopp är före moms, vem som än skrev offerten (2026-12-17)', () => {
+  // FYND: en agentskriven offert visade "1 × 16 500 kr / månad" med 20 625 kr till höger — radens belopp MED
+  // moms ur quote_items.line_total_cents. Samma offert skriven för hand i adminpanelen visade 16 500 kr.
+  const tableRow = { description: 'Internet', quantity: 1, unit_price_cents: 1650000, line_subtotal_cents: 1650000, discount_pct: 0, position: 0,
+    products: { type: 'recurring', billing_interval: 'month' } };
+
+  it('en tabellrad och samma rad skriven för hand ger samma belopp', () => {
+    const table = resolveSignedQuoteLines({ itemsReadOk: true, itemRows: [tableRow], jsonbLines: [], totalCents: 2062500 });
+    const hand = resolveSignedQuoteLines({ itemsReadOk: true, itemRows: [], totalCents: 2062500,
+      jsonbLines: [{ description: 'Internet', qty: 1, unit_price_cents: 1650000, recurrence: 'month' }] });
+    expect(table.ok && table.lines[0].line_total_cents).toBe(1650000);
+    expect(hand.ok && hand.lines[0].line_total_cents).toBe(1650000);
+  });
+
+  it('rabatten är med, momsen är det inte — också när tabellen inte bär något förräknat belopp', () => {
+    const r = resolveSignedQuoteLines({ itemsReadOk: true, jsonbLines: [], totalCents: 225000,
+      itemRows: [{ description: 'Paket', quantity: 2, unit_price_cents: 100000, discount_pct: 10, line_subtotal_cents: null, position: 0 }] });
+    expect(r.ok && r.lines[0].line_total_cents).toBe(180000);
+  });
+
+  it('signeringen och mejlet läser radens belopp före moms ur tabellen, aldrig det med moms', () => {
+    expect(QUOTE_ITEM_COLUMNS).toContain('line_subtotal_cents');
+    expect(QUOTE_ITEM_COLUMNS).not.toContain('line_total_cents');
+  });
+
+  it('kundens vy svarar samma belopp för en tabellrad', () => {
+    expect(publicQuoteSql).toMatch(/'line_total_cents', qi\.line_subtotal_cents,/);
+    expect(publicQuoteSql).not.toMatch(/'line_total_cents', qi\.line_total_cents/);
   });
 });

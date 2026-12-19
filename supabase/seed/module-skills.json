@@ -6274,6 +6274,13 @@
                     },
                     "description": "Names or ids of the templates that are part of EVERY agreement drafted from this one, in order, e.g. the general terms and the support guide. They are attached when the agreement is drafted, and it is not sent without them. Replaces the whole list; [] clears it; omit to leave it unchanged."
                   },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Names or ids of the products this document belongs to, for a product specification and the like: an agreement on one of them is drafted with it attached, in the agreement's language where one exists. Replaces the whole list; [] clears it; omit to leave it unchanged."
+                  },
                   "is_public": {
                     "type": "boolean",
                     "description": "true = customers read this document on the website's terms page (name and text; the description stays internal). Only for terms, product specifications and other documents agreements refer to — never an agreement template, and only when the person asked for it to be published. Refused while the text has undecided [brackets]. false = take it off the page."
@@ -6285,7 +6292,7 @@
               }
             }
           },
-          "instructions": "THE CONTRACT AUTHORING GUIDE — FlowWink owns this framework; the INSTANCE owns the legal content.\n\nSTEP 0, GATHER INSTANCE CONTEXT FIRST (never author from a blank page):\n1. list_contract_templates — the existing templates ARE the house style; mirror their structure, numbering and voice.\n2. search_kb / search_wiki for the instance's contract policy, standard terms and legal notes.\n3. The supplier's own identity (name, org.nr, address, signatory) renders from company master data via {{supplier.*}} — NEVER hardcode it into a body.\nThe platform supplies structure and process; the instance's own documents supply clause content and jurisdiction specifics. Do not fabricate jurisdiction-specific legal text the instance's materials do not support — generic professional clauses plus [BRACKETS] beat invented law.\n\nRENDERED TOKENS (substituted at contract creation): {{counterparty.name}} {{counterparty.email}} {{counterparty.org_number}} {{counterparty.address}} {{counterparty.contact}} {{supplier.name}} {{supplier.org_number}} {{supplier.address}} {{supplier.phone}} {{supplier.email}} {{supplier.signatory}} {{contract.number}} {{today}} {{start_date}} {{end_date}} {{value}} {{currency}} {{title}} {{terms_url}} {{site_url}} {{quote.lines}}. Anything else in {{...}} ships literally — create returns unrendered_tokens; a non-empty list means fix the body and update before shipping. Use [BRACKETS] for what a human must decide (leasing counterparties, per-deal line specifics, choice of court). An appendix references its parent as [HUVUDAVTALETS NUMMER] — the PARENT's number, never one of its own; manage_contract_appendix fills it in when the appendix is attached, and renders the appendix's {{tokens}} with the agreement's own facts. An agreement is not sent for signature while it or an appendix still carries a {{token}} or a [bracket] — any bracket, \"[36]\" and \"[x.x]\" too; only a link, a checkbox and a footnote are not.\n\nPARTY BLOCK (open every template with it):\n**Avtalsnummer:** {{contract.number}} · **Upprättat:** {{today}}\n**Leverantör:** {{supplier.name}}, org.nr {{supplier.org_number}}, {{supplier.address}}\n**Kund:** {{counterparty.name}}, org.nr {{counterparty.org_number}} · {{counterparty.email}}\n\nPROCESS COUPLINGS (what makes it a FlowWink template rather than prose):\n- Price: when agreements are born from quotes, the price clause references {{quote.lines}} — the accepted quote's lines render as the agreed table. It is written in the TEMPLATE's language (set language), amounts excl. VAT, with per month / per year and any discount on the line, and one sum per cadence when one-off and recurring fees are mixed. Do not add a second price table for the same figures. {{counterparty.contact}} is the customer's contact person (the contact with the agreement's e-mail address, else the quote's); it belongs in the party block, beside {{counterparty.name}}, which is the company. A recurring service states price PER PERIOD plus a binding term; the term becomes the contract's start/end dates and the born subscription's commitment (the agreement IS the order; delivery is a status).\n- Billing: the recurring fee is executed by contract billing (billing_amount/interval on the contract, CTR- invoice series) — write payment terms in the clause, not invoice mechanics.\n- Standard terms: shared terms live on the public terms page — link {{terms_url}}, never duplicate them per template. is_public: true puts a finished document on that page (the name is shown, so it carries the version, not \"draft\"). A published version that agreements refer to is never rewritten: create the next version beside it, publish that one, and take the old off the page only when no running agreement names it.\n- Obligations: commitments with deadlines (delivery day, SLA reviews, notice windows) are numbered discrete clauses so manage_contract_obligation can track each one.\n- Signing: close with the e-signature block — issued by {{supplier.signatory}}; the customer signs electronically via the public link (name, e-mail, time and IP are recorded).\n- Renewal: set renewal_type/renewal_notice_days METADATA to match the renewal clause — contract_renewal_check reads the metadata, not the prose.\n\nPER-TYPE CHECKLIST:\n- service: parties · background/scope · service description (own § or Bilaga 1) · price WITH cadence ({{quote.lines}} or explicit) · term + binding + renewal · delivery/acceptance · SLA/support reference · liability cap · termination · {{terms_url}} · signature block.\n- nda: parties · definition of confidential information · permitted use · exclusions · confidentiality duration (survives termination) · return/destruction · no licence granted · signature block. No billing metadata.\n- employment: parties · role and duties · start {{start_date}} · salary · working hours · vacation · notice periods · confidentiality/IP · collective-agreement reference as [BRACKETS] if any.\n- lease: parties · leased object (Bilaga) · term · fee with cadence · care/insurance/risk · return condition · ownership marking and retention rights.\n- appendix (bilaga): references [HUVUDAVTALETS NUMMER] · states its precedence vs the main agreement · covers exactly ONE concern (data processing, third-party acknowledgement, power of attorney).\n\nDOCUMENTS THAT ALWAYS FOLLOW: when the body says that the general terms, a support guide or another fixed document is part of the agreement, list it in attached_templates — every agreement from the template is then born with it, labelled with the document's own name. A new version of such a document: create it beside the old one, then set attached_templates to the new one; an attached template cannot be archived before that. What differs per customer (a product specification) is attached to the agreement itself.\n\nWHEN A BODY REFERENCES A BILAGA, ATTACH IT. A main agreement that says \"enligt Bilaga 1\" and defines a precedence order is incomplete until that appendix exists on the contract — the customer would sign a reference to nothing. Author the appendix as a template here, then attach it to the actual agreement with manage_contract_appendix (action=create, template=<this template>, label matching the body's wording). The counterparty sees appendices in full on the signing page and the signature covers their content.\n\nMECHANICS: create is idempotent on name — an existing name returns already_existed = true; use action=update to change a body. description = the one line a salesperson reads in the picker (when to use this template). Write the body as the finished agreement, not a form: numbered clauses, a signature block."
+          "instructions": "THE CONTRACT AUTHORING GUIDE — FlowWink owns this framework; the INSTANCE owns the legal content.\n\nSTEP 0, GATHER INSTANCE CONTEXT FIRST (never author from a blank page):\n1. list_contract_templates — the existing templates ARE the house style; mirror their structure, numbering and voice.\n2. search_kb / search_wiki for the instance's contract policy, standard terms and legal notes.\n3. The supplier's own identity (name, org.nr, address, signatory) renders from company master data via {{supplier.*}} — NEVER hardcode it into a body.\nThe platform supplies structure and process; the instance's own documents supply clause content and jurisdiction specifics. Do not fabricate jurisdiction-specific legal text the instance's materials do not support — generic professional clauses plus [BRACKETS] beat invented law.\n\nRENDERED TOKENS (substituted at contract creation): {{counterparty.name}} {{counterparty.email}} {{counterparty.org_number}} {{counterparty.address}} {{counterparty.contact}} {{supplier.name}} {{supplier.org_number}} {{supplier.address}} {{supplier.phone}} {{supplier.email}} {{supplier.signatory}} {{contract.number}} {{today}} {{start_date}} {{end_date}} {{value}} {{currency}} {{title}} {{terms_url}} {{site_url}} {{quote.lines}} {{counterparty.phone}} {{supplier.contact}} {{supplier.contact_email}} (the seller who holds the deal) {{term}} (\"36 months\", from the agreement's dates) {{billing_interval}} (\"Monthly\"). ROW TOKENS: a text line that carries {{line.number}} {{line.name}} {{line.quantity}} {{line.one_time_fee}} {{line.recurring_fee}} is written once per agreed line, one that carries {{service.*}} (the same five) once per recurring line; write the table row ONCE, with your own columns beside them, e.g. \"| {{service.number}} | {{service.name}} | [Delivery date] |\". What the sale knows is a token, never a [bracket]: nobody types it twice. PARTS THAT FOLLOW THE PRODUCTS: one order serves every product — put {{#product Dedicated Fiber, Managed Dedicated Fiber}} and {{/product}} on lines of their own around a part that only some products need (a route table, a model choice); it is in the agreement only when an agreed line is one of those products (by product name, case ignored), and its row tokens are those products' lines with the numbers they carry everywhere else. {{^product Privat AI}} … {{/product}} is the opposite. create/update return unknown_products: a name no product has, whose part is never in an agreement. A product specification is ONE template per product and language, with products: [its product]; an agreement on that product is born with it attached, in the agreement's language where there is one — never list it in an order's attached_templates. Anything else in {{...}} ships literally — create returns unrendered_tokens; a non-empty list means fix the body and update before shipping. Use [BRACKETS] for what a human must decide (leasing counterparties, per-deal line specifics, choice of court). An appendix references its parent as [HUVUDAVTALETS NUMMER] — the PARENT's number, never one of its own; manage_contract_appendix fills it in when the appendix is attached, and renders the appendix's {{tokens}} with the agreement's own facts. An agreement is not sent for signature while it or an appendix still carries a {{token}} or a [bracket] — any bracket, \"[36]\" and \"[x.x]\" too; only a link, a checkbox and a footnote are not.\n\nPARTY BLOCK (open every template with it):\n**Avtalsnummer:** {{contract.number}} · **Upprättat:** {{today}}\n**Leverantör:** {{supplier.name}}, org.nr {{supplier.org_number}}, {{supplier.address}}\n**Kund:** {{counterparty.name}}, org.nr {{counterparty.org_number}} · {{counterparty.email}}\n\nPROCESS COUPLINGS (what makes it a FlowWink template rather than prose):\n- Price: when agreements are born from quotes, the price clause references {{quote.lines}} — the accepted quote's lines render as the agreed table. It is written in the TEMPLATE's language (set language), amounts excl. VAT, with per month / per year and any discount on the line, and one sum per cadence when one-off and recurring fees are mixed. Do not add a second price table for the same figures: an agreement with its own fee table uses the {{line.*}} row tokens INSTEAD of {{quote.lines}}. {{counterparty.contact}} is the customer's contact person (the contact with the agreement's e-mail address, else the quote's); it belongs in the party block, beside {{counterparty.name}}, which is the company. A recurring service states price PER PERIOD plus a binding term; the term becomes the contract's start/end dates and the born subscription's commitment (the agreement IS the order; delivery is a status).\n- Billing: the recurring fee is executed by contract billing (billing_amount/interval on the contract, CTR- invoice series) — write payment terms in the clause, not invoice mechanics.\n- Standard terms: shared terms live on the public terms page — link {{terms_url}}, never duplicate them per template. is_public: true puts a finished document on that page (the name is shown, so it carries the version, not \"draft\"). A published version that agreements refer to is never rewritten: create the next version beside it, publish that one, and take the old off the page only when no running agreement names it.\n- Obligations: commitments with deadlines (delivery day, SLA reviews, notice windows) are numbered discrete clauses so manage_contract_obligation can track each one.\n- Signing: close with the e-signature block — issued by {{supplier.signatory}}; the customer signs electronically via the public link (name, e-mail, time and IP are recorded).\n- Renewal: set renewal_type/renewal_notice_days METADATA to match the renewal clause — contract_renewal_check reads the metadata, not the prose.\n\nPER-TYPE CHECKLIST:\n- service: parties · background/scope · service description (own § or Bilaga 1) · price WITH cadence ({{quote.lines}} or explicit) · term + binding + renewal · delivery/acceptance · SLA/support reference · liability cap · termination · {{terms_url}} · signature block.\n- nda: parties · definition of confidential information · permitted use · exclusions · confidentiality duration (survives termination) · return/destruction · no licence granted · signature block. No billing metadata.\n- employment: parties · role and duties · start {{start_date}} · salary · working hours · vacation · notice periods · confidentiality/IP · collective-agreement reference as [BRACKETS] if any.\n- lease: parties · leased object (Bilaga) · term · fee with cadence · care/insurance/risk · return condition · ownership marking and retention rights.\n- appendix (bilaga): references [HUVUDAVTALETS NUMMER] · states its precedence vs the main agreement · covers exactly ONE concern (data processing, third-party acknowledgement, power of attorney).\n\nDOCUMENTS THAT ALWAYS FOLLOW: when the body says that the general terms, a support guide or another fixed document is part of the agreement, list it in attached_templates — every agreement from the template is then born with it, labelled with the document's own name. A new version of such a document: create it beside the old one, then set attached_templates to the new one; an attached template cannot be archived before that. What differs per customer (a product specification) is attached to the agreement itself.\n\nWHEN A BODY REFERENCES A BILAGA, ATTACH IT. A main agreement that says \"enligt Bilaga 1\" and defines a precedence order is incomplete until that appendix exists on the contract — the customer would sign a reference to nothing. Author the appendix as a template here, then attach it to the actual agreement with manage_contract_appendix (action=create, template=<this template>, label matching the body's wording). The counterparty sees appendices in full on the signing page and the signature covers their content.\n\nMECHANICS: create is idempotent on name — an existing name returns already_existed = true; use action=update to change a body. description = the one line a salesperson reads in the picker (when to use this template). Write the body as the finished agreement, not a form: numbered clauses, a signature block."
         },
         {
           "name": "contract_renewal_check",
@@ -15289,29 +15296,28 @@
         },
         {
           "name": "send_dunning_reminders",
-          "description": "Sweep overdue invoices and dispatch graduated dunning reminders (friendly 7d, formal 14d, final 30d). Use when: daily AR run, \"run reminders\", \"send overdue reminders\". NOT for: single invoice reminders.",
+          "description": "E-mail the payment reminders that are due on invoices that belong to no agreement: an invoice that was e-mailed to the customer, is unpaid, and has reached a day of the business's reminder plan (7 and 14 days after the due date unless Invoices → Aging Report says otherwise). One reminder per invoice and day in the plan, in the customer's language, with the PDF and the link. Runs by itself every morning (automation \"Payment reminders on invoices\"). Use when: \"send the payment reminders\", \"send overdue reminders\", \"run the dunning\", \"who is due a reminder\" (dry_run), or the morning run was missed. NOT for: an agreement's invoices (send_contract_invoice_reminders, the agreement's own plan), listing what is overdue (invoice_overdue_check), failed card payments on a subscription (dunning sequences), or changing the plan (the setting invoice_reminders, a person's to change).",
           "category": "commerce",
-          "handler": "internal:send_dunning_reminders",
+          "handler": "edge:comms-send",
           "scope": "external",
           "tool_definition": {
-            "risk": "medium",
-            "reversible": false,
+            "risk": "low",
             "type": "function",
             "function": {
               "name": "send_dunning_reminders",
-              "description": "Run dunning sweep across all overdue invoices",
+              "description": "E-mail the payment reminders that are due on invoices with no agreement.",
               "parameters": {
                 "type": "object",
                 "properties": {
                   "dry_run": {
                     "type": "boolean",
-                    "description": "Preview without writing actions, default false"
+                    "description": "true = answer which reminders are due and which are held back, and send nothing. Default false."
                   }
                 }
               }
             }
           },
-          "instructions": "Returns one row per overdue invoice (status sent/overdue, due_date past, unpaid) with its assigned dunning step. Logs to invoice_dunning_actions — the INVOICE ledger, distinct from dunning_actions which belongs to subscription failed-payment sequences — and flips status sent→overdue. Idempotent per invoice per step per day (a unique index enforces it, so concurrent runs cannot double-remind). dry_run previews without writing; note that a dry run neither flips statuses nor logs. A reminder is recorded as PENDING and then handed to the mail rail: the answer says per invoice whether it was sent or why not (no e-mail provider, no Public Site URL, invoice already paid) — a reminder is never reported as sent unless the mail rail took it."
+          "instructions": "The answer says per invoice whether the mail went (results: invoice_number, to, days_from_due, sent, error) and which invoices were held back (held, with why: never_mailed = the invoice was never e-mailed to the customer, so it is not reminded: send it first with manage_invoice action=send; no_email = the invoice has no customer e-mail). dry_run answers due and held and sends nothing; switched_off: true means the business has switched its reminders off. Three things it never does: remind for a day of the plan that passed more than three days ago (an old debt is a person's matter: call or write), send more than one reminder per invoice in a run, or remind an invoice twice within two days, whoever sent the last one. A second run the same day therefore sends nothing. An invoice of a subscription whose failed payment is being chased by a dunning sequence is left to that sequence. Without an e-mail provider the send is logged as simulated and reaches nobody (check_integrations tells). The plan is the setting invoice_reminders { enabled, days }; a person changes it under Invoices → Aging Report. Refused, with the cause in hint, when the Public Site URL is not set."
         },
         {
           "name": "invoice_overdue_check",
@@ -15340,7 +15346,7 @@
               }
             }
           },
-          "instructions": "Overdue means all three at once: status in (sent, overdue) AND due_date < today AND paid_at IS NULL. Drafts are not overdue (never issued), paid and cancelled invoices are not overdue either — the returned `criteria` field states the filter that was applied. Each row carries days_overdue and outstanding_cents (total − paid_amount), plus overdue_count and total_outstanding_cents for the whole set. auto_flag (default true) flips matching sent invoices to overdue and reports flagged_overdue. This skill only REPORTS and flags — the graduated reminder emails are send_dunning_reminders."
+          "instructions": "Overdue means all three at once: status in (sent, overdue) AND due_date < today AND paid_at IS NULL. Drafts are not overdue (never issued), paid and cancelled invoices are not overdue either — the returned `criteria` field states the filter that was applied. Each row carries days_overdue and outstanding_cents (total − paid_amount), plus overdue_count and total_outstanding_cents for the whole set. auto_flag (default true) flips matching sent invoices to overdue and reports flagged_overdue. This skill only REPORTS and flags — the reminder e-mails are send_dunning_reminders, which runs by itself every morning."
         },
         {
           "name": "create_credit_note",
@@ -15565,7 +15571,7 @@
               }
             }
           },
-          "instructions": "Omit p_as_of for a report computed against today. Cancelled invoices and credit notes are excluded; fully-paid invoices (outstanding <= 0) are excluded. Sorted by total_outstanding_cents descending. Admin/approver/service-role only."
+          "instructions": "Omit p_as_of (or send null) for a report computed against today, on the business's clock; the answer's as_of says which day it counted on. Cancelled invoices and credit notes are excluded; fully-paid invoices (outstanding <= 0) are excluded. Sorted by total_outstanding_cents descending. Admin/approver/service-role only."
         },
         {
           "name": "run_month_end_invoicing",
@@ -23074,7 +23080,7 @@
         },
         {
           "name": "manage_role_access",
-          "description": "Which roles see which modules: the access matrix behind the admin sidebar and every module gate (role_module_access — one row per role and module). Use when: a role should get or lose a module (sales gets Quotes, support loses Accounting); reading who can reach a module. NOT for: a person's roles (invite_colleague, the Users page); switching a module on or off for everyone (manage_modules). Admins see everything whatever this says.",
+          "description": "Which roles see which modules: the access matrix behind the admin sidebar and every module gate (role_module_access — one row per role and module, each 'manage' or 'view'). Use when: a role should get or lose a module (sales gets Quotes, support loses Accounting), or see one without running it (sales views Invoicing); reading who can reach a module. NOT for: a person's roles (invite_colleague, the Users page); switching a module on or off for everyone (manage_modules). Admins see everything whatever this says.",
           "category": "system",
           "handler": "db:role_module_access",
           "scope": "internal",
@@ -23095,13 +23101,14 @@
                     "enum": [
                       "list",
                       "create",
+                      "update",
                       "delete"
                     ]
                   },
                   "id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "The grant (delete)."
+                    "description": "The grant (update, delete)."
                   },
                   "role": {
                     "type": "string",
@@ -23123,6 +23130,14 @@
                   "module_id": {
                     "type": "string",
                     "description": "The module, e.g. quotes, accounting."
+                  },
+                  "access_level": {
+                    "type": "string",
+                    "enum": [
+                      "manage",
+                      "view"
+                    ],
+                    "description": "manage (default) runs the module; view reads everything in it and changes nothing."
                   }
                 },
                 "required": [
@@ -23133,6 +23148,10 @@
                     "role",
                     "module_id"
                   ],
+                  "update": [
+                    "id",
+                    "access_level"
+                  ],
                   "delete": [
                     "id"
                   ]
@@ -23140,7 +23159,7 @@
               }
             }
           },
-          "instructions": "list (filter role or module_id) reads the matrix. create {role, module_id} grants; delete {id} revokes. Every change waits for a person to approve it — it decides what staff can see."
+          "instructions": "list (filter role or module_id) reads the matrix. create {role, module_id, access_level?} grants (manage unless view); update {id, access_level} changes the level; delete {id} revokes. Every change waits for a person to approve it — it decides what staff can see."
         }
       ]
     },

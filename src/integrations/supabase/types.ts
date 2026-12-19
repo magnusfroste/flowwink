@@ -4789,6 +4789,7 @@ export type Database = {
           is_public: boolean
           language: string
           name: string
+          product_ids: string[]
           updated_at: string
         }
         Insert: {
@@ -4808,6 +4809,7 @@ export type Database = {
           is_public?: boolean
           language?: string
           name: string
+          product_ids?: string[]
           updated_at?: string
         }
         Update: {
@@ -4827,6 +4829,7 @@ export type Database = {
           is_public?: boolean
           language?: string
           name?: string
+          product_ids?: string[]
           updated_at?: string
         }
         Relationships: []

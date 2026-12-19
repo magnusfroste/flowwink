@@ -61,7 +61,7 @@ export default function SubscriptionsPage() {
     <AdminPageContainer>
       <AdminPageHeader
         title="Subscriptions"
-        description="Stripe subs sync via webhook; manual subs billed nightly"
+        description="The services your customers have: what each costs, whether it is delivered, and when it renews"
       >
         <NewManualSubscriptionButton />
       </AdminPageHeader>

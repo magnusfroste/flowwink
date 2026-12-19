@@ -34,16 +34,16 @@ export function ArAgingReportTab() {
               <CardTitle className="text-sm text-muted-foreground font-normal">{b.label}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg font-mono font-medium">{formatAmount(report.buckets[b.key])}</p>
+              <p className="text-lg font-mono font-medium" data-testid="aging-bucket">{formatAmount(report.buckets[b.key])}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="flex justify-between items-center text-sm text-muted-foreground">
-        <span>As of {formatDate(report.as_of)}</span>
+        <span data-testid="aging-as-of">As of {formatDate(report.as_of)}</span>
         <span>
-          Total outstanding: <span className="font-mono font-medium text-foreground">{formatAmount(report.buckets.total_outstanding_cents)}</span>
+          Total outstanding: <span className="font-mono font-medium text-foreground" data-testid="aging-total">{formatAmount(report.buckets.total_outstanding_cents)}</span>
         </span>
       </div>
 

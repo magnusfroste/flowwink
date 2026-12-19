@@ -56,7 +56,9 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
   const [interval, setInterval] = useState(contract.billing_interval ?? 'month');
   const [intervalCount, setIntervalCount] = useState(contract.billing_interval_count ?? 1);
   const [nextDate, setNextDate] = useState(contract.billing_next_date ?? '');
-  const [taxRate, setTaxRate] = useState(String(contract.billing_tax_rate ?? 0.25));
+  // Shown as a percentage, as on the quote and the invoice; stored as a fraction (0.25).
+  const asPercent = (rate: number | null | undefined) => String(Math.round((rate ?? 0.25) * 10000) / 100);
+  const [taxRate, setTaxRate] = useState(asPercent(contract.billing_tax_rate));
   const [dueDays, setDueDays] = useState(contract.billing_due_in_days ?? 30);
   const [remindersOn, setRemindersOn] = useState(contract.billing_reminders_enabled ?? true);
   const [offsetsStr, setOffsetsStr] = useState((contract.billing_reminder_offsets ?? [7, 14]).join(', '));
@@ -68,7 +70,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
     setInterval(contract.billing_interval ?? 'month');
     setIntervalCount(contract.billing_interval_count ?? 1);
     setNextDate(contract.billing_next_date ?? '');
-    setTaxRate(String(contract.billing_tax_rate ?? 0.25));
+    setTaxRate(asPercent(contract.billing_tax_rate));
     setDueDays(contract.billing_due_in_days ?? 30);
     setRemindersOn(contract.billing_reminders_enabled ?? true);
     setOffsetsStr((contract.billing_reminder_offsets ?? [7, 14]).join(', '));
@@ -86,7 +88,7 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
         billing_interval: interval as any,
         billing_interval_count: Number(intervalCount) || 1,
         billing_next_date: nextDate || null,
-        billing_tax_rate: Number(taxRate) || 0,
+        billing_tax_rate: (Number(taxRate) || 0) / 100,
         billing_due_in_days: Number(dueDays) || 30,
         billing_reminders_enabled: remindersOn,
         billing_reminder_offsets: parseOffsets(),
@@ -148,29 +150,30 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-3">
             <Switch id="billing-enabled" checked={enabled} onCheckedChange={setEnabled} />
-            <Label htmlFor="billing-enabled">Auto-invoice from this contract</Label>
+            <Label htmlFor="billing-enabled">Invoice this agreement by itself</Label>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-              <Label className="text-xs">Amount ({contract.currency})</Label>
-              <Input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Label htmlFor="billing-amount" className="text-xs">Amount per period, excl. VAT ({contract.currency})</Label>
+              <Input id="billing-amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div>
-              <Label className="text-xs">Interval</Label>
+              <Label className="text-xs">Period</Label>
               <Select value={interval ?? 'month'} onValueChange={(v) => setInterval(v as any)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="week">Weekly</SelectItem>
-                  <SelectItem value="month">Monthly</SelectItem>
-                  <SelectItem value="quarter">Quarterly</SelectItem>
-                  <SelectItem value="year">Yearly</SelectItem>
+                  <SelectItem value="week">Week</SelectItem>
+                  <SelectItem value="month">Month</SelectItem>
+                  <SelectItem value="quarter">Quarter</SelectItem>
+                  <SelectItem value="year">Year</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Every N intervals</Label>
+              <Label htmlFor="billing-every" className="text-xs">Periods per invoice (1 = every period)</Label>
               <Input
+                id="billing-every"
                 type="number"
                 min={1}
                 value={intervalCount}
@@ -182,8 +185,8 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
               <Input type="date" value={nextDate ?? ''} onChange={(e) => setNextDate(e.target.value)} />
             </div>
             <div>
-              <Label className="text-xs">Tax rate (0.25 = 25%)</Label>
-              <Input type="number" step="0.01" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
+              <Label htmlFor="billing-tax" className="text-xs">Tax rate (%)</Label>
+              <Input id="billing-tax" type="number" step="1" min={0} max={100} value={taxRate} onChange={(e) => setTaxRate(e.target.value)} />
             </div>
             <div>
               <Label className="text-xs">Payment terms (days)</Label>
@@ -232,8 +235,14 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
             >
               <Zap className="h-4 w-4 mr-1" /> Generate invoice now
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => sweep.mutate()} disabled={sweep.isPending}>
-              <Play className="h-4 w-4 mr-1" /> Run billing sweep
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => sweep.mutate()}
+              disabled={sweep.isPending}
+              title="Runs the morning's invoicing now, for every agreement that has an invoice due — not only this one"
+            >
+              <Play className="h-4 w-4 mr-1" /> Run the morning's invoicing now
             </Button>
           </div>
         </CardContent>

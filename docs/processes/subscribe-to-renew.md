@@ -89,8 +89,12 @@ holds the offer to bring them back.
 | `paused` / `cancelled` | — | ⚠️ in schema, **transition not yet wired** | — |
 
 Invoice-billed subscriptions are chased on the invoice instead:
-`send_dunning_reminders` flips overdue cycle invoices `sent` → `overdue` and
-escalates by days overdue (see Quote-to-Cash § invoice state machine).
+`invoice_overdue_check` flips an overdue cycle invoice `sent` → `overdue`, and
+the reminder run (`send_dunning_reminders`, every morning) e-mails the customer
+on the days of the business's plan — an invoice the customer was e-mailed, and
+whose subscription has no dunning sequence open (see Quote-to-Cash § invoice
+state machine). A cycle invoice that was never e-mailed is held back, and the
+run's answer says so.
 
 Win-back: campaigns (offer type, discount, email) are managed via
 `manage_winback_campaign` with an `active` flag; the per-customer send log

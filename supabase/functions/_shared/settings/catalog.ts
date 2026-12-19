@@ -206,6 +206,11 @@ export const SETTINGS_CATALOG: Record<string, SettingEntry> = {
     module: 'invoicing', access: 'write', admin: '/admin/invoices (E-invoice)',
     fields: { bankgiro: 'e.g. 123-4567.', iban: 'IBAN.', bic: 'BIC.' },
   },
+  invoice_reminders: {
+    purpose: 'Payment reminders for invoices that belong to no agreement: whether they are sent, and on which days after the due date. Nothing stored = on, 7 and 14 days. An agreement\'s invoices follow the agreement\'s own plan. Changing it decides who is e-mailed, so a write needs a person.',
+    module: 'invoicing', access: 'person', admin: '/admin/invoices (Aging Report)',
+    fields: { enabled: 'true | false. false = no reminder is sent for these invoices.', days: 'Whole numbers, days after the due date (negative = before it), e.g. [7, 14].' },
+  },
   dunning: {
     purpose: 'Reminders for failed subscription payments.',
     module: 'subscriptions', access: 'write', admin: '/admin/subscriptions/dunning',

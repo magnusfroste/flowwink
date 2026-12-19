@@ -307,6 +307,36 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
     const paid = await until(row, (r) => r.status === 'paid');
     await snap(page, 'invoice-paid');
     step.check('registering the full amount settles the invoice', !!paid && Number(paid.paid_amount_cents) === 1_000_000, `status ${(await row())?.status}, paid ${(await row())?.paid_amount_cents}`);
+
+    // And when an invoice is NOT paid: the page says how the customer is reminded, and the plan is the person's to change
+    // (2026-12-17: an invoice with no agreement was never reminded by itself, and nothing said so).
+    await page.goto(`${base}/admin/invoices?tab=aging`, { waitUntil: 'domcontentloaded' });
+    const planCard = page.getByTestId('payment-reminders');
+    if (step.check('the invoices page says how an unpaid invoice is reminded', await planCard.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false),
+      errors.join(' | ') || 'no "Payment reminders" under Aging Report')) {
+      // Above the list of customers, which grows with the business: the plan is found without scrolling.
+      const top = (await planCard.boundingBox())?.y ?? Infinity;
+      step.check('the plan is at the top of the tab, before the list of customers', top < 400, `the card starts ${Math.round(top)} px down the page`);
+      const words = page.getByTestId('payment-reminder-plan');
+      step.check('with nothing set: 7 and 14 days after the due date', /7 and 14 days after the due date/.test(await words.innerText().catch(() => '')), await words.innerText().catch(() => 'nothing'));
+      await planCard.getByLabel(/days after the due date/i).fill('10, 20');
+      step.check('the plan is read back as it is typed', /10 and 20 days after the due date/.test(await words.innerText().catch(() => '')), await words.innerText().catch(() => 'nothing'));
+      await snap(page, 'invoice-reminder-plan');
+      await planCard.getByRole('button', { name: /^save$/i }).click();
+      const stored = await until(() => s.one<{ v: { enabled?: boolean; days?: number[] } }>(`select value as v from site_settings where key = 'invoice_reminders'`), (r) => !!r.v);
+      step.check('Save stores the switch and the days', stored?.v?.enabled === true && (stored.v.days ?? []).join(',') === '10,20', JSON.stringify(stored?.v ?? 'nothing stored'));
+      await s.sql(`delete from site_settings where key = 'invoice_reminders'`);
+    }
+    // The report under it counts on a day (2026-12-17: it was asked with a null date, read "As of —", and every
+    // age bucket was 0 beside a total of 110 298 kr).
+    const asOf = (await page.getByTestId('aging-as-of').innerText({ timeout: 30_000 }).catch(() => 'no "As of" line')).trim();
+    step.check('the aging report says which day it counts on', /\d/.test(asOf), asOf);
+    const digits = (t: string) => Number(t.replace(/\D/g, '') || '0');
+    const buckets = (await page.getByTestId('aging-bucket').allInnerTexts().catch(() => [])).map(digits);
+    const total = digits(await page.getByTestId('aging-total').innerText().catch(() => ''));
+    step.check('and what is outstanding is in an age bucket: the five add up to the total', buckets.length === 5 && buckets.reduce((a, b) => a + b, 0) === total,
+      `buckets ${buckets.join(' + ')} against a total of ${total}`);
+    await snap(page, 'invoice-aging-report');
     step.check('the admin raised no error', errors.length === 0, errors.join(' | '));
   } finally {
     await ctx.close();
@@ -562,6 +592,9 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
       on conflict (key) do update set value = coalesce(site_settings.value, '{}'::jsonb) || excluded.value`);
     await page.goto(`${base}/admin/deals/${dealId}`, { waitUntil: 'domcontentloaded' });
     const create = page.getByRole('button', { name: /create quote/i }).first();
+    // FINDING 2026-12-17: the card offered "Create Quote" in its head and "Create quote" in the step under it.
+    await page.getByTestId('deal-next-step').waitFor({ state: 'visible', timeout: 60_000 }).catch(() => undefined);
+    step.check('the deal offers the quote once, in its next step', await page.getByRole('button', { name: /create quote/i }).count() === 1, `${await page.getByRole('button', { name: /create quote/i }).count()} buttons that create a quote`);
     if (!step.check('the deal offers a quote', await create.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false), errors.join(' | ') || 'no "Create Quote" on the deal')) { await snap(page, 'service-deal'); return step.result(); }
     // FINDING 2026-12-17: the deal page listed quotes and nothing after them, and said nothing about what was next.
     // "Create Quote" opened a dialog that asked for one optional date, so a quote went out with no last day.
@@ -597,6 +630,13 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     // FINDING 2026-12-15: Save put the product's own price back — 0 kr for a service without one.
     const saved = await until(read, (q) => q.line_items.length === 2 && q.line_items.every((l) => !!l.variant_id), 20);
     await snap(page, 'service-quote');
+    // FINDING 2026-12-17: a filled line was four boxes with nothing over them ("1 · 12500 · · / month"), the head of
+    // the quote gave one month with tax as its amount, and nothing on the quote led back to the deal it came from.
+    const lineLabels = await page.getByTestId('quote-line').first().locator('label').allInnerTexts();
+    step.check('every field of a quote line says what it is', ['Quantity', 'Price per month, excl. VAT', 'Discount %', 'Billing', 'Variant'].every((l) => lineLabels.map((x) => x.trim()).includes(l)), lineLabels.join(' | '));
+    const headAmount = await page.getByTestId('quote-header-amount').innerText().catch(() => '');
+    step.check('the head of the quote says the price as the deal does: per month, excl. VAT', /16.500,00.kr \/ month.*excl\. VAT/s.test(headAmount), headAmount || 'no amount in the head');
+    step.check('the quote leads back to its deal', await page.getByTestId('quote-back-to-deal').getAttribute('href').catch(() => null) === `/admin/deals/${dealId}`, 'no "Open the deal" on the quote');
     if (!step.check('Save keeps both variants and the prices that were typed',
       !!saved && saved.line_items.map((l) => `${l.description}=${l.unit_price_cents}/${l.recurrence}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/month; Colocation hand ${s.tag} – Network=400000/month`,
       JSON.stringify((await read())?.line_items))) return step.result();
@@ -653,6 +693,17 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     // FINDING 2026-12-16: the draft read "[KUNDENS ORGNR]" and "[KUNDENS ADRESS]". Nothing had asked; the dialog
     // asked instead for a type, a status, a renewal and notes that the draft never took.
     const draftDialog = page.getByRole('dialog');
+    // FINDING 2026-12-17: the dialog opened on the quote's row alone, before its lines and term were in the form.
+    // It showed one month's total (20 625) as the agreement's value and no dates, and the services the
+    // agreement started carried no commitment: the 36 months the customer accepted were gone.
+    const opened36 = {
+      start: await draftDialog.getByLabel('Start Date').inputValue().catch(() => ''),
+      end: await draftDialog.getByLabel('End Date').inputValue().catch(() => ''),
+      value: await draftDialog.getByLabel(/^Value/).inputValue().catch(() => ''),
+    };
+    const monthsShown = opened36.start && opened36.end
+      ? (Number(opened36.end.slice(0, 4)) - Number(opened36.start.slice(0, 4))) * 12 + Number(opened36.end.slice(5, 7)) - Number(opened36.start.slice(5, 7)) : null;
+    step.check('the dialog opens with the quote\'s term: 36 months of dates, and the whole term as the value', monthsShown === 36 && Number(opened36.value) === 594_000, JSON.stringify(opened36));
     const asked = await draftDialog.getByTestId('contract-draft-asks').waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
     const labels = await draftDialog.locator('label').allInnerTexts();
     step.check('the draft asks for the org number and the address the text needs, and says where they are kept',
@@ -678,6 +729,11 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     // FINDING 2026-12-15: the editor had no tables. One corrected word saved the price list as "PostAntalÀ-pris…", which is what the customer signs.
     await page.goto(`${base}/admin/contracts/${contract!.id}`, { waitUntil: 'domcontentloaded' });
     const text = page.locator('.ProseMirror').first();
+    // FINDING 2026-12-17: the agreement's page showed neither its number nor a way back to the deal or the quote.
+    await text.waitFor({ state: 'visible', timeout: 60_000 }).catch(() => undefined);
+    step.check('the agreement\'s page says its number and leads back to the deal',
+      /^AGR-/.test(await page.getByTestId('contract-number').innerText().catch(() => '')) && await page.getByTestId('contract-back-to-deal').getAttribute('href').catch(() => null) === `/admin/deals/${dealId}`,
+      `number "${await page.getByTestId('contract-number').innerText().catch(() => '')}"`);
     const priceList = await text.locator('table tr').nth(2).waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
     await snap(page, 'service-agreement-text');
     if (step.check('the agreement\'s text shows the price list as a table', priceList, 'no table with the two services in the editor')) {
@@ -693,6 +749,8 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     step.check('the customer gets one service per line, each with its name, price and variant',
       services.length === 1 && born.map((b) => `${b.n}=${b.a}/${b.s}`).join('; ') === `Internet hand ${s.tag} – Open=1250000/provisioning; Colocation hand ${s.tag} – Network=400000/provisioning` && born.every((b) => !!b.v),
       JSON.stringify(born));
+    const bound = await s.sql<{ m: number | null; e: string | null }>('select commitment_months as m, commitment_end::text as e from subscriptions where contract_id = $1', [contract!.id]);
+    step.check('and each service is committed for the 36 months the customer accepted', bound.length === 2 && bound.every((b) => Number(b.m) === 36 && !!b.e), JSON.stringify(bound));
 
     // The signature has its own steps too.
     await s.sql("update contracts set status = 'active', signed_at = now() where id = $1", [contract!.id]);
@@ -703,6 +761,8 @@ async function serviceFromDeal(s: Scenario, browser: Browser, cfg: StackConfig, 
     const wonWhy = page.getByTestId('deal-moved-because');
     const wonSaid = await wonWhy.waitFor({ state: 'visible', timeout: 45_000 }).then(() => wonWhy.innerText(), () => '');
     const badge = await page.getByTestId('deal-value-source').innerText().catch(() => '');
+    // FINDING 2026-12-17: beside a signed agreement the card still offered "Create Quote".
+    step.check('a deal with a signed agreement does not offer another quote', await page.getByRole('button', { name: /create quote|another quote/i }).count() === 0, 'a quote button beside a signed agreement');
     await page.screenshot({ path: join(OUT_DIR, 'deal-won.png'), fullPage: true }).catch(() => {});
     step.check('the deal page shows it won by the signed agreement, its figures Signed', /Agreement .+ was signed\./.test(wonSaid) && badge.trim() === 'Signed', `${wonSaid} / ${badge}`);
     const toDeliver = await nextStep();

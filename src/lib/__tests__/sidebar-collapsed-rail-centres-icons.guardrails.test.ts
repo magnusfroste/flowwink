@@ -23,10 +23,9 @@ describe('the collapsed sidebar rail centres its icons', () => {
   });
 
   it('the footer user card and the search button centre their icon in icon mode', () => {
-    // The footer card is a display since 2026-11-01 (the person menu is top right).
-    expect(sidebar).toMatch(/w-full p-2 group-data-\[collapsible=icon\]:p-0 group-data-\[collapsible=icon\]:justify-center/);
+    // The footer card is the person menu's button since 2026-12-18 (PersonMenu).
+    expect(read('src/components/admin/PersonMenu.tsx')).toMatch(/w-full p-2 group-data-\[collapsible=icon\]:p-0 group-data-\[collapsible=icon\]:justify-center/);
     expect(sidebar).toMatch(/hover:bg-sidebar-accent rounded-md transition-colors group-data-\[collapsible=icon\]:justify-center/);
-    expect(read('src/components/admin/RolePreview.tsx')).toMatch(/group-data-\[collapsible=icon\]:justify-center/);
   });
 
   it('the header trigger centres when it is alone', () => {

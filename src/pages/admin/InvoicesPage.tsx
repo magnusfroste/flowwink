@@ -12,12 +12,14 @@ import { CreateInvoiceDialog } from '@/components/admin/invoices/CreateInvoiceDi
 import { InvoiceFromTimesheetsDialog } from '@/components/admin/invoices/InvoiceFromTimesheetsDialog';
 import { InvoiceBasisExportDialog } from '@/components/admin/invoices/InvoiceBasisExportDialog';
 import { EinvoiceSettingsCard } from '@/components/admin/invoices/EinvoiceSettingsCard';
+import { PaymentRemindersCard } from '@/components/admin/invoices/PaymentRemindersCard';
 import { ArAgingReportTab } from '@/components/admin/invoices/ArAgingReportTab';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useTabParam } from '@/hooks/useTabParam';
+import { useModuleAccess } from '@/hooks/useRoleModuleAccess';
 
 const STATUS_COLORS: Record<InvoiceStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -40,7 +42,9 @@ export default function InvoicesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [timesheetOpen, setTimesheetOpen] = useState(false);
   const [basisOpen, setBasisOpen] = useState(false);
-  useOpenOnQueryParam('new', '1', () => setCreateOpen(true));
+  const { canManage } = useModuleAccess();
+  const manage = canManage('invoicing');
+  useOpenOnQueryParam('new', '1', () => { if (manage) setCreateOpen(true); });
   // An invoice is a page (/admin/invoices/:id). The old deep link
   // /admin/invoices?invoice=<id> (SLA Monitor, orders, agent work) still lands on it.
   const deepLinked = searchParams.get('invoice');
@@ -56,27 +60,36 @@ export default function InvoicesPage() {
     <AdminLayout>
       <AdminPageContainer>
         <AdminPageHeader title="Invoices">
-          <Button variant="outline" size="sm" onClick={() => setBasisOpen(true)}>
-            <FileOutput className="h-4 w-4 mr-1" /> Export basis
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setTimesheetOpen(true)}>
-            <Clock className="h-4 w-4 mr-1" /> From Timesheets
-          </Button>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 mr-1" /> New Invoice
-          </Button>
+          {/* A view-only grant lists and opens invoices; creating and exporting (it marks the basis handed over) is the managers'. */}
+          {manage && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setBasisOpen(true)}>
+                <FileOutput className="h-4 w-4 mr-1" /> Export basis
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setTimesheetOpen(true)}>
+                <Clock className="h-4 w-4 mr-1" /> From Timesheets
+              </Button>
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4 mr-1" /> New Invoice
+              </Button>
+            </>
+          )}
         </AdminPageHeader>
         <Tabs value={view} onValueChange={(v) => setView(v as 'invoices' | 'aging' | 'einvoice')}>
           <TabsList>
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
             <TabsTrigger value="aging">Aging Report</TabsTrigger>
-            <TabsTrigger value="einvoice">E-invoice</TabsTrigger>
+            {manage && <TabsTrigger value="einvoice">E-invoice</TabsTrigger>}
           </TabsList>
         </Tabs>
 
         {view === 'aging' ? (
-          <ArAgingReportTab />
-        ) : view === 'einvoice' ? (
+          <>
+            {/* The reminder plan is a setting; the aging report is a read anyone who sees invoices may read. */}
+            {manage && <PaymentRemindersCard />}
+            <ArAgingReportTab />
+          </>
+        ) : view === 'einvoice' && manage ? (
           <EinvoiceSettingsCard />
         ) : (
           <>

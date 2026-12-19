@@ -369,7 +369,6 @@ const INTERNAL_HANDLERS: Record<string, InternalHandler> = {
   'internal:sync_ad_metrics': ({ supabase, args, supabaseUrl, serviceKey }) => executeSyncAdMetrics(supabase, args, supabaseUrl, serviceKey),
   'internal:competitor_monitor': ({ supabase, args, supabaseUrl, serviceKey }) => executeCompetitorMonitor(supabase, args, supabaseUrl, serviceKey),
   'internal:invoice_from_timesheets': ({ supabase, args }) => executeInvoiceFromTimesheets(supabase, args),
-  'internal:send_dunning_reminders': ({ supabase, args, supabaseUrl, serviceKey }) => executeSendDunningReminders(supabase, args, supabaseUrl, serviceKey),
 };
 
 // read_sie_file — bytes, never a string. SIE 4 is specified as IBM CP437 and
@@ -16446,7 +16445,8 @@ async function executeDbAction(
           // and kept on the company where it had none (2026-12-16).
           // deal_id without quote_id drafts the agreement straight from the deal: its lines are
           // the price table, the recurring fee and the services (2026-12-17).
-          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address']) {
+          // billing_interval(_count) is said in the text too ({{billing_interval}}): it wins over the quote there as it does on the row.
+          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'billing_interval', 'billing_interval_count']) {
             if (a[k] !== undefined) overrides[k] = a[k];
           }
           if (a.deal_id && !a.quote_id) {
@@ -21239,77 +21239,6 @@ async function executeInvoiceFromTimesheets(
   const rows = data || [];
   return { project_id: projectId, period, start_date: start, end_date: end,
     invoices_created: rows.length, invoices: rows };
-}
-
-/**
- * Dunning: the RPC decides which invoices are due for which step and records the reminder as
- * PENDING. This hands every pending reminder to the mail rail (comms-send invoice_email,
- * reminder) and writes what happened — `sent`, or `failed` with the reason. It used to be the
- * RPC alone, which logged `sent` while nothing was sent and nothing read the table.
- */
-async function executeSendDunningReminders(
-  supabase: SupabaseClient,
-  args: Record<string, unknown>,
-  supabaseUrl: string,
-  serviceKey: string,
-): Promise<unknown> {
-  const dryRun = (args as { dry_run?: boolean; p_dry_run?: boolean }).dry_run ?? (args as { p_dry_run?: boolean }).p_dry_run ?? false;
-  const { data: due, error: dueErr } = await supabase.rpc('send_dunning_reminders', { p_dry_run: dryRun });
-  if (dueErr) return { error: `send_dunning_reminders failed: ${dueErr.message}`, status: 'failed' };
-  if (dryRun) return { dry_run: true, due: due ?? [], count: (due ?? []).length };
-
-  let origin = Deno.env.get('PUBLIC_SITE_URL') || '';
-  if (!origin) {
-    const { data: general, error: generalErr } = await supabase.from('site_settings').select('value').eq('key', 'general').maybeSingle();
-    if (generalErr) return { error: `Could not read the site settings: ${generalErr.message}`, status: 'failed' };
-    const v = (general?.value ?? {}) as Record<string, string | undefined>;
-    origin = v.siteUrl || v.site_url || v.public_url || v.publicUrl || '';
-  }
-  origin = origin.replace(/\/$/, '');
-
-  // Everything that is pending — also what an earlier run (or the cron calling the RPC
-  // directly) left behind.
-  const { data: pending, error: pendingErr } = await supabase.from('invoice_dunning_actions')
-    .select('id, invoice_id, step_name, recipient_email, invoices!inner(invoice_number, public_token, status)')
-    .eq('action_type', 'email').eq('status', 'pending').order('created_at', { ascending: true }).limit(200);
-  if (pendingErr) return { error: `Could not read the pending reminders: ${pendingErr.message}`, status: 'failed' };
-
-  const results: Array<{ invoice_number: string | null; step: string; sent: boolean; error?: string }> = [];
-  for (const row of (pending ?? []) as Array<{ id: string; invoice_id: string; step_name: string; recipient_email: string | null; invoices: { invoice_number: string | null; public_token: string | null; status: string } }>) {
-    let sent = false;
-    let reason: string | undefined;
-    if (['paid', 'cancelled', 'void'].includes(String(row.invoices.status))) {
-      reason = `invoice is ${row.invoices.status} — no reminder needed`;
-    } else if (!origin) {
-      reason = 'Public Site URL is not configured (Admin → Site Settings → General) — no link could be built';
-    } else if (!row.invoices.public_token) {
-      reason = 'invoice has no public link (public_token)';
-    } else {
-      try {
-        const res = await fetch(`${supabaseUrl}/functions/v1/comms-send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
-          body: JSON.stringify({ kind: 'invoice_email', invoice_id: row.invoice_id, public_url: `${origin}/invoice/${row.invoices.public_token}`, reminder: true }),
-        });
-        const body = await res.json().catch(() => ({}));
-        sent = res.ok && (body as { success?: boolean }).success === true;
-        if (!sent) reason = String((body as { error?: string }).error ?? `comms-send answered ${res.status}`);
-      } catch (e) {
-        reason = (e as Error).message;
-      }
-    }
-    const { error: markErr } = await supabase.from('invoice_dunning_actions')
-      .update({ status: sent ? 'sent' : 'failed', error_message: sent ? null : reason ?? null, executed_at: new Date().toISOString() })
-      .eq('id', row.id);
-    if (markErr) reason = `${reason ? `${reason}; ` : ''}and the outcome could not be recorded: ${markErr.message}`;
-    results.push({ invoice_number: row.invoices.invoice_number, step: row.step_name, sent, ...(reason ? { error: reason } : {}) });
-  }
-  return {
-    due: (due ?? []).length,
-    reminders_sent: results.filter((r) => r.sent).length,
-    reminders_failed: results.filter((r) => !r.sent).length,
-    results,
-  };
 }
 
 async function executeReplyToTicketViaEmail(

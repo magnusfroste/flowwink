@@ -230,7 +230,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     body_markdown: `# ${w.terms}\n\n${w.parent}\n\n${w.termsText}` })) return step.result();
   const template = await must('the order template brings them', 'manage_contract_template', { action: 'create', name: `${w.order} mall ${tag}`, contract_type: 'service', language: lang,
     attached_templates: [`${w.terms} ${tag}`],
-    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}` });
+    body_markdown: `# ${w.order} {{contract.number}}\n\n{{counterparty.name}}. ${w.contact}: {{counterparty.contact}}.\n\n## ${w.fees}\n\n{{quote.lines}}\n\n| # | {{billing_interval}} | {{term}} |\n|---|---|---|\n| {{service.number}} | {{service.name}} | {{service.recurring_fee}} |` });
   if (!template) return step.result();
   const product = await must('a service is sold by the month', 'manage_product', { action: 'create', name: `Internet ${tag}`, price_cents: 300_000, type: 'recurring' });
   if (!product) return step.result();
@@ -252,6 +252,11 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the mail has the lines, the monthly one as monthly', plain.includes('Internet 1 Gbit/s') && plain.includes('Installation') && plain.includes(w.perMonth), plain.slice(0, 900));
     step.check('the mail says what is paid each month and what once', new RegExp(`5.000[,.]00[^/]{0,8}${w.perMonth}`).test(plain) && new RegExp(`6.250[,.]00.{0,8}${w.once}`).test(plain), plain.slice(0, 900));
     step.check('…never the two added together', !/11.250[,.]00/.test(plain), 'the mail has a total of monthly and one-time');
+    // FINDING 2026-12-17: a line showed its amount WITH tax (3 750 beside "1 × 3 000"). A line is before tax; tax is in the sums.
+    // (1 250 is the one-off fee's tax in the sums, so only the monthly line's own amount with tax is ruled out.)
+    const mailRow = plain.slice(plain.indexOf('Internet 1 Gbit/s'), plain.indexOf('Colocation 2U'));
+    step.check('…and no line carries its own tax: the Internet line says 3 000 twice, and 3 750 is nowhere',
+      (mailRow.match(/3.000[,.]00/g) ?? []).length === 2 && !/3.750[,.]00/.test(plain), plain.slice(0, 900));
     step.check('…and for how long', plain.includes(w.term) && plain.includes(w.months), `"${w.months}" is not in the mail`);
     // 5 000 × 36 + 6 250: what the customer says yes to is the whole deal.
     const wholeDeal = (text: string) => text.includes(w.termTotal) && /186.250[,.]00/.test(text) && /149.000[,.]00/.test(text);
@@ -275,6 +280,8 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       const read = (await q.page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
       step.check('the quote page says which price is per month', read.includes(w.monthTotal) && /5.000[,.]00[^\n]*\/ /.test(read) && read.includes(w.perMonth), read.slice(0, 900));
       step.check('…which is paid once, and never the two added together', read.includes(w.onceTotal) && /6.250[,.]00/.test(read) && !/11.250[,.]00/.test(read), read.slice(0, 900));
+      const pageRow = read.slice(read.indexOf('Internet 1 Gbit/s'), read.indexOf('Colocation 2U'));
+      step.check('…and each line\'s amount is the one beside it, before tax', (pageRow.match(/3.000[,.]00/g) ?? []).length === 2 && !/3.750[,.]00/.test(read), read.slice(0, 900));
       step.check('…and for how long', read.includes(w.term) && read.includes(w.months), `"${w.months}" is not on the page`);
       step.check('…and what the whole deal costs', wholeDeal(read), read.slice(0, 900));
       step.check('…all in the site\'s language', !w.quoteForeign.test(read.replaceAll(tag, '')), (read.match(w.quoteForeign) ?? [''])[0]);
@@ -285,7 +292,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       for (let i = 0; i < 30 && !(ok = await accepted()); i++) await q.page.waitForTimeout(500);
       if (!step.check('the customer accepts it', ok, 'the quote is not accepted')) return false;
       const hash = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))?.h ?? '';
-      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24) || 'no hash');
+      step.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v4:'), hash.slice(0, 24) || 'no hash');
       // The receipt is mailed after the answer: wait for it.
       let receipt = '';
       let receiptHtml = '';
@@ -305,7 +312,7 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
       step.check('…and that the hash covers them', record.includes(w.covers), record.slice(0, 1500));
       // A signature from before: the period and the term are the quote's today, never what was signed.
       const { h } = (await s.one<{ h: string }>("select content_hash as h from quote_signatures where quote_id = $1 and action = 'accept'", [quoteId]))!;
-      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v3:', 'quote-v2:') where quote_id = $1", [quoteId]);
+      await s.sql("update quote_signatures set content_hash = replace(content_hash, 'quote-v4:', 'quote-v2:') where quote_id = $1", [quoteId]);
       await q.page.reload({ waitUntil: 'domcontentloaded' });
       const older = await q.page.getByText(w.today).first().waitFor({ state: 'visible', timeout: 45_000 }).then(() => true, () => false);
       await snap(q.page, `order-${lang}-quote-certificate-older`);
@@ -355,6 +362,9 @@ const orderInItsLanguage = (lang: 'sv' | 'en') => async function (s: Scenario, b
     step.check('the page says it awaits the signature', text.includes(w.status), `"${w.status}" is not on the page`);
     step.check('the order names the customer\'s person', text.includes(person), `"${person}" is not on the page`);
     step.check('it carries the quote\'s prices, the monthly one as monthly', text.includes('Installation') && text.includes('Internet 1 Gbit/s') && w.month.test(text), text.slice(0, 800));
+    // FINDING 2026-12-17: an order's own tables were [brackets] for the seller to fill in by hand.
+    const ownRow = (n: string, name: string, fee: RegExp) => page.getByRole('row').filter({ hasText: name }).filter({ hasText: fee }).filter({ hasText: new RegExp(`^\\s*${n}`) }).count();
+    step.check('the order\'s own table has a row per service, with its fee', await ownRow('2', 'Internet 1 Gbit/s', /3.000[,.]00 per m/) === 1 && await ownRow('3', 'Colocation 2U', /1.000[,.]00 per m/) === 1 && text.includes(lang === 'sv' ? 'Månadsvis' : 'Monthly'), text.slice(0, 1200));
     step.check('the terms are on the page, and they name this order', text.includes(w.termsText) && text.includes(w.covered) && text.split(number).length > 2, `terms, "${w.covered}" or a second "${number}" is missing`);
     step.check('nothing is left undecided or unfilled', !/HUVUDAVTALETS|\{\{/.test(text), (text.match(/.{0,40}(HUVUDAVTALETS|\{\{).{0,40}/) ?? [''])[0]);
     await page.getByRole('button', { name: w.accept }).first().click();

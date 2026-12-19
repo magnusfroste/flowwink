@@ -120,7 +120,8 @@ export function useReceivePurchaseOrder() {
         p_purchase_order_id: input.purchase_order_id,
         p_lines: input.lines as never,
         p_to_location_id: input.to_location_id ?? null,
-        p_received_date: input.received_date ?? null,
+        // No date is left out, not sent as null: the function's default (today) answers an argument that is absent.
+        ...(input.received_date ? { p_received_date: input.received_date } : {}),
         p_notes: input.notes ?? null,
       } as never);
       if (error) throw error;

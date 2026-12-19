@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
         .maybeSingle();
       invoice = data; invErr = error;
     } else {
-      // invoice_id path — must be an admin or the service role.
-      const auth = await requireServiceOrModule(req, supabase, "invoicing");
+      // invoice_id path — the service role, or staff who may see invoices
+      // (a PDF is a read: a 'view' grant on Invoicing is enough).
+      const auth = await requireServiceOrModule(req, supabase, "invoicing", "view");
       if (!auth.authorized) return unauthorized(corsHeaders);
       const { data, error } = await supabase
         .from("invoices")

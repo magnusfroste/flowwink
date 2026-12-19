@@ -433,6 +433,12 @@ export function NewContractDialog({ open, onOpenChange, contract, prefill }: Pro
               </div>
             )}
           </div>
+          {!isEdit && !!prefill?.term_months && (
+            <p className="-mt-2 text-xs text-muted-foreground" data-testid="contract-term-hint">
+              The dates are the quote's contract term, {prefill.term_months} months from today: move the start if the
+              service starts later. The value is the whole term, excl. VAT.
+            </p>
+          )}
 
           {isEdit && (
             <>

@@ -50,20 +50,27 @@ async function priceIsSaid(s: Scenario): Promise<void> {
   type Group = { recurrence: string; subtotal_cents: number; tax_cents: number; total_cents: number };
   const say = (split?: Group[]) => (split ?? []).map((g) => `${g.recurrence}=${g.subtotal_cents}+${g.tax_cents}=${g.total_cents}`).join('; ');
   const expected = 'month=240000+60000=300000; one_time=50000+12500=62500';
-  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] }; items: Array<{ description: string; recurrence: string }> } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
+  const view = (await s.one<{ q: { quote: { default_term_months: number; price_split: Group[] }; items: Array<{ description: string; recurrence: string; line_total_cents: number }> } }>('select public.get_public_quote($1) as q', [String(sent.accept_token)]))?.q;
   s.equal('the customer is told what is paid per month and what once, without the option not chosen', say(view?.quote.price_split), expected);
   s.equal('and for how long', view?.quote.default_term_months, 36);
   s.equal('each line says its period', view?.items.map((i) => `${i.description}=${i.recurrence}`).join('; '), 'Internet=month; Installation=one_time; Extra router=one_time');
+  // FINDING 2026-12-17: a line written by an agent showed its amount WITH tax (3 000 kr beside "1 × 2 400 kr");
+  // the same quote written by hand in the admin showed 2 400 kr.
+  s.equal('each line\'s amount is before tax: quantity × unit price, as beside it', view?.items.map((i) => `${i.description}=${i.line_total_cents}`).join('; '),
+    'Internet=240000; Installation=50000; Extra router=10000');
   const got = await s.must('an agent reads the quote', 'manage_quote', { action: 'get', id });
   s.equal('and is told the same', say(got.price_split as Group[]), expected);
   const whole = got.term_total as { net_cents: number; gross_cents: number } | null;
   s.equal('with the price of the whole 36 months', `${whole?.net_cents}/${whole?.gross_cents}`, '8690000/10862500');
   const mail = ((await s.mail(email))?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0|\u202f/g, ' ');
   s.check('the mail says it too', /3.000[,.]00[^/]{0,8}\/ (month|månad)/.test(mail) && /36 (months|månader)/.test(mail) && /108.625[,.]00/.test(mail), mail.replace(/\s+/g, ' ').slice(0, 500));
+  const internetRow = mail.slice(mail.indexOf('Internet'), mail.indexOf('Installation'));
+  s.check('and its line says 2 400 twice — the unit price and the line — never the amount with tax',
+    (internetRow.match(/2.400[,.]00/g) ?? []).length === 2 && !/3.000[,.]00/.test(internetRow), internetRow.replace(/\s+/g, ' ').slice(0, 300));
   const answer = await signQuote(String(sent.accept_token), 'accept', email);
   s.check('the customer accepts it', answer.status === 200, `HTTP ${answer.status}: ${JSON.stringify(answer.body).slice(0, 200)}`);
   const hash = (await s.one<{ h: string }>('select content_hash as h from quote_signatures where quote_id = $1', [id]))?.h ?? '';
-  s.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v3:'), hash.slice(0, 24));
+  s.check('the signature covers the period and the term', hash.startsWith('sha256-quote-v4:'), hash.slice(0, 24));
   const cert = (await s.one<{ c: { price_split: Group[]; default_term_months: number } }>('select public.get_quote_certificate($1) as c', [String(sent.accept_token)]))?.c;
   s.equal('the certificate states the accepted price per period', `${say(cert?.price_split)} / ${cert?.default_term_months}`, `${expected} / 36`);
 }
@@ -545,6 +552,16 @@ async function run(s: Scenario): Promise<void> {
   const lateId = s.idOf(late1, 'invoice');
   s.equal('the invoice totals 2 500 kr', (await invoiceRow(s, lateId))?.total_cents, 250_000);
   await s.must('the late invoice is issued', 'manage_invoice', { action: 'send', invoice_id: lateId });
+  // FINDING 2026-12-17: the admin asks for the aging report with p_as_of null. DEFAULT CURRENT_DATE answers an
+  // argument that is left out, not a null: every invoice was counted against no day, all age buckets read 0 and
+  // the report said "As of —", beside a right total.
+  type Aging = { as_of?: string | null; customers?: Array<{ customer_email: string; overdue_1_30_cents: number; total_outstanding_cents: number }> };
+  for (const [how, args] of [['with no date', {}], ['with a null date, as the admin sent it', { p_as_of: null }]] as const) {
+    const aging = await s.must(`the aging report is asked ${how}`, 'ar_aging_report', args) as Aging;
+    const mine = (aging.customers ?? []).find((c) => c.customer_email === `sen-${s.tag}@example.test`);
+    s.check(`${how}: it says which day it counted on`, /^\d{4}-\d{2}-\d{2}$/.test(String(aging.as_of ?? '')), `as_of ${JSON.stringify(aging.as_of)}`);
+    s.equal(`${how}: an invoice due ten days ago is 1-30 days overdue`, mine?.overdue_1_30_cents, 250_000);
+  }
   const draftLate = await s.must('a DRAFT due ten days ago exists too', 'manage_invoice', {
     action: 'create', customer_name: `Battery Utkast ${s.tag}`, due_date: tenDaysAgo, line_items: [{ description: 'Never issued', qty: 1, unit_price_cents: 100_000 }],
   });
@@ -561,17 +578,71 @@ async function run(s: Scenario): Promise<void> {
   s.check('a draft is never overdue', !flaggedIds.includes(s.idOf(draftLate, 'invoice')));
   s.equal('the invoice is flagged overdue', (await invoiceRow(s, lateId))?.status, 'overdue');
 
-  await s.must('the dunning sweep runs', 'send_dunning_reminders', {});
-  await s.must('the dunning sweep runs a second time the same day', 'send_dunning_reminders', {});
-  const reminders = await s.sql<{ step_name: string; status: string; recipient_email: string }>(
-    'select step_name, status, recipient_email from invoice_dunning_actions where invoice_id = $1', [lateId]);
-  s.equal('one reminder per invoice per step per day', reminders.length, 1);
-  s.equal('ten days overdue is the friendly reminder', reminders[0]?.step_name, 'friendly_reminder');
-  // FINDING 2026-09-19: send_dunning_reminders writes action_type 'email', status 'sent' and
-  // dispatches nothing — no outbound_communications row, no event, and no code anywhere reads
-  // invoice_dunning_actions. "Sent" is a label; the customer is never reminded.
-  s.check('a reminder logged as sent was handed to the mail rail', (await mailsTo(s, `sen-${s.tag}@example.test`)) > 0 || reminders[0]?.status !== 'sent',
-    `invoice_dunning_actions.status = '${reminders[0]?.status}', and nothing to the customer in outbound_communications`);
+  // FINDING 2026-12-17: an invoice with no agreement was never reminded by itself. The sweep that would do it wrote a
+  // reminder for EVERY overdue invoice EVERY day it ran, so nothing could schedule it; the agreements' rule is now every invoice's.
+  type Due = { invoice_number: string; offset_days: number; days_from_due: number; recipient: string };
+  type Held = { invoice_number: string; why: string };
+  const lateMail = `sen-${s.tag}@example.test`;
+  const lateNumber = String((await invoiceRow(s, lateId))?.invoice_number);
+  const remindersNow = async () => {
+    const a = await s.must('which reminders are due', 'send_dunning_reminders', { dry_run: true });
+    return { due: ((a.due ?? []) as Due[]).find((d) => d.invoice_number === lateNumber), held: (a.held ?? []) as Held[], off: a.switched_off === true };
+  };
+  const neverMailed = await s.must('an invoice issued without a mail to the customer', 'manage_invoice', {
+    action: 'create', customer_name: `Battery Tyst ${s.tag}`, customer_email: `tyst-${s.tag}@example.test`, due_date: tenDaysAgo,
+    line_items: [{ description: 'Handed over on paper', qty: 1, unit_price_cents: 100_000 }],
+  });
+  const quietId = s.idOf(neverMailed, 'invoice');
+  await s.must('…is issued', 'manage_invoice', { action: 'send', invoice_id: quietId, email: false });
+  await s.sql('update invoices set due_date = public.platform_today() - 7 where id = any($1::uuid[])', [[lateId, quietId]]);
+  const day7 = await remindersNow();
+  s.equal('seven days after the due date an invoice with no agreement is due for its first reminder',
+    `${day7.due?.offset_days}/${day7.due?.days_from_due}/${day7.due?.recipient}`, `7/7/${lateMail}`);
+  const quietNumber = String((await invoiceRow(s, quietId))?.invoice_number);
+  s.equal('an invoice the customer was never e-mailed is held back, and says why', day7.held.find((h) => h.invoice_number === quietNumber)?.why, 'never_mailed');
+  const agreements = await s.must('the agreements\' sweep is asked', 'send_contract_invoice_reminders', { dry_run: true });
+  s.check('and does not take an invoice that has no agreement', !((agreements.due ?? []) as Due[]).some((d) => d.invoice_number === lateNumber), JSON.stringify(agreements.due));
+
+  // The morning run is the automation's, through the dispatcher: a scheduled tick with nobody to approve anything.
+  const morning = await s.one<{ enabled: boolean }>(`select enabled from agent_automations where name = 'Payment reminders on invoices'`);
+  s.check('an automation runs the reminders every morning', morning?.enabled === true, JSON.stringify(morning ?? 'no such automation'));
+  await s.sql(`update agent_automations set next_run_at = now() - interval '1 minute' where name = 'Payment reminders on invoices'`);
+  const tick = await s.pulse('automation-dispatcher', async () => ((await s.mail(lateMail, lateNumber))?.count ?? 0) >= 2);
+  const reminder = await s.mail(lateMail, lateNumber);
+  s.check('the customer is reminded by the morning run, with the reminder mail and the link to the invoice',
+    reminder?.count === 2 && /^(Reminder|Påminnelse)/.test(reminder.subject) && reminder.links.some((l) => /\/invoice\/[A-Za-z0-9]+/.test(l)),
+    `${reminder?.count} mails, last "${reminder?.subject}"; the tick answered ${tick}`);
+  s.equal('the ledger says it went, on an invoice with no agreement',
+    (await s.one<{ st: string }>(`select string_agg(offset_days || ':' || status || ':' || coalesce(contract_id::text, 'none'), ',') as st from contract_invoice_reminders where invoice_id = $1`, [lateId]))?.st, '7:sent:none');
+  s.equal('nothing is waiting for an approval', Number((await s.one<{ n: string }>(
+    `select count(*) as n from agent_activity where skill_name = 'send_dunning_reminders' and status = 'pending_approval' and created_at > now() - interval '10 minutes'`))?.n ?? 0), 0);
+  type Sent = { invoice_number: string; sent: boolean };
+  const again = await s.must('a second run the same morning', 'send_dunning_reminders', {});
+  s.check('reminds nobody twice', !((again.results ?? []) as Sent[]).some((x) => x.invoice_number === lateNumber) && (await s.mail(lateMail, lateNumber))?.count === 2, JSON.stringify(again.results));
+
+  await s.sql('update invoices set due_date = public.platform_today() - 14 where id = $1', [lateId]);
+  s.check('the next day of the plan waits: nobody is reminded twice within two days', !(await remindersNow()).due, JSON.stringify((await remindersNow()).due));
+  await s.sql(`update audit_logs set created_at = now() - interval '3 days' where entity_type = 'invoice' and entity_id::text = $1 and action = 'invoice.reminder_sent'`, [lateId]);
+  s.equal('then the second reminder is due', (await remindersNow()).due?.offset_days, 14);
+  await s.sql('update invoices set due_date = public.platform_today() - 60 where id = $1', [lateId]);
+  s.check('a day that passed long ago is never reminded in hindsight', !(await remindersNow()).due, JSON.stringify((await remindersNow()).due));
+  await s.sql('update invoices set due_date = public.platform_today() - 14 where id = $1', [lateId]);
+
+  // The plan is the business's own, and a person's to change.
+  // A refusal is not a failure ({status:'refused', code}, no error): judged by its code.
+  const agentWrite = await s.skill('manage_site_settings', { action: 'update', key: 'invoice_reminders', value: { enabled: false } });
+  s.check('an agent on the gateway cannot change who is reminded: the plan is a person\'s', JSON.stringify(agentWrite.raw).includes('PERSON_REQUIRED'), JSON.stringify(agentWrite.raw).slice(0, 200));
+  s.check('and nothing was stored', !(await s.one(`select 1 as x from site_settings where key = 'invoice_reminders'`)));
+  await s.sql(`insert into site_settings (key, value) values ('invoice_reminders', '{"enabled": true, "days": [12, 20]}'::jsonb) on conflict (key) do update set value = excluded.value`);
+  // 14 days late: day 12 of this plan came two days ago, inside the three days a missed morning is made up for.
+  s.equal('the business\'s own days: twelve days after', (await remindersNow()).due?.offset_days, 12);
+  await s.sql(`update site_settings set value = '{"enabled": false, "days": [12, 20]}'::jsonb where key = 'invoice_reminders'`);
+  const off = await remindersNow();
+  s.check('switched off, nobody is reminded, and the answer says so', !off.due && off.off, JSON.stringify(off));
+  await s.sql(`delete from site_settings where key = 'invoice_reminders'`);
+  s.equal('with nothing stored the plan is 7 and 14 days after the due date', (await remindersNow()).due?.offset_days, 14);
+  await s.sql('update invoices set due_date = $2 where id = any($1::uuid[])', [[lateId, quietId], tenDaysAgo]);
+  await s.must('the invoice nobody was mailed is cancelled', 'manage_invoice', { action: 'cancel', invoice_id: quietId, reason: 'battery: handed over on paper, settled outside' });
 
   // FINDING 2026-09-19: cancelling an issued invoice leaves its invoice_issued entry standing —
   // receivable, revenue and output VAT for an invoice that no longer exists.

@@ -53,7 +53,8 @@ const ACTIONS: QuickAction[] = [
 export function QuickCreateMenu() {
   const navigate = useNavigate();
   const [active, setActive] = useState<DialogKey>(null);
-  const { canAccess } = useModuleAccess();
+  // Creating is running the module: a view-only grant gets no create entry.
+  const { canManage } = useModuleAccess();
   const enabledModules = useEnabledModules();
   const enabledModuleIds = useMemo(() => new Set<string>(enabledModules), [enabledModules]);
 
@@ -62,9 +63,9 @@ export function QuickCreateMenu() {
       if (a.moduleId && !enabledModuleIds.has(a.moduleId)) return false;
       // The matrix is the only dial (#102): moduleId + role_module_access.
       // Actions without a moduleId (task capture) show for all staff.
-      return a.moduleId ? canAccess(a.moduleId) : true;
+      return a.moduleId ? canManage(a.moduleId) : true;
     });
-  }, [enabledModuleIds, canAccess]);
+  }, [enabledModuleIds, canManage]);
 
   // Keyboard shortcut: "c" opens menu via simulated click target
   useEffect(() => {

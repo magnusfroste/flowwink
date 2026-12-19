@@ -38,6 +38,7 @@ import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
+import { useModuleAccess } from '@/hooks/useRoleModuleAccess';
 import { supabase } from '@/integrations/supabase/client';
 import {
   useInvoice, useUpdateInvoice, useDeleteInvoice, computeInvoiceTotals,
@@ -95,6 +96,10 @@ export default function InvoiceDetailPage() {
   const deleteInvoice = useDeleteInvoice();
   const { formatCurrency, formatDate } = usePlatformFormat();
   const { isWriter } = useAuth();
+  // A 'view' grant on Invoicing reads the invoice and changes nothing: the
+  // salesperson the customer calls about it (2026-12-18). RLS says the same.
+  const { canManage } = useModuleAccess();
+  const manage = canManage('invoicing');
   // Activity (what happened) open by default, details (what we keep beside
   // it) closed — the details keep the old 'invoice' key, so a choice holds.
   const panel = useSidePanelState('invoice-activity', 'timeline', true);
@@ -272,13 +277,13 @@ export default function InvoiceDetailPage() {
   const customerName = getInvoiceCustomerName(invoice);
   const customerEmail = getInvoiceCustomerEmail(invoice);
   const companyName = getInvoiceCompanyName(invoice);
-  const actions = STATUS_ACTIONS[invoice.status] || [];
+  const actions = manage ? STATUS_ACTIONS[invoice.status] || [] : [];
   const isCreditNote = invoice.invoice_type === 'credit_note';
   const paidAmountCents = invoice.paid_amount_cents || 0;
   const remainingCents = Math.max(0, invoice.total_cents - paidAmountCents);
   const paidProgress = invoice.total_cents > 0 ? Math.min(100, (paidAmountCents / invoice.total_cents) * 100) : 0;
-  const canRecordPayment = !isCreditNote && invoice.status !== 'cancelled' && remainingCents > 0;
-  const canIssueCreditNote = !isCreditNote && invoice.status !== 'cancelled' && invoice.status !== 'draft';
+  const canRecordPayment = manage && !isCreditNote && invoice.status !== 'cancelled' && remainingCents > 0;
+  const canIssueCreditNote = manage && !isCreditNote && invoice.status !== 'cancelled' && invoice.status !== 'draft';
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
 
   const sections: SidePanelSection[] = [
@@ -336,6 +341,8 @@ export default function InvoiceDetailPage() {
     {
       id: 'einvoice',
       label: 'E-invoice',
+      // Validating and sending the e-invoice is running invoicing.
+      hidden: !manage,
       content: <EinvoicePanel invoice={invoice} />,
     },
   ];
@@ -383,7 +390,7 @@ export default function InvoiceDetailPage() {
                 {action.label}
               </DropdownMenuItem>
             ))}
-            {invoice.status === 'draft' && (
+            {manage && invoice.status === 'draft' && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={handleDelete}>
@@ -394,7 +401,7 @@ export default function InvoiceDetailPage() {
           </RecordTitleMenu>
         </nav>
         <div className="flex items-center gap-1">
-          {invoice.status === 'draft' && !isCreditNote ? (
+          {manage && invoice.status === 'draft' && !isCreditNote ? (
             <Button variant="ghost" size="sm" onClick={handleSendInvoice} disabled={sendLoading}>
               {sendLoading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
               Send
@@ -412,7 +419,7 @@ export default function InvoiceDetailPage() {
               <DropdownMenuItem onSelect={copyLink}>Copy link</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { void handleCopyLink(); }}>Copy the customer's link</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { void handleDownloadPdf(); }} disabled={pdfLoading}>Download PDF</DropdownMenuItem>
-              {invoice.status !== 'draft' && !isCreditNote && (
+              {manage && invoice.status !== 'draft' && !isCreditNote && (
                 <DropdownMenuItem onSelect={() => { void handleSendInvoice(); }} disabled={sendLoading}>Send again by email</DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -476,26 +483,44 @@ export default function InvoiceDetailPage() {
             </p>
           </header>
 
+          {!manage && (
+            <p className="text-[13px] text-muted-foreground" data-testid="invoice-view-only">
+              View only — your role sees invoices; the people who manage invoicing change them.
+            </p>
+          )}
+          {/* What follows is the invoice's form; a view-only grant reads it, the fieldset keeps every field and button still. */}
+          <fieldset disabled={!manage} className="contents">
           {/* Line items */}
           <section className="space-y-3">
             <Label>Line Items</Label>
             {lineItems.map((item, i) => (
-              <div key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+              <div key={i} className="flex flex-wrap items-end gap-2 sm:flex-nowrap" data-testid="invoice-line">
+                {/* Each field says what it is (2026-12-17): a filled line was three boxes with nothing over them. */}
+                <div className="min-w-0 basis-full space-y-1 sm:flex-1 sm:basis-auto">
+                <Label htmlFor={`invoice-line-${i}-description`} className="text-xs text-muted-foreground">Description</Label>
                 <Input
+                  id={`invoice-line-${i}-description`}
                   placeholder="Description"
                   value={item.description}
                   onChange={(e) => updateLineItem(i, 'description', e.target.value)}
-                  className="min-w-0 basis-full sm:flex-1 sm:basis-auto"
                 />
+                </div>
+                <div className="space-y-1">
+                <Label htmlFor={`invoice-line-${i}-qty`} className="text-xs text-muted-foreground">Quantity</Label>
                 <Input
+                  id={`invoice-line-${i}-qty`}
                   type="number"
                   inputMode="decimal"
                   placeholder="Qty"
                   value={item.qty === 0 ? '' : item.qty}
                   onChange={(e) => updateLineItem(i, 'qty', e.target.value === '' ? 0 : Number(e.target.value))}
-                  className="w-16"
+                  className="w-20"
                 />
+                </div>
+                <div className="space-y-1">
+                <Label htmlFor={`invoice-line-${i}-price`} className="text-xs text-muted-foreground">Price, excl. VAT</Label>
                 <Input
+                  id={`invoice-line-${i}-price`}
                   type="number"
                   inputMode="decimal"
                   step="0.01"
@@ -505,8 +530,9 @@ export default function InvoiceDetailPage() {
                     const v = e.target.value;
                     updateLineItem(i, 'unit_price_cents', v === '' ? 0 : Math.round(Number(v) * 100));
                   }}
-                  className="w-28"
+                  className="w-32"
                 />
+                </div>
                 <Button variant="ghost" size="icon" className="ml-auto sm:ml-0" onClick={() => removeLineItem(i)} aria-label="Remove line">
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -603,12 +629,16 @@ export default function InvoiceDetailPage() {
             )}
           </section>
 
+          </fieldset>
+
+          {manage && (
           <div>
             <Button variant="outline" onClick={handleSave} disabled={updateInvoice.isPending}>
               {updateInvoice.isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
               Save Changes
             </Button>
           </div>
+          )}
           </ReadingColumn>
         </main>
 

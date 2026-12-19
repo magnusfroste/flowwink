@@ -14,6 +14,8 @@ import { Switch } from '@/components/ui/switch';
 import { Pencil, Plus, Trash2, FileText, Languages, Copy, Loader2, Download, FileDown, FileUp, AlertTriangle, Search, Link2 } from 'lucide-react';
 import {
   buildBundle, toTransferable, parseBundle, planImport, openBrackets, resolveAttachments, type ImportPlanItem,
+  TOKEN_GROUPS,
+  sectionProducts,
 } from '@/lib/contract-template-transfer';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -45,6 +47,7 @@ interface ContractTemplate {
   is_active: boolean;
   is_public: boolean;
   attached_template_ids: string[];
+  product_ids: string[];
   updated_at: string;
 }
 
@@ -63,6 +66,7 @@ const EMPTY: Partial<ContractTemplate> = {
   is_active: true,
   is_public: false,
   attached_template_ids: [],
+  product_ids: [],
 };
 
 const TYPE_LABELS: Record<ContractType, string> = {
@@ -196,6 +200,16 @@ export default function ContractTemplatesPage() {
     },
   });
 
+  // What a document can come with, and what a section may name.
+  const { data: products = [] } = useQuery({
+    queryKey: ['contract-template-products'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('products').select('id, name').order('name');
+      if (error) throw error;
+      return (data ?? []) as { id: string; name: string }[];
+    },
+  });
+
   // Usage: a template nobody drafts from is either wrong or dead. Showing the
   // count makes retirement (is_active=false) an informed decision.
   const { data: usage = {} } = useQuery({
@@ -264,6 +278,7 @@ export default function ContractTemplatesPage() {
         is_active: tpl.is_active,
         is_public: !!tpl.is_public,
         attached_template_ids: tpl.attached_template_ids ?? [],
+        product_ids: tpl.product_ids ?? [],
       };
       if (tpl.id) {
         const { error } = await supabase.from('contract_templates').update(payload).eq('id', tpl.id);
@@ -352,10 +367,10 @@ export default function ContractTemplatesPage() {
           <CardHeader>
             <CardTitle className="text-base">How templates work</CardTitle>
             <CardDescription>
-              Templates contain a markdown body with tokens: <code>{'{{counterparty.name}}'}</code>,{' '}
-              <code>{'{{today}}'}</code>, <code>{'{{start_date}}'}</code>, <code>{'{{end_date}}'}</code>,{' '}
-              <code>{'{{value}}'}</code>, <code>{'{{currency}}'}</code>, <code>{'{{title}}'}</code>. When a contract is
-              created from a template the tokens are replaced and the body is stored on the contract.
+              A template is the agreement's text. What the sale already knows is written as a token, such as{' '}
+              <code>{'{{counterparty.name}}'}</code>, and is filled in when an agreement is drafted. What the seller
+              must decide is written in [brackets]: the agreement is not sent while one is left. Open a template to
+              see every token.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -477,6 +492,9 @@ export default function ContractTemplatesPage() {
                         Always attaches: {t.attached_template_ids.map((id) => templates.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}
                       </div>
                     )}
+                    {t.product_ids?.length > 0 && (
+                      <div>Comes with: {t.product_ids.map((id) => products.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}</div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -499,6 +517,7 @@ export default function ContractTemplatesPage() {
       {editing && (
         <TemplateDialog
           library={templates}
+          products={products}
           template={editing}
           onClose={() => setEditing(null)}
           onSave={(t) => saveMut.mutate(t)}
@@ -595,12 +614,14 @@ export default function ContractTemplatesPage() {
 function TemplateDialog({
   template,
   library,
+  products,
   onClose,
   onSave,
   saving,
 }: {
   template: Partial<ContractTemplate>;
   library: ContractTemplate[];
+  products: { id: string; name: string }[];
   onClose: () => void;
   onSave: (t: Partial<ContractTemplate>) => void;
   saving: boolean;
@@ -611,6 +632,10 @@ function TemplateDialog({
   const undecided = openBrackets(t.body_markdown || '');
   const attachedIds = t.attached_template_ids ?? [];
   const attachable = library.filter((x) => x.is_active && x.id !== t.id && !attachedIds.includes(x.id));
+  const productIds = t.product_ids ?? [];
+  const addable = products.filter((p) => !productIds.includes(p.id));
+  const known = new Set(products.map((p) => p.name.trim().toLowerCase()));
+  const unknownSections = products.length ? sectionProducts(t.body_markdown || '').filter((n) => !known.has(n.toLowerCase())) : [];
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -690,11 +715,66 @@ function TemplateDialog({
               className="font-mono text-xs"
               placeholder="# Agreement&#10;&#10;Between [You] and {{counterparty.name}}..."
             />
+            <details className="text-xs text-muted-foreground" data-testid="template-tokens">
+              <summary className="cursor-pointer">Tokens the platform fills in</summary>
+              <dl className="mt-2 space-y-2">
+                {TOKEN_GROUPS.map((g) => (
+                  <div key={g.label}>
+                    <dt className="font-medium text-foreground">{g.label}</dt>
+                    {g.hint && <dd>{g.hint}</dd>}
+                    <dd className="flex flex-wrap gap-x-2 gap-y-1 pt-0.5">
+                      {g.tokens.map((token) => <code key={token}>{`{{${token}}}`}</code>)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 font-medium text-foreground">Parts that follow the products</p>
+              <p>
+                Put <code>{'{{#product Dedicated Fiber, Managed Dedicated Fiber}}'}</code> and <code>{'{{/product}}'}</code> on
+                lines of their own around a part. It is in the agreement only when the deal has one of those products, and its
+                rows are those products' lines. <code>{'{{^product Privat AI}}'}</code> does the opposite: only when the deal
+                has none of them.
+              </p>
+            </details>
+            {unknownSections.length > 0 && (
+              <p className="text-xs text-destructive" data-testid="template-unknown-products">
+                No product is called {unknownSections.map((n) => `"${n}"`).join(', ')}. That part is never in an agreement.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <Label>Comes with these products</Label>
             <p className="text-xs text-muted-foreground">
-              Tokens: <code>{'{{counterparty.name}}'}</code>, <code>{'{{counterparty.email}}'}</code>,{' '}
-              <code>{'{{today}}'}</code>, <code>{'{{start_date}}'}</code>, <code>{'{{end_date}}'}</code>,{' '}
-              <code>{'{{value}}'}</code>, <code>{'{{currency}}'}</code>, <code>{'{{title}}'}</code>
+              For a product specification and the like: an agreement on one of these products is drafted with this document
+              attached, in the agreement's language where there is one.
             </p>
+            {productIds.length > 0 && (
+              <ul className="space-y-1">
+                {productIds.map((id) => {
+                  const name = products.find((p) => p.id === id)?.name ?? 'Deleted product';
+                  return (
+                    <li key={id} className="flex items-center gap-2 rounded-md border px-3 py-1 text-sm">
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      <Button
+                        type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={`Not with ${name}`}
+                        onClick={() => set('product_ids', productIds.filter((x) => x !== id))}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {addable.length > 0 && (
+              <Select value="" onValueChange={(id) => set('product_ids', [...productIds, id])}>
+                <SelectTrigger aria-label="Add a product"><SelectValue placeholder="Add a product…" /></SelectTrigger>
+                <SelectContent>
+                  {addable.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="space-y-2 md:col-span-2">
