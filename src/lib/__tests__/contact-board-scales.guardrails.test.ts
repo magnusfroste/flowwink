@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { readAllRows } from '@/lib/read-all-rows';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
-const board = read('src/components/admin/leads/LeadKanban.tsx');
 
 describe('the contact board scales', () => {
   it('reads every contact, page by page', async () => {
@@ -27,14 +26,39 @@ describe('the contact board scales', () => {
     expect(read('src/hooks/useLeads.ts')).toMatch(/readAllRows\([\s\S]*\.range\(from, to\)/);
   });
 
-  it('a folded stage is a strip with its count, opened by a click and still a drop target', () => {
-    expect(board).toMatch(/if \(stage\.fold && !unfolded\)[\s\S]*ref=\{setNodeRef\}[\s\S]*leads\.length/);
-    expect(board).not.toContain("max-w-[140px] min-w-[140px]");
+  // 2026-12-20: the case and deal boards had the same half-done fold — a
+  // 160 px column of every closed case, and a folded deal stage that hid its
+  // drop target so a deal could not be dropped on Won or Lost at all. One
+  // set of parts for every board now.
+  const boards: Array<[string, string, string]> = [
+    ['contacts', 'src/components/admin/leads/LeadKanban.tsx', 'leads'],
+    ['cases', 'src/components/admin/tickets/TicketsKanban.tsx', 'tickets'],
+    ['deals', 'src/components/admin/DealKanban.tsx', 'deals'],
+  ];
+
+  for (const [what, file, list] of boards) {
+    const src = read(file);
+    it(`${what}: a folded stage is a strip with its count, still a drop target`, () => {
+      expect(src).toMatch(new RegExp(`if \\(stage\\.fold && !unfolded\\)[\\s\\S]*<FoldedStage[^>]*count=\\{${list}\\.length\\}[^>]*dropRef=\\{setNodeRef\\}`));
+      expect(src).not.toMatch(/(min|max)-w-\[140px\]|w-\[160px\]/);
+      expect(src).not.toContain('startCollapsed');
+    });
+
+    it(`${what}: a column has a height and draws its cards a page at a time`, () => {
+      expect(src).toContain('COLUMN_HEIGHT');
+      expect(src).toContain(`${list}.slice(0, shown)`);
+      expect(src).toMatch(new RegExp(`<ShowMore total=\\{${list}\\.length\\}`));
+    });
+  }
+
+  it('the case and deal lists are read page by page too', () => {
+    expect(read('src/hooks/useTickets.ts')).toMatch(/readAllRows\([\s\S]*\.range\(from, to\)/);
+    expect(read('src/hooks/useDeals.ts')).toMatch(/readAllRows\([\s\S]*\.range\(from, to\)/);
   });
 
-  it('a column has a height and draws its cards a page at a time', () => {
-    expect(board).toContain('max-h-[calc(100vh-14rem)]');
-    expect(board).toContain('leads.slice(0, shown)');
-    expect(board).toMatch(/Show \{Math\.min\(COLUMN_PAGE/);
+  it('every board remembers an opened stage under its own name', () => {
+    const parts = read('src/hooks/useBoardColumn.ts');
+    expect(parts).toContain('`${board}:unfolded:${stageId}`');
+    expect(read('src/components/admin/leads/LeadKanban.tsx')).toContain("useUnfolded('lead-board'");
   });
 });

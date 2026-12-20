@@ -18,6 +18,8 @@ import { usePipelineStages, getStageColor, type PipelineStage } from '@/hooks/us
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { COLUMN_HEIGHT, COLUMN_PAGE, FoldButton, FoldedStage, ShowMore } from '@/components/admin/board/BoardColumnParts';
+import { useColumnPage, useUnfolded } from '@/hooks/useBoardColumn';
 
 interface TicketsKanbanProps {
   tickets: Ticket[];
@@ -154,18 +156,30 @@ function TicketColumn({
   onTicketClick: (t: Ticket) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
+  const [unfolded, setUnfolded] = useUnfolded('ticket-board', stage.id);
+  const [shown, setShown] = useColumnPage();
+
+  // Folded (Closed, by default): its count and name as a strip, still a drop target.
+  if (stage.fold && !unfolded) {
+    return (
+      <FoldedStage name={stage.name} count={tickets.length} isOver={isOver} dropRef={setNodeRef} onOpen={() => setUnfolded(true)} />
+    );
+  }
+
+  const visible = tickets.slice(0, shown);
   return (
-    <div className={cn('w-[300px] flex-shrink-0', stage.fold && 'w-[160px]')}>
-      <Card className={cn('flex flex-col h-full', isOver && 'ring-2 ring-primary bg-primary/5')}>
+    <div className="w-[300px] flex-shrink-0">
+      <Card className={cn('flex h-full flex-col', COLUMN_HEIGHT, isOver && 'ring-2 ring-primary bg-primary/5')}>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <Badge className={getStageColor(stage, index)} variant="secondary">{stage.name}</Badge>
             <span className="text-xs font-normal text-muted-foreground">{tickets.length}</span>
+            {stage.fold && <FoldButton onFold={() => setUnfolded(false)} />}
           </CardTitle>
         </CardHeader>
         <CardContent ref={setNodeRef} className="flex-1 space-y-2 min-h-[200px] overflow-y-auto">
-          <SortableContext items={tickets.map(t => t.id)} strategy={verticalListSortingStrategy}>
-            {tickets.map(t => (
+          <SortableContext items={visible.map(t => t.id)} strategy={verticalListSortingStrategy}>
+            {visible.map(t => (
               <TicketCardDraggable key={t.id} ticket={t} onClick={() => onTicketClick(t)} />
             ))}
             {tickets.length === 0 && (
@@ -174,6 +188,7 @@ function TicketColumn({
               </div>
             )}
           </SortableContext>
+          <ShowMore total={tickets.length} shown={shown} onMore={() => setShown((n) => n + COLUMN_PAGE)} />
         </CardContent>
       </Card>
     </div>

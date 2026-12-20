@@ -3,6 +3,7 @@ import { convertAmount, type ExchangeRate } from '@/hooks/useDealsParity';
 import { logger } from '@/lib/logger';
 import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { readAllRows } from '@/lib/read-all-rows';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { addLeadActivity } from '@/lib/lead-utils';
@@ -94,18 +95,16 @@ export function useDeals(leadId?: string) {
   return useQuery({
     queryKey: ['deals', leadId],
     queryFn: async () => {
-      let query = supabase
-        .from('deals')
-        .select('*, product:products(*), lead:leads(id, name, email, company_id, tags, company:companies(id, name))')
-        .order('created_at', { ascending: false });
-
-      if (leadId) {
-        query = query.eq('lead_id', leadId);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
+      // Every deal, page by page: one request stops at 1000 rows without saying so.
+      const data = await readAllRows((from, to) => {
+        let query = supabase
+          .from('deals')
+          .select('*, product:products(*), lead:leads(id, name, email, company_id, tags, company:companies(id, name))');
+        if (leadId) {
+          query = query.eq('lead_id', leadId);
+        }
+        return query.order('created_at', { ascending: false }).order('id').range(from, to);
+      });
       return data as unknown as Deal[];
     },
   });
