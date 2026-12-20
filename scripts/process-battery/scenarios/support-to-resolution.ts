@@ -14,7 +14,8 @@ import type { Scenario, ScenarioModule } from '../lib';
  */
 async function run(s: Scenario): Promise<void> {
   // Where a person sees the outcome — proven to the screen by `npm run qa:process-views`.
-  s.shows('the case is in the ticket list', '/admin/tickets', `Battery will not charge ${s.tag}`);
+  // The case ends closed, and the board folds Closed: the table lists every case.
+  s.shows('the case is in the ticket list', '/admin/tickets?view=table', `Battery will not charge ${s.tag}`);
   // D = the latest Mon–Thu that is at least two days back: D and D+1 are business days, both inside the sweep's 7-day lookback.
   const day = (await s.one<{ d: string }>(
     `select to_char(d, 'YYYY-MM-DD') as d from generate_series(current_date - 8, current_date - 2, interval '1 day') d
