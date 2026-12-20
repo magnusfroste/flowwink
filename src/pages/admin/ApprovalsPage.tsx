@@ -1,4 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useApprovalSubjects } from '@/hooks/useApprovalSubjects';
+import { approvalSubject, approvalTypeLabel } from '@/lib/approval-subject';
 import { PendingOperationsList } from '@/components/admin/PendingOperationsList';
 import { useStagedOperationCount } from '@/hooks/useAgentAttention';
 import { useState } from 'react';
@@ -34,6 +36,7 @@ export default function ApprovalsPage() {
   const [approvalsSearch] = useSearchParams();
   const initialTab = approvalsSearch.get('tab') ?? 'pending';
   const { data: pending, isLoading: pendingLoading } = usePendingApprovals();
+  const { data: subjects } = useApprovalSubjects(pending?.filter((r) => r.entity_type !== 'agent_skill'));
   const { data: rules, isLoading: rulesLoading } = useApprovalRules();
   const { decide } = useApprovals();
   const [comment, setComment] = useState<Record<string, string>>({});
@@ -106,7 +109,7 @@ export default function ApprovalsPage() {
         <ShieldCheck className="h-8 w-8 text-primary" />
         <div>
           <h1 className="font-serif text-2xl font-bold text-foreground">Approvals</h1>
-          <p className="text-muted-foreground">Generic approval workflow used across modules</p>
+          <p className="text-muted-foreground">What waits for a yes before it happens</p>
         </div>
       </div>
 
@@ -168,6 +171,8 @@ export default function ApprovalsPage() {
             const skillName = typeof ctx.skill_name === 'string' ? ctx.skill_name : null;
             const agent = typeof ctx.agent === 'string' ? ctx.agent : null;
             const argsPreview = ctx.args ? JSON.stringify(ctx.args, null, 2) : null;
+            const subject = approvalSubject(req.entity_type, req.entity_id, subjects?.[req.entity_id]);
+            const roleLabel = ROLE_LABELS[req.required_role as AppRole] ?? req.required_role;
             return (
             <Card key={req.id}>
               {isAgentSkill ? (
@@ -179,19 +184,21 @@ export default function ApprovalsPage() {
                   context={ctx}
                 />
               ) : (
+                // What it is, in the business's words: the kind and the
+                // record's number, who it concerns, a link to the record —
+                // never the entity type key or a uuid (2026-12-20).
                 <CardHeader>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Badge variant="default">{req.entity_type}</Badge>
-                        <span className="font-mono text-xs text-muted-foreground">{req.entity_id}</span>
-                        {agent && <Badge variant="outline" className="text-xs">via {agent}</Badge>}
-                      </CardTitle>
-                      <CardDescription>
-                        {formatAmount(req.amount_cents, req.currency)} · requires <span className="font-medium">{req.required_role}</span> · requested {formatDistanceToNow(new Date(req.created_at), { addSuffix: true })}
-                      </CardDescription>
-                    </div>
-                  </div>
+                  <CardTitle className="text-base">
+                    {subject.href ? (
+                      <Link to={subject.href} className="hover:underline">{subject.title}</Link>
+                    ) : subject.title}
+                    {subject.party && <span className="font-normal text-muted-foreground"> · {subject.party}</span>}
+                  </CardTitle>
+                  <CardDescription>
+                    {req.amount_cents != null && <>{formatAmount(req.amount_cents, req.currency)} · </>}
+                    needs a yes from {req.required_role === 'admin' ? 'an admin' : `someone in ${roleLabel}`} · asked {formatDistanceToNow(new Date(req.created_at), { addSuffix: true })}
+                    {agent && <> by {agent}</>}
+                  </CardDescription>
                 </CardHeader>
               )}
               <CardContent className="space-y-3">
@@ -199,7 +206,7 @@ export default function ApprovalsPage() {
                 {isAgentSkill && <AgentSkillApprovalBody context={ctx} />}
                 {!isAgentSkill && argsPreview && (
                   <details className="rounded-md border bg-muted/30 px-3 py-2 text-xs">
-                    <summary className="cursor-pointer font-medium text-muted-foreground">Arguments</summary>
+                    <summary className="cursor-pointer font-medium text-muted-foreground">Technical details</summary>
                     <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap font-mono">{argsPreview}</pre>
                   </details>
                 )}
@@ -315,9 +322,9 @@ export default function ApprovalsPage() {
                         {rule.name}
                         {rule.description && <div className="text-xs text-muted-foreground">{rule.description}</div>}
                       </TableCell>
-                      <TableCell><Badge variant="outline">{rule.entity_type}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{approvalTypeLabel(rule.entity_type)}</Badge></TableCell>
                       <TableCell>{formatAmount(rule.amount_threshold_cents, rule.currency)}</TableCell>
-                      <TableCell><Badge>{rule.required_role}</Badge></TableCell>
+                      <TableCell><Badge>{ROLE_LABELS[rule.required_role as AppRole] ?? rule.required_role}</Badge></TableCell>
                       <TableCell>
                         <Button size="sm" variant={rule.is_active ? 'default' : 'outline'} onClick={() => toggleRule.mutate({ id: rule.id, is_active: !rule.is_active })}>
                           {rule.is_active ? 'Active' : 'Inactive'}

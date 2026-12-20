@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDistanceToNow } from 'date-fns';
+import { skillInWords } from '@/lib/approval-subject';
+import { ArgumentList } from './ArgumentList';
+import { ROLE_LABELS, type AppRole } from '@/types/cms';
 
 type Ctx = Record<string, unknown>;
 
@@ -115,29 +117,14 @@ function InstructionsDiff({ skillName, proposed }: { skillName: string; proposed
 }
 
 function ArgsFields({ args }: { args: Record<string, unknown> }) {
-  const entries = Object.entries(args).filter(
-    ([k]) => k !== 'skill_name' && k !== 'reason' && k !== 'instructions'
-  );
-  if (entries.length === 0) return null;
+  const omit = ['skill_name', 'reason', 'instructions'];
+  if (Object.keys(args).every((k) => omit.includes(k))) return null;
   return (
     <div className="rounded-md border bg-muted/20 p-3 space-y-2">
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Proposed arguments
+        What the agent wants to do
       </div>
-      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-        {entries.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="font-mono text-xs text-muted-foreground pt-0.5">{k}</dt>
-            <dd className="text-sm">
-              {typeof v === 'string' ? (
-                v
-              ) : (
-                <pre className="whitespace-pre-wrap font-mono text-xs">{JSON.stringify(v, null, 2)}</pre>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ArgumentList args={args} omit={omit} />
     </div>
   );
 }
@@ -153,29 +140,25 @@ export function AgentSkillApprovalHeader({
   const args = (context.args ?? {}) as Record<string, unknown>;
   const targetSkill = typeof args.skill_name === 'string' ? args.skill_name : null;
 
-  const title = targetSkill ?? executingSkill ?? 'agent_skill';
+  const title = skillInWords(targetSkill ?? executingSkill ?? 'agent action');
+  const roleLabel = requiredRole === 'admin' ? 'an admin' : `someone in ${ROLE_LABELS[requiredRole as AppRole] ?? requiredRole}`;
 
   return (
     <CardHeader>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <CardTitle className="text-base flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">agent_skill</Badge>
-            <span className="font-mono text-sm truncate">{title}</span>
+          {/* An agent's action in words: what it wants to do and who asks —
+              never the entity type key or the skill's snake_case name. */}
+          <CardTitle className="text-base">
+            <span className="truncate">{title}</span>
             {targetSkill && executingSkill && (
-              <Badge variant="outline" className="text-xs">
-                via {executingSkill}
-              </Badge>
-            )}
-            {agent && (
-              <Badge variant="outline" className="text-xs">
-                by {agent}
-              </Badge>
+              <span className="font-normal text-muted-foreground"> · via {skillInWords(executingSkill).toLowerCase()}</span>
             )}
           </CardTitle>
           <CardDescription>
-            Requires <span className="font-medium">{requiredRole}</span> · requested{' '}
+            An agent action · needs a yes from {roleLabel} · asked{' '}
             {formatDistanceToNow(new Date(createdAt), { addSuffix: true })}
+            {agent && <> by {agent}</>}
             {reason && <span className="ml-1">· {reason}</span>}
           </CardDescription>
         </div>
