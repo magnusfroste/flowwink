@@ -6,6 +6,8 @@
  * The database checks both; this is the browser's half of the same rules.
  */
 import { fieldKey } from '@/lib/slugify';
+import { productsInLanguage } from '../../supabase/functions/_shared/i18n/product-language';
+import type { OverlayRow } from '../../supabase/functions/_shared/i18n/resolve-page';
 
 export type DeliveryFieldType = 'text' | 'number' | 'date' | 'ip' | 'choice';
 export type DeliveryFieldKnownAt = 'order' | 'delivery';
@@ -75,4 +77,48 @@ export function deliveryFieldTraits(f: Pick<DeliveryField, 'known_at' | 'require
     f.required ? 'required' : null,
     f.customer_visible ? 'shown to the customer' : null,
   ].filter(Boolean).join(' · ');
+}
+
+/** One delivery detail as the customer portal shows it (my_service_facts). */
+export interface CustomerDeliveryFact {
+  key: string;
+  label: string;
+  type: string;
+  value: string;
+  options?: string[];
+}
+
+/** A service's details as my_service_facts answers them: written in the product's language. */
+export interface CustomerServiceFacts {
+  subscription_id: string;
+  product_id: string;
+  product_locale: string | null;
+  fields: CustomerDeliveryFact[];
+}
+
+/**
+ * The customer's details in their language: each label (and the chosen value
+ * of a choice field) from the product's published overlay, the text as written
+ * where a unit is not translated — the product rule (page-translations.md §10).
+ * Keys and the values typed in (an IP address) are facts and are never touched.
+ */
+export function customerFactsInLanguage(
+  rows: CustomerServiceFacts[],
+  lang: string | null,
+  overlays: Array<OverlayRow & { entity_id: string }>,
+  defaultLanguage: string,
+): Map<string, CustomerDeliveryFact[]> {
+  const out = new Map<string, CustomerDeliveryFact[]>();
+  for (const r of rows) {
+    const source = { id: r.product_id, locale: r.product_locale, delivery_fields: r.fields.map((f) => ({ key: f.key, label: f.label, options: f.options })) };
+    const [shown] = productsInLanguage([source], lang, overlays, defaultLanguage);
+    const translated = shown?.product.delivery_fields ?? source.delivery_fields;
+    out.set(r.subscription_id, r.fields.map((f, i) => {
+      const t = translated[i];
+      const at = f.type === 'choice' && Array.isArray(f.options) ? f.options.indexOf(f.value) : -1;
+      const value = at >= 0 && Array.isArray(t?.options) && typeof t.options[at] === 'string' ? t.options[at] : f.value;
+      return { ...f, label: t?.label || f.label, value };
+    }));
+  }
+  return out;
 }

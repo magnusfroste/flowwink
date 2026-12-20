@@ -876,7 +876,10 @@ beside its payload, so an operator branches instead of guessing:
   `service_is_delivered_with_its_facts`), whoever delivers. The customer reads
   `my_service_facts()` — customer_visible fields of their own services only.
   FlowWink holds the customer's picture of a delivery, not network
-  documentation or provisioning. No line names a product.
+  documentation or provisioning. No line names a product. A field's KEY is
+  an English id (`ip_address`); its label and choices are the product's text,
+  translated with it (units `product.delivery_field.<key>[.option.<n>]`), and
+  the portal shows them in the customer's language (`customerFactsInLanguage`).
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

@@ -10,7 +10,7 @@ import { useSiteLanguages } from '@/hooks/useSiteSettings';
 import { useEntityOverlayRows, useEntityOverlayRowsMany, useTranslationSkill, type EntityOverlayRow } from '@/hooks/usePageTranslations';
 import { useProductVariants } from '@/hooks/useProductVariants';
 import { UnitRow } from '@/components/admin/pages/PageTranslationsSheet';
-import { collectAttributeUnits, collectProductUnits, diffOverlay, type TranslationUnit } from '../../../../supabase/functions/_shared/i18n/translation-units';
+import { collectAttributeUnits, collectProductUnits, diffOverlay, type ProductLike, type TranslationUnit } from '../../../../supabase/functions/_shared/i18n/translation-units';
 
 interface ProductTranslationsPanelProps {
   product: { id: string; name: string; description?: string | null; locale?: string | null; is_active?: boolean };
@@ -58,7 +58,9 @@ export function ProductTranslationsPanel({ product, entity = 'product' }: Produc
   const skill = useTranslationSkill();
 
   const sections = useMemo<Section[]>(() => {
-    const units = collectProductUnits({ name: product.name, description: product.description }, noun);
+    // The delivery fields' labels and choices are the product's text too (what the customer reads in the portal).
+    const deliveryFields = (product as { delivery_fields?: ProductLike['delivery_fields'] }).delivery_fields;
+    const units = collectProductUnits({ name: product.name, description: product.description, delivery_fields: deliveryFields }, noun);
     const own: Section = { entity, id: product.id, title: null, idArg, units, overlay: overlays.find((o) => o.locale === locale) ?? null };
     const attrs: Section[] = attributes.map((a) => ({
       entity: 'product_attribute',
@@ -70,7 +72,7 @@ export function ProductTranslationsPanel({ product, entity = 'product' }: Produc
     }));
     return [own, ...attrs];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.id, product.name, product.description, noun, entity, overlays, attributes, attrOverlays, locale]);
+  }, [product, noun, entity, overlays, attributes, attrOverlays, locale]);
 
   const diffs = sections.map((s) => diffOverlay(s.units, s.overlay?.strings ?? null));
   const unitsTotal = sections.reduce((n, s) => n + s.units.length, 0);

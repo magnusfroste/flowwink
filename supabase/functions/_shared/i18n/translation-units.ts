@@ -210,6 +210,8 @@ export function collectPostUnits(post: PostLike): TranslationUnit[] {
 export interface ProductLike {
   name?: string | null;
   description?: string | null;
+  /** What each delivery of the product carries — its labels and choices are text a customer reads. */
+  delivery_fields?: Array<{ key?: string | null; label?: string | null; options?: unknown }> | null;
 }
 
 /**
@@ -227,6 +229,19 @@ export function collectProductUnits(row: ProductLike, prefix: 'product' | 'categ
   };
   text(`${prefix}.name`, row.name, ['name']);
   text(`${prefix}.description`, row.description, ['description']);
+  // A delivery field's label and its choices, keyed by the field's key (and
+  // the choice's place), so the customer reads "IP address" or "IP-adress" in
+  // their own language. The key and the stored values are facts, not text.
+  if (prefix === 'product' && Array.isArray(row.delivery_fields)) {
+    row.delivery_fields.forEach((f, i) => {
+      const key = typeof f?.key === 'string' ? f.key.trim() : '';
+      if (!key) return;
+      text(`product.delivery_field.${key}`, f.label, ['delivery_fields', i, 'label']);
+      if (Array.isArray(f.options)) {
+        f.options.forEach((o, j) => text(`product.delivery_field.${key}.option.${j}`, o, ['delivery_fields', i, 'options', j]));
+      }
+    });
+  }
   return out;
 }
 

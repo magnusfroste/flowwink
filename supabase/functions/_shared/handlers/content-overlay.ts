@@ -51,7 +51,7 @@ const SOURCE_COLUMNS: Record<ContentEntity, string> = {
   // A product has no slug: its id is its address; its name is what a caller
   // may hold instead of the id. is_active plays status (an archived product
   // is 'draft' to the publish rule and to the public-read policy).
-  product: 'id, name, description, is_active, locale',
+  product: 'id, name, description, delivery_fields, is_active, locale',
   product_category: 'id, slug, name, description, is_active, locale',
   // A variant attribute with its values — one source row, units attribute.name and attribute.value.<id>.
   product_attribute: 'id, name, locale, product_attribute_values(id, value, sort_order)',

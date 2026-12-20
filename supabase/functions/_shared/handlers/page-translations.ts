@@ -16,7 +16,7 @@
  * Design: docs/architecture/page-translations.md §5.4, §8 step 3.
  */
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { collectPostUnits, collectUnits, diffOverlay, isTiptapDoc, type ContentEntity, type OverlayEntry, collectAttributeUnits, collectProductUnits } from '../i18n/translation-units.ts';
+import { collectPostUnits, collectUnits, diffOverlay, isTiptapDoc, type ContentEntity, type OverlayEntry, collectAttributeUnits, collectProductUnits, type ProductLike } from '../i18n/translation-units.ts';
 import { coverageOf } from '../i18n/overlay-write.ts';
 import { pairSiblingUnits } from '../i18n/convert-siblings.ts';
 import {
@@ -497,14 +497,14 @@ export async function handleListStaleTranslations(supabase: SupabaseClient, args
     if (only && only !== pe) continue;
     const { data: prows, error: pErr } = await supabase
       .from(pe === 'product' ? 'products' : 'product_categories')
-      .select(pe === 'product' ? 'id, name, description, locale' : 'id, slug, name, description, locale')
+      .select(pe === 'product' ? 'id, name, description, delivery_fields, locale' : 'id, slug, name, description, locale')
       .eq('is_active', true);
     if (pErr) {
       if (isMissingRelation(pErr)) continue;
       return { success: false, error: `${pe} read failed: ${pErr.message}` };
     }
     const byKey = await overlayMap(pe);
-    for (const r of (prows ?? []) as unknown as Array<{ id: string; slug?: string; name: string; description: string | null; locale: string | null }>) {
+    for (const r of (prows ?? []) as unknown as Array<{ id: string; slug?: string; name: string; description: string | null; locale: string | null; delivery_fields?: ProductLike['delivery_fields'] }>) {
       report(pe, { id: r.id, slug: r.slug ?? r.name, units: collectProductUnits(r, pe === 'product' ? 'product' : 'category') }, byKey, String(r.locale ?? langs.default).toLowerCase());
     }
   }
