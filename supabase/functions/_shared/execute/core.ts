@@ -9133,6 +9133,8 @@ async function executeProductsAction(
       // untracked to the storefront, the low-stock alert and the reorder loop.
       track_inventory, low_stock_threshold, allow_backorder, stock_quantity,
       barcode, cost_cents, category_id, available_in_pos,
+      // What each delivery of the product carries (the row's trigger checks it).
+      delivery_fields,
       // Languages to translate name + description into, as published overlays
       // (§10): ["sv","de"] or "all" (every enabled language but the source).
       languages,
@@ -9148,6 +9150,7 @@ async function executeProductsAction(
     // defaults (track_inventory false, low_stock_threshold 5, allow_backorder
     // false) and an explicit undefined would fight them.
     if (track_inventory !== undefined) insertData.track_inventory = track_inventory;
+    if (delivery_fields !== undefined) insertData.delivery_fields = delivery_fields;
     if (low_stock_threshold !== undefined) insertData.low_stock_threshold = low_stock_threshold;
     if (allow_backorder !== undefined) insertData.allow_backorder = allow_backorder;
     if (stock_quantity !== undefined) insertData.stock_quantity = stock_quantity;
@@ -9277,7 +9280,7 @@ async function executeProductsAction(
   if (action === 'get') {
     const product_id = await resolveProductId(supabase, args);
     const { data, error } = await supabase.from('products')
-      .select('id, name, description, price_cents, currency, type, is_active, stock_quantity, track_inventory, low_stock_threshold, allow_backorder, cost_cents, barcode, category_id, image_url, weight_grams, stripe_price_id, created_at, updated_at')
+      .select('id, name, description, price_cents, currency, type, is_active, stock_quantity, track_inventory, low_stock_threshold, allow_backorder, cost_cents, barcode, category_id, image_url, weight_grams, delivery_fields, stripe_price_id, created_at, updated_at')
       .eq('id', product_id).maybeSingle();
     if (error) throw new Error(`Get product failed: ${error.message}`);
     if (!data) throw new Error(`Product ${product_id} not found`);

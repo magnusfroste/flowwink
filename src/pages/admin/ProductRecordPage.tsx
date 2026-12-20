@@ -32,6 +32,7 @@ import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
 import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimeline';
 import { ProductDialog } from '@/components/admin/ProductDialog';
+import { ProductDeliveryFields } from '@/components/admin/products/ProductDeliveryFields';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
@@ -370,6 +371,8 @@ export default function ProductRecordPage() {
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{p.description}</p>
               </section>
             )}
+
+            <ProductDeliveryFields productId={p.id} raw={(p as Product & { delivery_fields?: unknown }).delivery_fields} canEdit={isWriter} />
 
             {services.length > 0 && (
               <section data-product-services>

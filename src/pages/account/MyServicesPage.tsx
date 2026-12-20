@@ -33,6 +33,13 @@ interface Service {
   next_invoice_date: string | null;
 }
 
+/** A delivery detail the business marked for the customer to see. */
+interface DeliveryFact {
+  label: string;
+  type: string;
+  value: string;
+}
+
 const STATUS_STYLE: Record<string, string> = {
   active: 'bg-success/10 text-success',
   provisioning: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
@@ -58,6 +65,18 @@ export default function MyServicesPage() {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []) as Service[];
+    },
+  });
+
+  // What the business filled in about each delivery and marked for the
+  // customer to see (an IP address, a hand-over point) — their own only.
+  const { data: deliveryFacts = new Map<string, DeliveryFact[]>() } = useQuery({
+    queryKey: ['my-service-facts'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_service_facts' as never);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as Array<{ subscription_id: string; fields: DeliveryFact[] }>;
+      return new Map(rows.map((r) => [r.subscription_id, r.fields]));
     },
   });
 
@@ -123,6 +142,17 @@ export default function MyServicesPage() {
                     <CalendarClock className="h-3.5 w-3.5" /> {t('account.services.nextInvoice', 'Next invoice')}
                   </span>
                   <span>{formatDate(s.next_invoice_date || s.current_period_end)}</span>
+                </div>
+              )}
+              {(deliveryFacts.get(s.id) ?? []).length > 0 && (
+                <div className="space-y-1.5 border-t pt-3" data-my-service-delivery>
+                  <p className="text-xs font-medium text-muted-foreground">{t('account.services.delivery', 'Your delivery')}</p>
+                  {(deliveryFacts.get(s.id) ?? []).map((f) => (
+                    <div key={f.label} className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">{f.label}</span>
+                      <span className={f.type === 'ip' ? 'font-mono text-right break-all' : 'text-right break-words'}>{f.value}</span>
+                    </div>
+                  ))}
                 </div>
               )}
               {s.status === 'provisioning' && (

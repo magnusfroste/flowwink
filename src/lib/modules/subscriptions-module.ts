@@ -264,7 +264,56 @@ const SUBSCRIPTIONS_SKILLS: SkillSeed[] = [
         },
       },
     },
-    instructions: 'Only a person who knows can say that a service is delivered: never conclude it from an agreement or a date. The answer says what happened to the invoicing under billing: started (the first invoice is made the next morning and e-mailed to the customer), joins (the agreement already invoices: this service is on the next invoice, from its delivery day), off, no_recurring_fee, invoicing_off, agreement_not_active. An agreement with a later billing_next_date keeps it. Delivery cannot be undone.',
+    instructions: 'Only a person who knows can say that a service is delivered: never conclude it from an agreement or a date. A product that defines required delivery fields is not delivered while one is empty: the call is refused naming them — fill them in with set_service_delivery_facts first. The answer says what happened to the invoicing under billing: started (the first invoice is made the next morning and e-mailed to the customer), joins (the agreement already invoices: this service is on the next invoice, from its delivery day), off, no_recurring_fee, invoicing_off, agreement_not_active. An agreement with a later billing_next_date keeps it. Delivery cannot be undone.',
+  },
+  {
+    name: 'set_service_delivery_facts',
+    description: 'Fill in a service\'s delivery details — the fields its product defines (delivery_fields), such as an assigned IP address, gateway, subnet, DNS servers or a hand-over point. Use when: a technician or the customer gives the values of a delivery ("the customer got 192.0.2.10/30, gateway .9"), or before mark_service_delivered refuses for missing details. NOT for: defining which fields a product has (manage_product delivery_fields), network provisioning or documentation.',
+    category: 'commerce',
+    handler: 'rpc:set_service_delivery_facts',
+    scope: 'internal',
+    trust_level: 'notify',
+    tool_definition: {
+      type: 'function',
+      risk: 'low',
+      reversible: true,
+      reversal: 'set_service_delivery_facts with the earlier value, or an empty value to clear the field',
+      function: {
+        name: 'set_service_delivery_facts',
+        description: 'Merge values into a service\'s delivery details, by field key. An empty value clears that field.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_subscription_id: { type: 'string', description: 'UUID of the service (subscription)' },
+            p_facts: { type: 'object', description: 'Field key → value, e.g. {"ip_address": "192.0.2.10/30", "gateway": "192.0.2.9"}. get_service_delivery_facts lists the keys.' },
+          },
+          required: ['p_subscription_id', 'p_facts'],
+        },
+      },
+    },
+    instructions: 'The keys are the product\'s delivery_fields (get_service_delivery_facts answers them with their type and current value). Values are checked by type: ip takes an address or network, several separated by commas (DNS); number, date (YYYY-MM-DD) and choice (one of its options) likewise; a key the product does not have is refused and the answer names the keys it has. Values are merged: only the keys you send change. The answer is the service\'s fields with values and missing_for_delivery — the required fields still empty, which keep mark_service_delivered from delivering. Fields marked customer_visible are shown to the customer in the portal.',
+  },
+  {
+    name: 'get_service_delivery_facts',
+    description: 'Read a service\'s delivery details: every field its product defines, with type, whether it is required and shown to the customer, and its value. Use when: someone asks what IP, gateway or hand-over point a customer\'s service has, or before filling the details in. NOT for: listing services (list_subscriptions), the product\'s definition alone (manage_product get).',
+    category: 'commerce',
+    handler: 'rpc:service_delivery_facts',
+    scope: 'internal',
+    trust_level: 'auto',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'get_service_delivery_facts',
+        description: 'A service\'s delivery fields with their values, and which required ones are still empty.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_subscription_id: { type: 'string', description: 'UUID of the service (subscription)' },
+          },
+          required: ['p_subscription_id'],
+        },
+      },
+    },
   },
   {
     name: 'create_manual_subscription',

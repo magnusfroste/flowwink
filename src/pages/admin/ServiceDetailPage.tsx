@@ -33,6 +33,7 @@ import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
 import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimeline';
 import { ChangePlanDialog } from '@/components/admin/subscriptions/ChangePlanDialog';
 import { DeliverServiceDialog } from '@/components/admin/subscriptions/DeliverServiceDialog';
+import { ServiceDeliveryDetails } from '@/components/admin/subscriptions/ServiceDeliveryDetails';
 import { UsageDialog } from '@/components/admin/subscriptions/UsageDialog';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
@@ -446,6 +447,8 @@ export default function ServiceDetailPage() {
                 )}
               </dl>
             </section>
+
+            <ServiceDeliveryDetails subscriptionId={sub.id} canEdit={isWriter} />
 
             {contract && (
               <section>

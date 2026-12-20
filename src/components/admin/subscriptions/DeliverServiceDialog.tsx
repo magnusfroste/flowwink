@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { deliveryOutcome, type DeliveryAnswer } from '@/lib/service-delivery';
+import { saveServiceDelivery, useServiceDelivery } from '@/hooks/useServiceDelivery';
+import { DeliveryFieldInputs } from '@/components/admin/subscriptions/ServiceDeliveryDetails';
 
 /** The automation that tells the customer; the dialog says so only while it is on. */
 const DELIVERY_NOTICE = 'Delivery notice to the customer';
@@ -45,11 +47,27 @@ export function DeliverServiceDialog({ service, open, onOpenChange }: Props) {
       return data?.enabled === true;
     },
   });
+  // The product's delivery fields: asked for here, saved before the delivery —
+  // a required one left empty is refused by the database, whoever delivers.
+  const { data: delivery } = useServiceDelivery(service.id, open);
+  const [facts, setFacts] = useState<Record<string, string> | null>(null);
+  const fields = delivery?.fields ?? [];
+  const shown = facts ?? Object.fromEntries(fields.map((f) => [f.key, f.value ?? '']));
+  const stillMissing = fields.filter((f) => f.required && !(shown[f.key] ?? '').trim()).map((f) => f.key);
   const daysBack = day ? Math.round((Date.parse(businessToday()) - Date.parse(day)) / 86_400_000) : 0;
   const customer = service.customer_name ?? service.customer_email ?? null;
 
   const deliver = async () => {
     setSaving(true);
+    if (facts) {
+      try {
+        await saveServiceDelivery(service.id, facts);
+      } catch (e) {
+        setSaving(false);
+        toast.error((e as Error).message);
+        return;
+      }
+    }
     const { data, error } = await supabase.rpc('mark_service_delivered' as never, {
       p_subscription_id: service.id, p_delivered_on: day || null, p_start_billing: startBilling,
     } as never);
@@ -59,6 +77,7 @@ export function DeliverServiceDialog({ service, open, onOpenChange }: Props) {
     onOpenChange(false);
     await Promise.all(['subscriptions', 'subscription-metrics', 'contracts', 'contract-invoice-preview', 'deal']
       .map((key) => qc.invalidateQueries({ queryKey: [key] })));
+    qc.invalidateQueries({ queryKey: ['service-delivery', service.id] });
   };
 
   return (
@@ -71,6 +90,13 @@ export function DeliverServiceDialog({ service, open, onOpenChange }: Props) {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {fields.length > 0 && (
+            <div className="space-y-2" data-delivery-fields>
+              <p className="text-sm font-medium">Delivery details</p>
+              <DeliveryFieldInputs fields={fields} values={shown} missing={stillMissing}
+                onChange={(k, v) => setFacts({ ...shown, [k]: v })} />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="delivered-on">Delivered on</Label>
             <Input id="delivered-on" type="date" value={day} max={businessToday()} onChange={(e) => setDay(e.target.value)} />
@@ -94,7 +120,7 @@ export function DeliverServiceDialog({ service, open, onOpenChange }: Props) {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={deliver} disabled={saving || !day}>Mark as delivered</Button>
+          <Button onClick={deliver} disabled={saving || !day || stillMissing.length > 0}>Mark as delivered</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
