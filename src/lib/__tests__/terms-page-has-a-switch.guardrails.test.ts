@@ -18,10 +18,10 @@ const latest = (fn: string) => {
 };
 
 describe('a document can be put on the terms page and taken off it', () => {
-  it('in the admin: the switch is in the editor, saved, and shown on the card', () => {
+  it('in the admin: the switch is in the settings, saved, and told under the name', () => {
     const page = read('src/pages/admin/ContractTemplatesPage.tsx');
-    expect(page).toMatch(/set\('is_public', v\)/);
-    expect(page).toMatch(/is_public: !!tpl\.is_public/);
+    expect(read('src/components/admin/contracts/templates/TemplateParts.tsx')).toMatch(/set\('is_public', v\)/);
+    expect(read('src/hooks/useContractTemplates.ts')).toMatch(/is_public: !!tpl\.is_public/);
     expect(page).toContain('On the terms page');
   });
 
