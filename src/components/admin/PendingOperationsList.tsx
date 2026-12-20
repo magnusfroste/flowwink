@@ -1,4 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { skillInWords } from '@/lib/approval-subject';
+import { ArgumentList } from '@/components/admin/approvals/ArgumentList';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -124,9 +126,9 @@ export function PendingOperationsList() {
               <div key={op.id} className="border rounded-md p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline">{op.skill_name}</Badge>
+                    <span className="text-sm font-medium">{skillInWords(op.skill_name)}</span>
                     <Badge variant={op.risk_level === 'high' ? 'destructive' : op.risk_level === 'medium' ? 'default' : 'secondary'}>
-                      {op.risk_level}
+                      {op.risk_level} risk
                     </Badge>
                     {op.period_status && (
                       <Badge variant={op.period_status === 'locked' ? 'destructive' : 'outline'}>
@@ -139,7 +141,13 @@ export function PendingOperationsList() {
                 {op.skill_name === 'manage_journal_entry' ? (
                   renderJournalEntry(op)
                 ) : (
-                  <pre className="text-xs bg-muted/50 p-2 rounded overflow-auto max-h-48">{JSON.stringify(op.preview ?? op.args, null, 2)}</pre>
+                  <div className="rounded bg-muted/50 p-2">
+                    {(op.preview ?? op.args) && typeof (op.preview ?? op.args) === 'object' && !Array.isArray(op.preview ?? op.args) ? (
+                      <ArgumentList args={(op.preview ?? op.args) as Record<string, unknown>} />
+                    ) : (
+                      <pre className="text-xs overflow-auto max-h-48">{JSON.stringify(op.preview ?? op.args, null, 2)}</pre>
+                    )}
+                  </div>
                 )}
                 <div className="flex gap-2">
                   <Button size="sm" variant="default" onClick={() => approve.mutate(op.id)}>
