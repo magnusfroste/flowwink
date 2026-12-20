@@ -112,6 +112,11 @@ Browse products in the catalog (visitor-facing, read-only).
               type: 'boolean',
               description: 'update: re-translate the units a changed name/description made stale in every existing overlay (default true). false leaves the overlays as they are — mark them by hand with set_translation.',
             },
+            delivery_fields: {
+              type: 'array',
+              description: 'create/update: what each delivery of the product carries — the fields a delivered service holds per customer (an assigned IP, a gateway, a hand-over point). [{label, key?, type: text|number|date|ip|choice, options? (choice), known_at: order|delivery, required, customer_visible}]. The whole list is replaced; key defaults from the label. Values are filled in per service with set_service_delivery_facts.',
+              items: { type: 'object' },
+            },
             weight_grams: {
               type: 'number',
               description: 'Product weight in grams. Omit/null = non-shippable (service/digital). A weighted product participates in the checkout shipping calculation.',
@@ -173,6 +178,7 @@ Manages products in the catalog: list, get, create, update, archive, delete.
 - archive sets is_active=false: the product leaves browse_products, list_stock and the low-stock loop, but every order line, stock move and quote keeps its reference. Reactivate with update + is_active:true.
 - delete is a HARD delete for a product with no history (a typo, a duplicate, a test row). Once the product appears in order lines, stock moves, quotes, purchase orders, returns, POS sales, subscriptions or manufacturing orders the delete is refused with the counts — archive instead.
 - SKU lives on variants, not products — use manage_variant (p_sku) for it.
+- delivery_fields is the product manager's schema of a delivery: what each customer's service of the product holds (IP address, gateway, subnet, DNS, hand-over point …). Variants are what the buyer chooses; delivery fields are what the delivery is. type ip takes an address or network; required fields must be filled in (set_service_delivery_facts) before the service can be marked delivered; customer_visible fields show in the customer portal. known_at: order (known when sold) or delivery (set when delivered, the default).
 - weight_grams drives shipping at checkout: carts with any weighted product require a delivery address and get carrier options from the shipping_rates weight bands.
 - Use manage_inventory for stock levels.`,
   },

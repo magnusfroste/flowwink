@@ -864,6 +864,19 @@ beside its payload, so an operator branches instead of guessing:
   `preview_contract_invoice` and both sweeps: a new reader asks it. The invoice
   raises `contract.invoiced`, and the automation mails it once
   (`send_contract_invoice`, stamp `invoices.emailed_at`).
+- **A delivery carries its details (2026-12-20).** A product says what it is
+  and what the buyer chooses (variants); `products.delivery_fields` says what
+  each DELIVERY of it holds — `[{key, label, type text|number|date|ip|choice,
+  options, known_at order|delivery, required, customer_visible}]`, checked by
+  the row's trigger (`_normalize_delivery_fields`). The values are the
+  customer's, on the service: `service_delivery_facts`, written only through
+  `set_service_delivery_facts` (merges, checks each value by type, refuses a
+  key the product lacks), read by `get_service_delivery_facts`. A required
+  field left empty keeps a service from leaving `provisioning` (trigger
+  `service_is_delivered_with_its_facts`), whoever delivers. The customer reads
+  `my_service_facts()` — customer_visible fields of their own services only.
+  FlowWink holds the customer's picture of a delivery, not network
+  documentation or provisioning. No line names a product.
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run
