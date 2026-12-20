@@ -500,6 +500,7 @@ export const contractsModule = defineModule<ContractsInput, ContractsOutput>({
     tables: [
       'contract_signatures',
       'contract_versions',
+      'contract_template_versions',
       'contract_documents',
       'contracts',
       'contract_templates',

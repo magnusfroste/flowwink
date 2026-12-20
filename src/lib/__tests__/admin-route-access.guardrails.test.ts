@@ -199,6 +199,7 @@ describe('the sales role reaches every step of the sale', () => {
     '/admin/contacts', '/admin/contacts/c1', '/admin/companies', '/admin/deals', '/admin/deals/d1',
     '/admin/activities', '/admin/quotes', '/admin/quotes/b845ddb5-cecf-450e-9cd7-244299580b41',
     '/admin/quotes/templates', '/admin/contracts', '/admin/contracts/k1', '/admin/contracts/templates',
+    '/admin/contracts/templates/b845ddb5-cecf-450e-9cd7-244299580b41',
     '/admin/products', '/admin/subscriptions',
   ])('sales opens %s', (path) => {
     expect(isRouteAllowed(path, opticSales)).toBe(true);

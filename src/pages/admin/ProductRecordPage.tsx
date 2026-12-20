@@ -420,7 +420,7 @@ export default function ProductRecordPage() {
                 <ul className="space-y-1.5 text-[15px]">
                   {documents.map((d) => (
                     <li key={d.id}>
-                      <Link to="/admin/contracts/templates" className="underline">{d.name}</Link>
+                      <Link to={`/admin/contracts/templates/${d.id}`} className="underline">{d.name}</Link>
                       <span className="text-[13px] text-muted-foreground"> · {d.language}{d.is_active ? '' : ' · inactive'}</span>
                     </li>
                   ))}

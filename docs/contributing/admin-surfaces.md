@@ -194,6 +194,15 @@ recurrence, links and packages in the side panel
 (`field-service/ServiceOrderParts.tsx`). The next step — Schedule or Complete —
 is the primary action; Cancel order is last in the number's menu. The
 five-tab dialog is gone.
+**A contract template is a record (2026-12-20).**
+`/admin/contracts/templates/:id` (`ContractTemplatesPage`): the library on the
+left (name and one line, search first, type and language filter it), the text
+in the middle, read by default, Edit turns it into the editor; Details holds
+Settings · Comes with these products · Always attached · Tokens and Ask;
+Activity holds Versions (`contract_template_versions`, written by the row's
+trigger whoever saves; a restore is a new version) and the agreements drafted
+from it. The dialog is gone; the old `?template=<id>` link leads to the
+address. Delete is last in the name's menu.
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
 `ChatShell`'s `session` slot) — new, rename, copy link where the surface has
