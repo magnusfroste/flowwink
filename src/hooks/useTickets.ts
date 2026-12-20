@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { readAllRows } from '@/lib/read-all-rows';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -111,17 +112,16 @@ export function useTickets(statusFilter?: TicketStatus[]) {
   return useQuery({
     queryKey: ['tickets', statusFilter],
     queryFn: async () => {
-      let query = supabase
-        .from('tickets')
-        .select('*, leads(id, name, email), companies(id, name)')
-        .order('created_at', { ascending: false });
-
-      if (statusFilter && statusFilter.length > 0) {
-        query = query.in('status', statusFilter);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
+      // Every case, page by page: one request stops at 1000 rows without saying so.
+      const data = await readAllRows((from, to) => {
+        let query = supabase
+          .from('tickets')
+          .select('*, leads(id, name, email), companies(id, name)');
+        if (statusFilter && statusFilter.length > 0) {
+          query = query.in('status', statusFilter);
+        }
+        return query.order('created_at', { ascending: false }).order('id').range(from, to);
+      });
 
       return (data as unknown as Array<Record<string, unknown>>).map((t) => ({
         ...t,

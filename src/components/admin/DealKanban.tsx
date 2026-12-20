@@ -25,6 +25,8 @@ import { useUpdateDeal, useDealValue, type Deal, type DealStage } from '@/hooks/
 import { usePipelineStages, getStageColor, type PipelineStage } from '@/hooks/usePipelineStages';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
+import { COLUMN_HEIGHT, COLUMN_PAGE, FoldButton, FoldedStage, ShowMore } from '@/components/admin/board/BoardColumnParts';
+import { useColumnPage, useUnfolded } from '@/hooks/useBoardColumn';
 import { LostReasonDialog } from './crm/LostReasonDialog';
 import { formatTotals, sumByCurrency, type CurrencyTotals } from '@/lib/currency-totals';
 
@@ -48,28 +50,38 @@ interface KanbanColumnProps {
   index: number;
   deals: Deal[];
   totalValue: CurrencyTotals;
-  startCollapsed: boolean;
 }
 
-function KanbanColumn({ stage, index, deals, totalValue, startCollapsed }: KanbanColumnProps) {
+function KanbanColumn({ stage, index, deals, totalValue }: KanbanColumnProps) {
   const { formatCurrency } = usePlatformFormat();
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
-  const [collapsed, setCollapsed] = useState(startCollapsed);
+  const [unfolded, setUnfolded] = useUnfolded('deal-board', stage.id);
+  const [shown, setShown] = useColumnPage();
   const isClosed = stage.is_won || stage.is_lost;
   const limit = WIP_LIMITS[stage.key] ?? 0;
   const overLimit = !isClosed && limit > 0 && deals.length > limit;
   const atLimit = !isClosed && limit > 0 && deals.length === limit;
 
+  // Folded (Won, Lost by default): its count and name as a strip — still a
+  // place to drop a deal (a lost reason is asked for); a click opens it.
+  if (stage.fold && !unfolded) {
+    return (
+      <FoldedStage name={stage.name} count={deals.length} isOver={isOver} dropRef={setNodeRef} onOpen={() => setUnfolded(true)} />
+    );
+  }
+
+  const visible = deals.slice(0, shown);
   return (
-    <div className={cn('flex flex-col min-w-[280px] max-w-[320px] flex-1', collapsed && 'max-w-[140px] min-w-[140px]')}>
+    <div className="flex flex-col min-w-[280px] max-w-[320px] flex-1">
       <Card className={cn(
         'flex flex-col h-full transition-colors',
+        COLUMN_HEIGHT,
         isOver && 'ring-2 ring-primary bg-primary/5',
         overLimit && 'ring-2 ring-destructive/60'
       )}>
-        <CardHeader className="pb-2 cursor-pointer" onClick={() => setCollapsed(c => !c)}>
+        <CardHeader className="pb-2">
           <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2 min-w-0">
+            <CardTitle className="text-sm font-medium flex items-center gap-2 min-w-0 flex-1">
               <Badge className={getStageColor(stage, index)} variant="secondary">
                 {stage.name}
               </Badge>
@@ -79,38 +91,38 @@ function KanbanColumn({ stage, index, deals, totalValue, startCollapsed }: Kanba
               )}>
                 {deals.length}{limit > 0 ? ` / ${limit}` : ''}
               </span>
+              {stage.fold && <FoldButton onFold={() => setUnfolded(false)} />}
             </CardTitle>
           </div>
-          {!collapsed && !isClosed && [...totalValue.values()].some((v) => v > 0) && (
+          {!isClosed && [...totalValue.values()].some((v) => v > 0) && (
             <p className="text-xs text-muted-foreground">{formatTotals(totalValue, formatCurrency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
           )}
-          {!collapsed && overLimit && (
+          {overLimit && (
             <p className="text-[11px] text-destructive font-medium">Over WIP limit</p>
           )}
-          {!collapsed && atLimit && !overLimit && (
+          {atLimit && !overLimit && (
             <p className="text-[11px] text-warning">At WIP limit</p>
           )}
         </CardHeader>
-        {!collapsed && (
-          <CardContent
-            ref={setNodeRef}
-            className="flex-1 space-y-2 min-h-[200px] overflow-y-auto"
+        <CardContent
+          ref={setNodeRef}
+          className="flex-1 space-y-2 min-h-[200px] overflow-y-auto"
+        >
+          <SortableContext
+            items={visible.map(d => d.id)}
+            strategy={verticalListSortingStrategy}
           >
-            <SortableContext
-              items={deals.map(d => d.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {deals.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-8">
-                  <Briefcase className="h-6 w-6 mb-2 opacity-40" />
-                  <p className="text-xs">No deals</p>
-                </div>
-              ) : (
-                deals.map(deal => <DealKanbanCard key={deal.id} deal={deal} />)
-              )}
-            </SortableContext>
-          </CardContent>
-        )}
+            {deals.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-8">
+                <Briefcase className="h-6 w-6 mb-2 opacity-40" />
+                <p className="text-xs">No deals</p>
+              </div>
+            ) : (
+              visible.map(deal => <DealKanbanCard key={deal.id} deal={deal} />)
+            )}
+          </SortableContext>
+          <ShowMore total={deals.length} shown={shown} onMore={() => setShown((n) => n + COLUMN_PAGE)} />
+        </CardContent>
       </Card>
     </div>
   );
@@ -229,7 +241,6 @@ export function DealKanban({ deals, isLoading, onStageChanged }: DealKanbanProps
             index={idx}
             deals={dealsByStage[stage.id] ?? []}
             totalValue={totals[stage.id] ?? new Map()}
-            startCollapsed={stage.fold}
           />
         ))}
       </div>
