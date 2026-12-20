@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useIsModuleEnabled } from '@/hooks/useModules';
 import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
@@ -14,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Coins } from 'lucide-react';
 import { JournalTab } from '@/components/admin/accounting/JournalTab';
 import { LedgerTab } from '@/components/admin/accounting/LedgerTab';
 import { OpeningBalancesTab } from '@/components/admin/accounting/OpeningBalancesTab';
@@ -96,6 +97,7 @@ export default function AccountingPage() {
   };
   const go = (id: string) => ALL_IDS.has(id as TabId) && setTab(id as TabId);
   const [showCreate, setShowCreate] = useState(false);
+  const multiCurrency = useIsModuleEnabled('multiCurrency');
 
   useOpenOnQueryParam('new', '1', () => setShowCreate(true));
 
@@ -112,7 +114,16 @@ export default function AccountingPage() {
           title="Accounting"
           description="Double-entry bookkeeping, ledgers and financial reports"
         >
-          <FiscalYearSelector />
+          <div className="flex items-center gap-2">
+            {multiCurrency && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/admin/currencies">
+                  <Coins className="h-4 w-4 mr-1" /> Currencies
+                </Link>
+              </Button>
+            )}
+            <FiscalYearSelector />
+          </div>
         </AdminPageHeader>
 
             <div className="flex items-center gap-2 flex-wrap mb-4">

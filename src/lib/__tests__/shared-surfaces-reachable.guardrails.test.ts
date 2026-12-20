@@ -122,13 +122,17 @@ describe('roles live in data, not in the nav', () => {
   // every misplacement bug this file guards against. One deliberate exception:
   // FlowChat is admin-gated because its backend (agent-operate) runs skills
   // with the service role and enforces has_role(admin) itself — the nav states
-  // what the engine enforces.
-  it('no nav entry carries allowedRoles except FlowChat', () => {
+  // what the engine enforces. The second (2026-12-20): Automations — the
+  // policy "Admins can manage automations" is the only write a session has
+  // on agent_automations (has_role admin), so a colleague could open the page
+  // and change nothing. The nav states that too.
+  const ENGINE_ENFORCED_ADMIN = new Set(['FlowChat', 'Automations']);
+  it('no nav entry carries allowedRoles except the engine-enforced ones', () => {
     const offenders: string[] = [];
     for (const group of navigationGroups) {
       if ((group as { allowedRoles?: unknown[] }).allowedRoles?.length) offenders.push(`group "${group.label}"`);
       for (const item of group.items) {
-        if (item.allowedRoles?.length && item.name !== 'FlowChat') offenders.push(`${item.name} in "${group.label}"`);
+        if (item.allowedRoles?.length && !ENGINE_ENFORCED_ADMIN.has(item.name)) offenders.push(`${item.name} in "${group.label}"`);
       }
     }
     expect(offenders, `hardcoded role lists found: ${offenders.join(', ')}`).toEqual([]);

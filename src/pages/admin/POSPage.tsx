@@ -22,7 +22,7 @@ import {
   lookupPosProduct,
   type PosSaleLine, type PosPayment, type PosProduct, type PosSale,
 } from '@/hooks/usePOS';
-import { Plus, Trash2, Receipt, Banknote, CreditCard, Smartphone, Search, X, Settings, ScanBarcode, FileText, Undo2 } from 'lucide-react';
+import { Plus, Trash2, Receipt, Banknote, CreditCard, Smartphone, Search, X, Settings, ScanBarcode, FileText, Undo2, ShieldCheck } from 'lucide-react';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { GiftCardsTab } from '@/components/admin/pos/GiftCardsTab';
 import { LoyaltyTab } from '@/components/admin/pos/LoyaltyTab';
@@ -230,6 +230,11 @@ export default function POSPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/admin/pos/audit">
+                <ShieldCheck className="h-4 w-4 mr-1" /> Audit
+              </Link>
+            </Button>
             {registers && registers.length > 0 && (
               <Select value={effectiveRegisterId} onValueChange={setRegisterId}>
                 <SelectTrigger className="w-[200px]"><SelectValue placeholder="Register" /></SelectTrigger>

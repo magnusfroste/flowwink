@@ -76,6 +76,13 @@ export type NavItem = {
   featureFlag?: string;
   /** Functional roles allowed to see this item. Admin always sees everything. */
   allowedRoles?: AppRole[];
+  /**
+   * false: a settings page of its parent, not a place a person goes to work.
+   * It stays here so the route keeps its owner (the gate, ⌘K search), but the
+   * sidebar does not draw it — the parent page has the button that opens it
+   * (2026-12-20: nine of these made the menu read like a machine room).
+   */
+  inMenu?: false;
 };
 
 export type NavGroup = {
@@ -113,7 +120,10 @@ export const navigationGroups: NavGroup[] = [
     // Automation & agent orchestration — split out from Main to reduce clutter.
     label: "Automate",
     items: [
-      { name: "Automations", href: "/admin/automations", icon: Timer },
+      // Admin-only (2026-12-20): automations are the machine — schedules, event
+      // wiring, skill arguments. A colleague is told what an automation did
+      // where it matters (the record, the bell), never sent to its config.
+      { name: "Automations", href: "/admin/automations", icon: Timer, allowedRoles: ['admin'] },
       // Every staff member may connect their OWN agent here (it acts as them,
       // held to their reach) — so no module gate. The page shows everyone's
       // agents, the activity and OpenClaw dispatch only to admins and to roles
@@ -168,7 +178,7 @@ export const navigationGroups: NavGroup[] = [
       { name: "Campaigns", href: "/admin/campaigns", icon: Megaphone, moduleId: "paidGrowth" },
       { name: "Newsletter", href: "/admin/newsletter", icon: Mail, moduleId: "newsletter" },
       { name: "Growth", href: "/admin/growth", icon: Target, moduleId: "paidGrowth" },
-      { name: "Social posts", href: "/admin/growth/social", icon: Megaphone, moduleId: "paidGrowth" },
+      { name: "Social posts", href: "/admin/growth/social", icon: Megaphone, moduleId: "paidGrowth", inMenu: false },
       { name: "Webinars", href: "/admin/webinars", icon: Video, moduleId: "webinars" },
       { name: "WebMeet", href: "/admin/webmeet", icon: Video, moduleId: "webmeet" },
       { name: "Forms", href: "/admin/forms", icon: Inbox, moduleId: "forms" },
@@ -212,9 +222,9 @@ export const navigationGroups: NavGroup[] = [
       // two items below were hidden from everyone and their routes answered
       // "module off". Activities are the CRM's (leads), stages the deals'.
       { name: "Activities", href: "/admin/activities", icon: CheckSquare, moduleId: "leads" },
-      { name: "Pipeline Stages", href: "/admin/pipelines/stages", icon: FolderKanban, moduleId: "deals" },
+      { name: "Pipeline Stages", href: "/admin/pipelines/stages", icon: FolderKanban, moduleId: "deals", inMenu: false },
       { name: "Bookings", href: "/admin/bookings", icon: CalendarDays, moduleId: "bookings" },
-      { name: "Meeting polls", href: "/admin/bookings/polls", icon: CalendarCheck, moduleId: "meetingPolls" },
+      { name: "Meeting polls", href: "/admin/bookings/polls", icon: CalendarCheck, moduleId: "meetingPolls", inMenu: false },
       { name: "Calendar", href: "/admin/calendar", icon: CalendarDays, moduleId: "calendar" },
       { name: "Customer 360", href: "/admin/customer", icon: UserSearch, moduleId: "customer360" },
       { name: "Sales Intelligence", href: "/admin/sales-intelligence", icon: Target, moduleId: "salesIntelligence" },
@@ -230,7 +240,7 @@ export const navigationGroups: NavGroup[] = [
       // "invoicing" here, a salesperson granted Quotes was refused the page
       // the deal sent them to (Optic, 2026-12-18).
       { name: "Quotes", href: "/admin/quotes", icon: FileQuote, moduleId: "quotes" },
-      { name: "Quote templates", href: "/admin/quotes/templates", icon: FileText, moduleId: "quotes" },
+      { name: "Quote templates", href: "/admin/quotes/templates", icon: FileText, moduleId: "quotes", inMenu: false },
       { name: "Invoices", href: "/admin/invoices", icon: Receipt, moduleId: "invoicing" },
       { name: "Subscriptions", href: "/admin/subscriptions", icon: RefreshCw, moduleId: "subscriptions" },
       {
@@ -239,19 +249,20 @@ export const navigationGroups: NavGroup[] = [
         icon: AlertTriangle,
         moduleId: "subscriptions",
         featureFlag: "dunning.enabled",
+        inMenu: false,
       },
       { name: "Point of Sale", href: "/admin/pos", icon: Receipt, moduleId: "pos" },
       // Moved out of the adminOnly System group (#102 gränsfall 1): the same
       // moduleId gave two different answers — /admin/pos passed the matrix
       // while POS Audit was eaten by the group's admin gate.
-      { name: "POS Audit", href: "/admin/pos/audit", icon: ShieldCheck, moduleId: "pos" },
+      { name: "POS Audit", href: "/admin/pos/audit", icon: ShieldCheck, moduleId: "pos", inMenu: false },
       { name: "Accounting", href: "/admin/accounting", icon: BookOpen, moduleId: "accounting" },
       { name: "Expenses", href: "/admin/expenses", icon: Wallet, moduleId: "expenses" },
       { name: "Approvals", href: "/admin/approvals", icon: ShieldCheck, moduleId: "approvals" },
       { name: "Reconciliation", href: "/admin/reconciliation", icon: RefreshCw, moduleId: "reconciliation" },
       { name: "Payroll", href: "/admin/payroll", icon: Wallet, moduleId: "payroll" },
       { name: "Fixed Assets", href: "/admin/fixed-assets", icon: Package, moduleId: "fixedAssets" },
-      { name: "Currencies", href: "/admin/currencies", icon: Receipt, moduleId: "multiCurrency" },
+      { name: "Currencies", href: "/admin/currencies", icon: Receipt, moduleId: "multiCurrency", inMenu: false },
     ],
   },
   {
@@ -262,7 +273,7 @@ export const navigationGroups: NavGroup[] = [
       { name: "Orders", href: "/admin/orders", icon: ShoppingCart, moduleId: "ecommerce" },
       { name: "Customers", href: "/admin/customers", icon: UserRound, moduleId: "ecommerce" },
       { name: "Inventory", href: "/admin/inventory", icon: Package, moduleId: "inventory" },
-      { name: "Units of Measure", href: "/admin/products/units", icon: Package, moduleId: "ecommerce" },
+      { name: "Units of Measure", href: "/admin/products/units", icon: Package, moduleId: "ecommerce", inMenu: false },
       { name: "Pricelists", href: "/admin/pricelists", icon: FileText, moduleId: "pricelists" },
       { name: "Shipping", href: "/admin/shipping", icon: Truck, moduleId: "shipping" },
       { name: "Returns / RMA", href: "/admin/returns", icon: RefreshCw, moduleId: "returns" },
@@ -316,7 +327,7 @@ export const navigationGroups: NavGroup[] = [
       // turns into. Roles are still enforced by RLS; the nav entry no longer
       // pretends contracts are an HR-only concern.
       { name: "Contracts", href: "/admin/contracts", icon: FileSignature, moduleId: "contracts" },
-      { name: "Contract templates", href: "/admin/contracts/templates", icon: FileText, moduleId: "contracts" },
+      { name: "Contract templates", href: "/admin/contracts/templates", icon: FileText, moduleId: "contracts", inMenu: false },
       { name: "Documents", href: "/admin/documents", icon: FolderOpen, moduleId: "documents" },
       // Field service is work performed — dispatching technicians, service
       // orders, on-site jobs — next to Maintenance and SLA, not under Sales.

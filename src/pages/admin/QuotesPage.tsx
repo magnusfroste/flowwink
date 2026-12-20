@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { LensToggle } from '@/components/admin/LensToggle';
@@ -8,7 +8,7 @@ import { applyLens } from '@/lib/ownership';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Settings2 } from 'lucide-react';
+import { FileText, Plus, Settings2 } from 'lucide-react';
 import { QuoteProcessSettingsDialog } from '@/components/admin/quotes/QuoteProcessSettingsDialog';
 import { useQuotes, getQuoteCustomerName, getQuoteCustomerEmail, getQuoteCompanyName, type QuoteStatus } from '@/hooks/useQuotes';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -54,6 +54,11 @@ export default function QuotesPage() {
       <AdminPageContainer>
         <AdminPageHeader title="Quotes">
           <LensToggle />
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/admin/quotes/templates">
+              <FileText className="h-4 w-4 mr-1" /> Templates
+            </Link>
+          </Button>
           <Button size="sm" variant="outline" onClick={() => setProcessOpen(true)}>
             <Settings2 className="h-4 w-4 mr-1" /> Process
           </Button>

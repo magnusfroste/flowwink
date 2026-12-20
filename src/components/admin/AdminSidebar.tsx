@@ -150,6 +150,8 @@ export function AdminSidebar() {
     .map(group => ({
       ...group,
       items: group.items.filter(item => {
+        // A settings page of its parent — opened from there, not from the menu.
+        if (item.inMenu === false) return false;
         // Module enabled gate (everyone)
         if (item.moduleId) {
           if (!modules) return true;
