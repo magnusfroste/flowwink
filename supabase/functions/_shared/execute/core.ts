@@ -9258,7 +9258,7 @@ async function executeProductsAction(
     let translations: Array<Record<string, unknown>> | undefined;
     let translationNote: string | undefined;
     let variantLabels: Array<Record<string, unknown>> | undefined;
-    const textChanged = 'name' in updateData || 'description' in updateData;
+    const textChanged = 'name' in updateData || 'description' in updateData || 'delivery_fields' in updateData;
     if ((retranslate && textChanged) || updLangs) {
       try {
         const t = await translateEntityEverywhere(supabase, 'product', data.id, { languages: updLangs ?? [], publish: updLangs ? true : undefined });
