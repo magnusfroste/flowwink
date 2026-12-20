@@ -50,6 +50,7 @@ import { logger } from '@/lib/logger';
 import {
   evaluateInstanceReadiness,
   blockingRows,
+  dashboardReadiness,
   isInstanceReady,
   type CronJobState,
   type ReadinessRow,
@@ -297,11 +298,14 @@ function RowAction({
 function ChecklistRow({
   row,
   compact,
+  provenance,
   onRun,
   running,
 }: {
   row: ReadinessRow;
   compact: boolean;
+  /** "Measured from" — which table or RPC was read. Diagnostics, not the dashboard. */
+  provenance: boolean;
   onRun: (id: 'seed-skills' | 'register-cron' | 'set-site-url') => void;
   running: string | null;
 }) {
@@ -330,7 +334,7 @@ function ChecklistRow({
         {!settled && row.note && (
           <p className="text-xs text-muted-foreground/90 border-l-2 border-border pl-2">{row.note}</p>
         )}
-        {!compact && (
+        {provenance && (
           <p className="text-[11px] text-muted-foreground/70">
             <span className="uppercase tracking-wide">measured from</span> {row.measuredBy}
           </p>
@@ -360,7 +364,15 @@ export function InstanceReadinessChecklist({
   variant = 'full',
   alwaysShow = false,
 }: InstanceReadinessChecklistProps) {
-  const { rows, blocking, ready, isLoading } = useInstanceReadiness();
+  const all = useInstanceReadiness();
+  const { isLoading } = all;
+  // On the dashboard (no alwaysShow) the card is the decisions a person makes;
+  // the technical layers are named only by count — see dashboardReadiness.
+  const onDashboard = !alwaysShow;
+  const dash = dashboardReadiness(all.rows);
+  const rows = onDashboard ? dash.decisions : all.rows;
+  const blocking = onDashboard ? dash.blocking : all.blocking;
+  const ready = onDashboard ? dash.blocking.length === 0 : all.ready;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [running, setRunning] = useState<string | null>(null);
@@ -550,9 +562,13 @@ export function InstanceReadinessChecklist({
                 </>
               ) : (
                 <>
-                  {blocking.length} of {rows.length} step(s) still need attention. A FlowWink site is four
-                  layers — schema, edge functions, skills, frontend — plus the decisions only you can make.
-                  This card disappears on its own when they are done; there is nothing to dismiss.
+                  {onDashboard
+                    ? 'A few decisions only you can make. This card disappears on its own when they are done.'
+                    : <>
+                        {blocking.length} of {rows.length} step(s) still need attention. A FlowWink site is four
+                        layers — schema, edge functions, skills, frontend — plus the decisions only you can make.
+                        This card disappears on its own when they are done; there is nothing to dismiss.
+                      </>}
                 </>
               )}
             </CardDescription>
@@ -573,7 +589,7 @@ export function InstanceReadinessChecklist({
               Close
             </Button>
           )}
-          {!ready && (
+          {!ready && !onDashboard && (
             <Badge variant="outline" className="shrink-0">
               {rows.length - blocking.length}/{rows.length}
             </Badge>
@@ -582,8 +598,16 @@ export function InstanceReadinessChecklist({
       </CardHeader>
       <CardContent className="divide-y pt-0">
         {rows.map((row) => (
-          <ChecklistRow key={row.id} row={row} compact={compact} onRun={handleRun} running={running} />
+          <ChecklistRow key={row.id} row={row} compact={compact} provenance={!compact && !onDashboard} onRun={handleRun} running={running} />
         ))}
+        {onDashboard && dash.technical.length > 0 && (
+          <p className="py-3 text-sm">
+            {dash.technical.length === 1 ? 'One technical part is' : `${dash.technical.length} technical parts are`} not
+            in place yet.{' '}
+            <a className="underline" href="/admin/system#observability">Open System</a> to see and fix
+            {dash.technical.length === 1 ? ' it' : ' them'}.
+          </p>
+        )}
         {/* Said once, where the instance is born: what it sends home, and the
             switch. An open-source install does not click through terms; it
             reads one honest line and keeps the dial. */}
