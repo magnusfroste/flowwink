@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261220170000",
-      "migrations_count": 838,
+      "migration_head": "20261220210000",
+      "migrations_count": 839,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3357,19 +3357,23 @@
         {
           "version": "20261220170000",
           "name": "leveransuppgifter"
+        },
+        {
+          "version": "20261220210000",
+          "name": "leveransfalten-pa-kundens-sprak"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:90998472dbc80bfdbb1a2941ce28aabcb0e8a86dc043b38377ea16dfec234947",
+      "seed_hash": "sha256:e956b2439ca5e15ae3a522e8d1872339bca94ecec6f4bfd330d081806c013c4b",
       "skill_count": 697,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:5051a02f0c01bb29c2e6f227084c3d13b3f065f398c29c7735115aaca3746f57",
+      "shared_hash": "sha256:39b7028a8f53f7421ecc2b86d496605cf4325b5fab363c00d2287c695eb69c98",
       "functions": {
-        "agent-execute": "sha256:f5c352285ae1223cf675a1c17bb443866b7bd73a8d0e3740665a41adecef8001",
+        "agent-execute": "sha256:adf0fdcdcdb29043c85b24074a282b8a82beb3794e4e304c77e2b8e32cec740a",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
