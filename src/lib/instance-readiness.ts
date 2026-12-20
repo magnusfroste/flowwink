@@ -739,6 +739,29 @@ export function blockingRows(rows: ReadinessRow[]): ReadinessRow[] {
   return rows.filter((r) => r.status === 'blocked' || r.status === 'unknown');
 }
 
+/** The rows only a person can settle: which AI, which address, which modules. */
+export const DECISION_ROWS: readonly ReadinessRowId[] = ['ai_provider', 'site_url', 'modules'];
+
+/**
+ * The checklist as the DASHBOARD shows it (2026-12-20). An owner opens the
+ * dashboard every morning; schema, edge functions, the skill layer and pg_cron
+ * are the machine room, read on purpose in System → Observability (which
+ * keeps the whole list, `alwaysShow`). So the dashboard lists the decisions,
+ * and names the technical layers only by count, only when one is MEASURED as
+ * missing — a probe that could not read (`unknown`) never brings the card back
+ * on a finished instance: one failed request used to put "Migration ledger
+ * could not be read" at the top of a mature site's dashboard.
+ */
+export function dashboardReadiness(rows: ReadinessRow[]): {
+  decisions: ReadinessRow[];
+  technical: ReadinessRow[];
+  blocking: ReadinessRow[];
+} {
+  const decisions = rows.filter((r) => DECISION_ROWS.includes(r.id));
+  const technical = rows.filter((r) => !DECISION_ROWS.includes(r.id) && r.status === 'blocked');
+  return { decisions, technical, blocking: [...decisions.filter((r) => r.status === 'blocked'), ...technical] };
+}
+
 /** True when nothing is blocking — the checklist removes itself. */
 export function isInstanceReady(rows: ReadinessRow[]): boolean {
   return blockingRows(rows).length === 0;

@@ -861,6 +861,11 @@
       "fallback": "Commitment"
     },
     {
+      "key": "account.services.delivery",
+      "group": "account",
+      "fallback": "Your delivery"
+    },
+    {
       "key": "account.services.empty",
       "group": "account",
       "fallback": "You have no active services yet."
