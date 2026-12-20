@@ -168,6 +168,7 @@ const OrderDetailPage = lazy(() => import("./pages/admin/OrderDetailPage"));
 const BookingDetailPage = lazy(() => import("./pages/admin/BookingDetailPage"));
 const ServiceDetailPage = lazy(() => import("./pages/admin/ServiceDetailPage"));
 const ProductRecordPage = lazy(() => import("./pages/admin/ProductRecordPage"));
+const ServiceOrderDetailPage = lazy(() => import("./pages/admin/ServiceOrderDetailPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
@@ -510,6 +511,7 @@ const router = createBrowserRouter([
       { path: "/admin/customer/:identifier", element: <Customer360Page /> },
       { path: "/admin/surveys", element: <SurveysPage /> },
       { path: "/admin/field-service", element: <FieldServicePage /> },
+      { path: "/admin/field-service/:id", element: <ServiceOrderDetailPage /> },
       { path: "/admin/voice", element: <VoicePage /> },
       { path: "/admin/pos", element: <POSPage /> },
       { path: "/admin/pos/audit", element: <PosAuditPage /> },

@@ -1,9 +1,10 @@
+/*
+ * The working parts of a service order, drawn on its page
+ * (ServiceOrderDetailPage): the visits in the middle; SLA, recurrence, links
+ * and packages in the side panel. Until 2026-12-20 they were five tabs of a
+ * dialog over the Field Service list.
+ */
 import { useState } from 'react';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,9 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CheckCircle2, XCircle, Clock, PlayCircle, StopCircle, Signature, Link as LinkIcon, Package, Repeat } from 'lucide-react';
 import { formatDistanceStrict } from 'date-fns';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import {
-  useServiceOrder, useServiceVisits, type ServiceVisit,
-} from '@/hooks/useFieldService';
+import type { ServiceVisit } from '@/hooks/useFieldService';
 import {
   useSlaStatus, useSetSla, useRecordVisitTime, useServicePackages,
   useServicePackageMutation, useRecurrenceMutation, useLinkServiceOrder,
@@ -25,91 +24,30 @@ import { useDeals } from '@/hooks/useDeals';
 import { VisitProofDialog } from './VisitProofDialog';
 import { logger } from '@/lib/logger';
 
-interface Props { orderId: string | null; onClose: () => void; }
-
 const RULES = ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'] as const;
 
-export function ServiceOrderDetailDialog({ orderId, onClose }: Props) {
-  const { data: order } = useServiceOrder(orderId ?? undefined);
-  const { data: visits } = useServiceVisits(orderId ?? undefined);
+/** Who signed a visit's proof, where the row carries it. */
+const signedBy = (v: ServiceVisit) => (v as ServiceVisit & { signed_by?: string | null }).signed_by ?? null;
 
-  return (
-    <Dialog open={!!orderId} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {order?.order_number ?? 'Order'} — {order?.title ?? ''}
-          </DialogTitle>
-          <DialogDescription>
-            {order?.customer_name}
-            {(order as any)?.parent_order_id && (
-              <span className="ml-2 inline-flex items-center gap-1">
-                <Badge variant="secondary" className="text-[10px]">Recurring child</Badge>
-                <span className="text-xs text-muted-foreground">
-                  parent {String((order as any).parent_order_id).slice(0, 8)}
-                </span>
-              </span>
-            )}
-          </DialogDescription>
+/** A linkable record as the pickers read it: whichever of its names it has. */
+type Labelled = { id: string; title?: string | null; name?: string | null; contract_number?: string | null };
 
-        </DialogHeader>
-
-        {orderId && (
-          <Tabs defaultValue="visits" className="space-y-3">
-            <TabsList>
-              <TabsTrigger value="visits">Visits</TabsTrigger>
-              <TabsTrigger value="sla">SLA</TabsTrigger>
-              <TabsTrigger value="package">Apply package</TabsTrigger>
-              <TabsTrigger value="recurrence">Recurrence</TabsTrigger>
-              <TabsTrigger value="links">Links</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="visits">
-              <VisitsSection visits={visits ?? []} />
-            </TabsContent>
-            <TabsContent value="sla">
-              <SlaSection orderId={orderId} />
-            </TabsContent>
-            <TabsContent value="package">
-              <ApplyPackageSection orderId={orderId} onDone={onClose} />
-            </TabsContent>
-            <TabsContent value="recurrence">
-              <RecurrenceSection orderId={orderId}
-                rule={(order as any)?.recurrence_rule ?? null}
-                until={(order as any)?.recurrence_until ?? null}
-                nextAt={(order as any)?.next_occurrence_at ?? null}
-              />
-            </TabsContent>
-            <TabsContent value="links">
-              <LinksSection orderId={orderId}
-                contractId={(order as any)?.contract_id ?? null}
-                projectId={(order as any)?.project_id ?? null}
-                dealId={(order as any)?.deal_id ?? null}
-              />
-            </TabsContent>
-          </Tabs>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function VisitsSection({ visits }: { visits: ServiceVisit[] }) {
+export function VisitsSection({ visits }: { visits: ServiceVisit[] }) {
   const time$ = useRecordVisitTime();
   const { formatDateTime } = usePlatformFormat();
   const [proofVisit, setProofVisit] = useState<ServiceVisit | null>(null);
   const timeOnly = { year: undefined, month: undefined, day: undefined, hour: '2-digit', minute: '2-digit' } as const;
 
-  if (visits.length === 0) return <div className="py-6 text-center text-sm text-muted-foreground">No visits scheduled.</div>;
+  if (visits.length === 0) return <p className="text-[15px] text-muted-foreground">No visits scheduled.</p>;
   return (
-    <div className="space-y-2">
+    <>
+    <ul className="divide-y divide-border">
       {visits.map((v) => {
         const dur = v.actual_start && v.actual_end
           ? formatDistanceStrict(new Date(v.actual_end), new Date(v.actual_start))
           : null;
         return (
-          <Card key={v.id}>
-            <CardContent className="py-3 space-y-2">
+          <li key={v.id} className="space-y-2 py-3">
               <div className="flex items-center justify-between">
                 <div className="text-sm">
                   <div className="font-medium">
@@ -140,22 +78,22 @@ function VisitsSection({ visits }: { visits: ServiceVisit[] }) {
                   {v.actual_end && <> · Ended {formatDateTime(v.actual_end, timeOnly)}</>}
                 </div>
               )}
-              {(v.signature_url || (v as any).signed_by) && (
+              {(v.signature_url || signedBy(v)) && (
                 <div className="text-xs text-muted-foreground flex items-center gap-2">
-                  {(v as any).signed_by && <span>Signed by {(v as any).signed_by}</span>}
+                  {signedBy(v) && <span>Signed by {signedBy(v)}</span>}
                   {v.signature_url && <img src={v.signature_url} alt="sig" className="h-8" />}
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </li>
         );
       })}
+    </ul>
       <VisitProofDialog visit={proofVisit} onClose={() => setProofVisit(null)} />
-    </div>
+    </>
   );
 }
 
-function SlaSection({ orderId }: { orderId: string }) {
+export function SlaSection({ orderId }: { orderId: string }) {
   const { data: status } = useSlaStatus(orderId);
   const set$ = useSetSla();
   const [resp, setResp] = useState('');
@@ -168,10 +106,8 @@ function SlaSection({ orderId }: { orderId: string }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-base">SLA</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
-        <div className="grid grid-cols-2 gap-3 text-sm">
+    <div className="space-y-3 text-[13px]">
+        <div className="space-y-2">
           <div className="flex items-center gap-2">{icon(status?.response_met)}
             <div>Response {status?.response_hours != null && <span className="text-muted-foreground">· target {status.response_hours}h</span>}</div>
           </div>
@@ -179,7 +115,7 @@ function SlaSection({ orderId }: { orderId: string }) {
             <div>Resolution {status?.resolution_hours != null && <span className="text-muted-foreground">· target {status.resolution_hours}h</span>}</div>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 items-end">
+        <div className="grid grid-cols-2 gap-2">
           <div><Label className="text-xs">Response hrs</Label>
             <Input type="number" step="0.5" value={resp} onChange={(e) => setResp(e.target.value)}
               placeholder={String(status?.response_hours ?? '')} />
@@ -188,23 +124,21 @@ function SlaSection({ orderId }: { orderId: string }) {
             <Input type="number" step="0.5" value={reso} onChange={(e) => setReso(e.target.value)}
               placeholder={String(status?.resolution_hours ?? '')} />
           </div>
-          <Button size="sm" disabled={!resp || !reso || set$.isPending}
+          <Button size="sm" className="col-span-2" disabled={!resp || !reso || set$.isPending}
             onClick={() => set$.mutate({ order_id: orderId, response_hours: Number(resp), resolution_hours: Number(reso) })}
           >Set targets</Button>
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
-function ApplyPackageSection({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+export function ApplyPackageSection({ orderId, onDone }: { orderId: string; onDone: () => void }) {
   const { data: packages } = useServicePackages();
   const mut = useServicePackageMutation();
   const [pick, setPick] = useState('');
 
   return (
-    <Card>
-      <CardContent className="pt-4 space-y-3">
+    <div className="space-y-3 text-[13px]">
         <p className="text-xs text-muted-foreground">Append a package's lines to this order.</p>
         <Select value={pick} onValueChange={setPick}>
           <SelectTrigger><SelectValue placeholder="Pick a package" /></SelectTrigger>
@@ -224,12 +158,11 @@ function ApplyPackageSection({ orderId, onDone }: { orderId: string; onDone: () 
         >
           <Package className="h-3 w-3 mr-1" /> Apply
         </Button>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
-function RecurrenceSection({ orderId, rule, until, nextAt }: {
+export function RecurrenceSection({ orderId, rule, until, nextAt }: {
   orderId: string; rule: string | null; until: string | null; nextAt: string | null;
 }) {
   const mut = useRecurrenceMutation();
@@ -238,8 +171,7 @@ function RecurrenceSection({ orderId, rule, until, nextAt }: {
   const [untilSel, setUntilSel] = useState<string>(until ?? '');
 
   return (
-    <Card>
-      <CardContent className="pt-4 space-y-3">
+    <div className="space-y-3 text-[13px]">
         {rule ? (
           <div className="text-sm">
             <Badge variant="secondary" className="mr-2"><Repeat className="h-3 w-3 mr-1" />{rule}</Badge>
@@ -249,7 +181,7 @@ function RecurrenceSection({ orderId, rule, until, nextAt }: {
         ) : (
           <div className="text-sm text-muted-foreground">Not recurring.</div>
         )}
-        <div className="grid grid-cols-3 gap-2 items-end">
+        <div className="grid grid-cols-2 gap-2">
           <div><Label className="text-xs">Rule</Label>
             <Select value={ruleSel} onValueChange={setRuleSel}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -261,11 +193,11 @@ function RecurrenceSection({ orderId, rule, until, nextAt }: {
           <div><Label className="text-xs">Until (optional)</Label>
             <Input type="date" value={untilSel} onChange={(e) => setUntilSel(e.target.value)} />
           </div>
-          <div className="flex gap-1">
+          <div className="col-span-2 flex gap-1">
             <Button size="sm" disabled={mut.isPending}
               onClick={() => mut.mutate({
                 action: 'set', order_id: orderId,
-                rule: ruleSel as any,
+                rule: ruleSel as (typeof RULES)[number],
                 until: untilSel || null,
               })}
             >Set</Button>
@@ -276,12 +208,11 @@ function RecurrenceSection({ orderId, rule, until, nextAt }: {
             )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
-function LinksSection({ orderId, contractId, projectId, dealId }: {
+export function LinksSection({ orderId, contractId, projectId, dealId }: {
   orderId: string; contractId: string | null; projectId: string | null; dealId: string | null;
 }) {
   const link$ = useLinkServiceOrder();
@@ -297,7 +228,7 @@ function LinksSection({ orderId, contractId, projectId, dealId }: {
     const currentLabel = items.find((i) => i.id === currentId)?.label;
     return (
       <div className="flex items-center gap-2">
-        <div className="w-24 text-sm capitalize">{kind}</div>
+        <div className="w-16 shrink-0 capitalize text-muted-foreground">{kind}</div>
         <Select value={currentId ?? ''} onValueChange={(v) => link$.mutate({
           order_id: orderId, ...(kind === 'contract' ? { contract_id: v } : kind === 'project' ? { project_id: v } : { deal_id: v }),
         })}>
@@ -314,15 +245,13 @@ function LinksSection({ orderId, contractId, projectId, dealId }: {
   }
 
   return (
-    <Card>
-      <CardContent className="pt-4 space-y-3">
-        {row('contract', contractId, (contracts ?? []).map((c: any) => ({ id: c.id, label: c.title ?? c.contract_number ?? c.id.slice(0, 8) })))}
-        {row('project', projectId, (projects ?? []).map((p: any) => ({ id: p.id, label: p.name ?? p.title ?? p.id.slice(0, 8) })))}
-        {row('deal', dealId, (deals ?? []).map((d: any) => ({ id: d.id, label: d.title ?? d.name ?? d.id.slice(0, 8) })))}
+    <div className="space-y-3 text-[13px]">
+        {row('contract', contractId, (contracts ?? []).map((c: Labelled) => ({ id: c.id, label: c.title ?? c.contract_number ?? c.id.slice(0, 8) })))}
+        {row('project', projectId, (projects ?? []).map((p: Labelled) => ({ id: p.id, label: p.name ?? p.title ?? p.id.slice(0, 8) })))}
+        {row('deal', dealId, (deals ?? []).map((d: Labelled) => ({ id: d.id, label: d.title ?? d.name ?? d.id.slice(0, 8) })))}
         <div className="text-xs text-muted-foreground flex items-center gap-1">
           <LinkIcon className="h-3 w-3" /> Links surface this order under the linked record.
         </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

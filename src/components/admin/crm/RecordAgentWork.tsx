@@ -44,7 +44,7 @@ export function AgentWorkList({
   empty,
   limit = LIMIT,
 }: {
-  scope: { leadId: string } | { dealId: string } | { quoteId: string } | { invoiceId: string } | { contractId: string } | { companyId: string } | { ticketId: string } | { orderId: string } | { bookingId: string } | { returnId: string } | { subscriptionId: string } | { productId: string } | { projectId: string } | { agent: AgentName };
+  scope: { leadId: string } | { dealId: string } | { quoteId: string } | { invoiceId: string } | { contractId: string } | { companyId: string } | { ticketId: string } | { orderId: string } | { bookingId: string } | { returnId: string } | { subscriptionId: string } | { productId: string } | { projectId: string } | { serviceOrderId: string } | { agent: AgentName };
   empty: string;
   limit?: number;
 }) {
@@ -78,7 +78,13 @@ export function AgentWorkList({
                           : 'projectId' in scope
                             ? ['project_id', scope.projectId]
                             : null;
-  const key = record ?? ['agent', (scope as { agent: AgentName }).agent];
+  // A service order is named two ways: `p_order_id` by its SLA, package and
+  // recurrence skills, `id` by manage_service_order (where `id` means nothing
+  // without the skill's name). Each shape has a partial index of its own.
+  const serviceOrderId = 'serviceOrderId' in scope ? scope.serviceOrderId : null;
+  const key = serviceOrderId
+    ? ['service_order', serviceOrderId]
+    : record ?? ['agent', (scope as { agent: AgentName }).agent];
   const { data, isLoading } = useQuery({
     queryKey: ['record-agent-work', ...key],
     staleTime: 60_000,
@@ -86,9 +92,11 @@ export function AgentWorkList({
       let q = supabase
         .from('agent_activity')
         .select('id, agent, api_key_id, skill_name, status, created_at, input');
-      q = record
-        ? q.eq(`input->>${record[0]}`, record[1])
-        : q.eq('agent', (scope as { agent: AgentName }).agent);
+      q = serviceOrderId
+        ? q.or(`input->>p_order_id.eq.${serviceOrderId},and(skill_name.eq.manage_service_order,input->>id.eq.${serviceOrderId})`)
+        : record
+          ? q.eq(`input->>${record[0]}`, record[1])
+          : q.eq('agent', (scope as { agent: AgentName }).agent);
       const { data: rows, error } = await q
         .order('created_at', { ascending: false })
         .limit(limit * 5);

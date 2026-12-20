@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   useServiceOrders,
@@ -23,7 +23,6 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Loader2, Plus, Truck, CheckCircle2, Calendar, Clock, AlertTriangle } from 'lucide-react';
 import { PackagesTab } from '@/components/admin/field-service/PackagesTab';
 import { ScheduleVisitDialog } from '@/components/admin/field-service/ScheduleVisitDialog';
-import { ServiceOrderDetailDialog } from '@/components/admin/field-service/ServiceOrderDetailDialog';
 import { useSlaBreaches } from '@/hooks/useFieldServiceRpc';
 import { liveFormat } from '@/lib/live-format';
 import { homeCurrency } from '@/lib/platform-fallbacks';
@@ -49,7 +48,7 @@ export default function FieldServicePage() {
   const [activeTab, setActiveTab] = useState<'all' | ServiceOrderStatus | 'packages'>('all');
   const [newOpen, setNewOpen] = useState(false);
   const [scheduleOrderId, setScheduleOrderId] = useState<string | null>(null);
-  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = activeTab === 'all' || activeTab === 'packages' ? undefined : (activeTab as ServiceOrderStatus);
   const { data: orders = [], isLoading } = useServiceOrders(filter);
@@ -141,7 +140,7 @@ export default function FieldServicePage() {
                     order={order}
                     breached={breaches?.has(order.id) ?? false}
                     onSchedule={() => setScheduleOrderId(order.id)}
-                    onOpen={() => setDetailOrderId(order.id)}
+                    onOpen={() => navigate(`/admin/field-service/${order.id}`)}
                   />
                 ))}
               </div>
@@ -151,7 +150,6 @@ export default function FieldServicePage() {
       </Tabs>
 
       <ScheduleVisitDialog orderId={scheduleOrderId} onClose={() => setScheduleOrderId(null)} />
-      <ServiceOrderDetailDialog orderId={detailOrderId} onClose={() => setDetailOrderId(null)} />
     </div>
     </AdminLayout>
   );
@@ -186,7 +184,8 @@ function ServiceOrderRow({ order, breached, onSchedule, onOpen }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-xs text-muted-foreground">{order.order_number}</span>
-            <span className="font-semibold truncate">{order.title}</span>
+            {/* The order has a page of its own (ServiceOrderDetailPage). */}
+            <Link to={`/admin/field-service/${order.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold truncate hover:underline">{order.title}</Link>
             <Badge variant={STATUS_VARIANT[order.status]}>{order.status}</Badge>
             <span className={`text-xs uppercase ${PRIORITY_COLOR[order.priority]}`}>{order.priority}</span>
             {(order as any).parent_order_id && (

@@ -186,6 +186,14 @@ The list and the page take their steps and words from one place
 description, the customers who have it, the quotes it is on and the agreement
 texts that follow it; sale, stock and codes in the side panel; Edit is the
 primary action and opens the product dialog.
+**A service order is a record (2026-12-20).** `/admin/field-service/:id`
+(`ServiceOrderDetailPage`): the job in the middle — address, time, what is to
+be done, its visits (clock in and out, proof) and its lines; History
+(`serviceOrderHistory`), notes and agents in Activity; customer, SLA,
+recurrence, links and packages in the side panel
+(`field-service/ServiceOrderParts.tsx`). The next step — Schedule or Complete —
+is the primary action; Cancel order is last in the number's menu. The
+five-tab dialog is gone.
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
 `ChatShell`'s `session` slot) — new, rename, copy link where the surface has

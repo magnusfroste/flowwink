@@ -1,5 +1,5 @@
 {
-  "errors": 3030,
+  "errors": 3015,
   "warnings": 92,
   "files": {
     "scripts/agent-surface-sweep.ts": 2,
@@ -76,7 +76,6 @@
     "src/components/admin/expenses/AddExpenseDialog.tsx": 5,
     "src/components/admin/federation/McpFindings.tsx": 3,
     "src/components/admin/field-service/PackagesTab.tsx": 2,
-    "src/components/admin/field-service/ServiceOrderDetailDialog.tsx": 15,
     "src/components/admin/field-service/VisitProofDialog.tsx": 4,
     "src/components/admin/flowbox/MessageLogTab.tsx": 3,
     "src/components/admin/hr/ContractsPanel.tsx": 3,
