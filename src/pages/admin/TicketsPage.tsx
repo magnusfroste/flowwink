@@ -26,12 +26,16 @@ import { useIsIntegrationActive } from "@/hooks/useIntegrations";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 export default function TicketsPage() {
-  const [view, setView] = useState<"kanban" | "table" | "teams" | "rules" | "inbound">("kanban");
+  const [searchParams, setSearchParams] = useSearchParams();
+  // ?view=table opens the list of every case: the board folds Closed, so a
+  // settled case is found in the table (a link to "all cases" says so).
+  const [view, setView] = useState<"kanban" | "table" | "teams" | "rules" | "inbound">(
+    () => (searchParams.get('view') === 'table' ? 'table' : 'kanban'),
+  );
   const composioActive = useIsIntegrationActive("composio").isActive;
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   // The Support Queue tiles link here filtered (?assignee=unassigned,
   // ?sla=breached, ?priority=urgent); the page used to ignore all three.
