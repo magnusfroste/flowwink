@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useGrowthDashboard } from '@/hooks/useGrowthDashboard';
 import { useIsModuleEnabled } from '@/hooks/useModules';
-import { DollarSign, Eye, MousePointerClick, TrendingUp, Target, BarChart3 } from 'lucide-react';
+import { DollarSign, Eye, MousePointerClick, TrendingUp, Target, BarChart3, Megaphone } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { formatTotals } from '@/lib/currency-totals';
 
@@ -32,11 +34,18 @@ export default function GrowthDashboardPage() {
     <AdminLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-foreground">Growth Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Read-only overview of paid growth performance across all campaigns.
-          </p>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="font-serif text-2xl font-bold text-foreground">Growth Dashboard</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Read-only overview of paid growth performance across all campaigns.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/growth/social">
+              <Megaphone className="h-4 w-4 mr-1" /> Social posts
+            </Link>
+          </Button>
         </div>
 
         {/* KPI Cards */}
