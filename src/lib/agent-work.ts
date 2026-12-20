@@ -167,6 +167,17 @@ export function isAgentCall(row: Pick<AgentActivityRow, 'agent'>): boolean {
   return a !== '' && !NOT_AN_AGENT.has(a);
 }
 
+/**
+ * A skill's name as a person reads it — "Manage crm task", "Send invoice for
+ * order · cancel" — never the snake_case wire name. Create and update are the
+ * default act and go unsaid.
+ */
+export function plainSkill(skill: string, action: string | null = null): string {
+  const words = skill.replace(/_/g, ' ');
+  const base = words.charAt(0).toUpperCase() + words.slice(1);
+  return action && !['create', 'update'].includes(action) ? `${base} · ${action.replace(/_/g, ' ')}` : base;
+}
+
 /** Why a call stopped, as a person reads it: the refusal's code, or the error's first line. */
 export function stopReason(row: AgentActivityRow): string {
   const out = (row.output && typeof row.output === 'object' ? row.output : {}) as Record<string, unknown>;

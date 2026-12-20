@@ -59,7 +59,6 @@ export function BusinessPulseWidget() {
   const { formatDateTime } = usePlatformFormat();
   const { data: briefing, isLoading } = useLatestBriefing();
   const leadsOn = useIsModuleEnabled('leads');
-  const flowpilotOn = useIsModuleEnabled('flowpilot');
 
   if (isLoading) {
     return (
@@ -109,11 +108,13 @@ export function BusinessPulseWidget() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Health score + summary */}
+        {/* Health score + summary. The briefing has no score without a signal
+            (CLAUDE.md, "Quiet when there is nothing to say"): then the summary
+            stands alone, rather than an empty ring reading as zero. */}
         <div className="flex items-center gap-4">
-          <HealthRing score={m.health_score} />
+          {typeof m.health_score === 'number' && <HealthRing score={m.health_score} />}
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Health Score</p>
+            {typeof m.health_score === 'number' && <p className="text-xs font-medium text-muted-foreground">Health Score</p>}
             <p className="text-sm text-foreground/80 mt-1 line-clamp-2">{briefing.summary}</p>
           </div>
         </div>
@@ -124,7 +125,6 @@ export function BusinessPulseWidget() {
           {/* A tile of a module that is off is not part of the pulse. */}
           {leadsOn && <MetricCard label="New Leads (7d)" value={m.leads_week} icon={Users} />}
           <MetricCard label="Content Published" value={m.content_published} icon={FileText} />
-          {flowpilotOn && <MetricCard label="FlowPilot Actions" value={m.flowpilot_actions} icon={Bot} />}
         </div>
 
         {/* Action items preview */}

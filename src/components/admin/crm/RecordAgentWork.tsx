@@ -4,20 +4,13 @@ import { Bot } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { logger } from '@/lib/logger';
-import { latestChanges, type ChangeRow } from '@/lib/agent-work';
+import { latestChanges, plainSkill, type ChangeRow } from '@/lib/agent-work';
 import { useActiveModules, skillShown } from '@/lib/module-visibility';
 import { classifyCall } from '../../../../supabase/functions/_shared/skills/read-surface';
 
 const LIMIT = 8;
 
 type AgentName = NonNullable<Database['public']['Tables']['agent_activity']['Row']['agent']>;
-
-/** A skill name as a person reads it: `manage_crm_task` → "Manage crm task". */
-function plainSkill(skill: string, action: string | null): string {
-  const words = skill.replace(/_/g, ' ');
-  const base = words.charAt(0).toUpperCase() + words.slice(1);
-  return action && !['create', 'update'].includes(action) ? `${base} · ${action.replace(/_/g, ' ')}` : base;
-}
 
 /**
  * What the agents did with this contact — FlowPilot, a connected agent,
