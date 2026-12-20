@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Package, Pencil, Trash2, Upload, Download } from 'lucide-react';
+import { Plus, Package, Pencil, Trash2, Upload, Download, Ruler } from 'lucide-react';
 import { useProducts, useUpdateProduct, useDeleteProduct, type Product } from '@/hooks/useProducts';
 import { useExportProducts, useImportProducts } from '@/hooks/useCsvImportExport';
 import { ProductDialog } from '@/components/admin/ProductDialog';
@@ -88,6 +88,12 @@ export default function ProductsPage() {
       <AdminPageContainer>
         <AdminPageHeader title="Products">
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/admin/products/units">
+                <Ruler className="h-4 w-4 mr-2" />
+                Units
+              </Link>
+            </Button>
             <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)}>
               <Upload className="h-4 w-4 mr-2" />
               Import

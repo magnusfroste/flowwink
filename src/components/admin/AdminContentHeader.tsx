@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminThemeToggle } from './AdminThemeToggle';
-import { FlowPilotBriefingBell } from './FlowPilotBriefingBell';
 import { NotificationsBell } from './NotificationsBell';
 import { useIsModuleEnabled } from '@/hooks/useModules';
 import { PinnedPagesBar } from './PinnedPagesBar';
@@ -40,10 +39,9 @@ export function AdminContentHeader() {
         <PinnedPagesBar userId={user?.id} />
       </PinnedScroller>
 
-      {/* Quick create + Briefing bell + Theme toggle */}
+      {/* Quick create + the one bell (FlowPilot's messages are a row in it) + Theme toggle */}
       <QuickCreateMenu />
       <NotificationsBell />
-      <FlowPilotBriefingBell />
       <AdminThemeToggle />
     </div>
   );

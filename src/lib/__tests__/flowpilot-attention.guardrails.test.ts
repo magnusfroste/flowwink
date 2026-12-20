@@ -36,7 +36,7 @@ describe('one approval queue', () => {
     expect(page).toMatch(/approvalsSearch\.get\('tab'\)/);
   });
   it('the bell counts staged operations', () => {
-    expect(read('src/components/admin/NotificationsBell.tsx')).toMatch(/href="\/admin\/approvals\?tab=staged"/);
+    expect(read('src/components/admin/NotificationsBell.tsx')).toMatch(/'\/admin\/approvals\?tab=staged'/);
   });
   it('FlowChat points a pending or staged result at the queue', () => {
     expect(read('src/components/admin/copilot/OperateChat.tsx')).toMatch(/Review in Approvals/);

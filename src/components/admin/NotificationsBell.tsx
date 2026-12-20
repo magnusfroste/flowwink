@@ -21,6 +21,8 @@ import {
   useUnacknowledgedIntegrationNotices,
 } from '@/hooks/useIntegrationHealth';
 import { noticesStillBroken } from '@/lib/alarm-rules';
+import { useUnreadProactiveCount } from '@/hooks/useProactiveMessages';
+import { useUnreadBriefings } from '@/hooks/useFlowPilotBriefings';
 
 /**
  * NotificationsBell — aggregates admin-facing "needs attention" signals
@@ -45,6 +47,13 @@ import { noticesStillBroken } from '@/lib/alarm-rules';
  * acknowledgeable — a state parked inside something permanent can only be
  * buried, never resolved, and the alarm became wallpaper. The STATE now lives
  * on Observability; only a CHANGE reaches this bell, exactly once.
+ *
+ * ONE bell (2026-12-20). FlowPilot had a second, identical bell beside this
+ * one that only opened the FlowPilot page; its unread messages are a row here
+ * now. Approvals and staged actions are one row — to the person both are
+ * "waiting for my yes". And what an agent did on its own is listed but not
+ * COUNTED on the badge: routine agent work put a number on the bell most days,
+ * and a number that is always there is a number nobody reads.
  */
 export function NotificationsBell() {
   // Every signal follows the viewer's reach (Svante-fynd 2026-08-18): the
@@ -72,6 +81,10 @@ export function NotificationsBell() {
   const staged = isAdmin ? stagedRaw : 0;
   const approvals = moduleShown('approvals', active) ? approvalsRaw : 0;
   const notified = isAdmin ? (notifiedData?.total ?? 0) : 0;
+  const proactiveCount = useUnreadProactiveCount();
+  const { data: unreadBriefings = [] } = useUnreadBriefings();
+  const fpMessages = moduleShown('flowpilot', active) ? Math.max(proactiveCount, unreadBriefings.length) : 0;
+  const waitingForYes = approvals + staged;
 
   // A recovery is news too, and it is the nicer kind — it must not paint the
   // badge. Only an open notice about something STILL broken warns: searxng
@@ -79,7 +92,8 @@ export function NotificationsBell() {
   // the bell amber for days.
   const integrationDegraded = noticesStillBroken(healthNotices).length > 0;
 
-  const total = approvals + staged + notified + paused + tickets + integrationChanges;
+  // `notified` is listed below, never counted: see the header note.
+  const total = waitingForYes + fpMessages + paused + tickets + integrationChanges;
   // Amber is "a person is needed" or "something is broken". An agent doing its
   // work is neither: it counts, in the calm colour, or the bell is amber every
   // day on every instance and says nothing when it does matter.
@@ -117,22 +131,16 @@ export function NotificationsBell() {
         <DropdownMenuSeparator />
 
         <NotificationRow
-          href="/admin/approvals"
-          label="Pending approvals"
-          count={approvals}
-          hint="Awaiting review"
-        />
-        <NotificationRow
-          href="/admin/approvals?tab=staged"
-          label="Staged actions"
-          count={staged}
-          hint="Proposed writes held for a person"
+          href={approvals > 0 ? '/admin/approvals' : '/admin/approvals?tab=staged'}
+          label="Waiting for your approval"
+          count={waitingForYes}
+          hint={staged > 0 && approvals === 0 ? 'Actions an agent proposed' : 'Requests and actions to approve'}
         />
         <NotificationRow
           href="/admin/flowpilot"
-          label="An agent acted on its own"
-          count={notified}
-          hint="Changes made by FlowPilot or a connected agent, not yet looked at"
+          label="Messages from FlowPilot"
+          count={fpMessages}
+          hint="Briefings and messages you have not read"
         />
         <NotificationRow
           href="/admin/flowpilot?tab=log"
@@ -151,15 +159,24 @@ export function NotificationsBell() {
             replaced could never be. Nothing repeats here: the state may still
             be "failing" tomorrow, but the change is closed. */}
         <NotificationRow
-          href="/admin/system#observability"
-          label="Integration health changed"
+          href="/admin/integrations"
+          label="An integration changed"
           count={integrationChanges}
           hint={healthNotices[0]?.headline ?? 'Since you last looked'}
           warning={integrationDegraded}
           onSelect={() => acknowledgeHealth.mutate(undefined)}
         />
+        {/* Listed, not counted: an agent at work is news, not a call to act. */}
+        {notified > 0 && <DropdownMenuSeparator />}
+        <NotificationRow
+          href="/admin/flowpilot"
+          label="An agent acted on its own"
+          count={notified}
+          hint="Changes made by FlowPilot or a connected agent, not yet looked at"
+          quiet
+        />
 
-        {total === 0 && (
+        {total === 0 && notified === 0 && (
           <div className="px-2 py-3 text-center text-xs text-muted-foreground">
             Nothing needs your attention right now.
           </div>
@@ -175,6 +192,8 @@ interface RowProps {
   count: number;
   hint?: string;
   warning?: boolean;
+  /** Listed in grey: something to know, not something to do. */
+  quiet?: boolean;
   /**
    * Fires when the row is opened. For a derived count this is unnecessary —
    * the queue empties when the work is done. For a NOTICE it is the whole
@@ -183,7 +202,7 @@ interface RowProps {
   onSelect?: () => void;
 }
 
-function NotificationRow({ href, label, count, hint, warning, onSelect }: RowProps) {
+function NotificationRow({ href, label, count, hint, warning, quiet, onSelect }: RowProps) {
   if (count <= 0) return null;
   return (
     <DropdownMenuItem asChild>
@@ -197,7 +216,9 @@ function NotificationRow({ href, label, count, hint, warning, onSelect }: RowPro
             'inline-flex items-center justify-center rounded-full text-[10px] font-medium h-5 min-w-5 px-1.5',
             warning
               ? 'bg-warning text-warning-foreground'
-              : 'bg-primary text-primary-foreground',
+              : quiet
+                ? 'bg-muted text-muted-foreground'
+                : 'bg-primary text-primary-foreground',
           )}
         >
           {count > 99 ? '99+' : count}

@@ -13,6 +13,11 @@ export interface DashboardWidgetMeta {
   title: string;
   description: string;
   moduleId?: string;
+  /**
+   * The machine room (2026-12-20): how the platform's own runs are doing is
+   * the admin's to look at, never a colleague's — they cannot act on it.
+   */
+  adminOnly?: true;
 }
 
 export const DASHBOARD_WIDGETS: DashboardWidgetMeta[] = [
@@ -32,8 +37,8 @@ export const DASHBOARD_WIDGETS: DashboardWidgetMeta[] = [
   { id: 'hr', title: 'People', description: 'Headcount, leave to approve & open roles', moduleId: 'hr' },
   { id: 'projects', title: 'Projects', description: 'Active projects, overdue & unassigned tasks', moduleId: 'projects' },
   { id: 'aeo', title: 'AEO Insights', description: 'Answer Engine Optimization', moduleId: 'pages' },
-  { id: 'automation-health', title: 'Automation Health', description: 'Automation run counts and error rates' },
-  { id: 'flowpilot', title: 'FlowPilot', description: 'AI agent activity and goals' },
+  { id: 'automation-health', title: 'Automation Health', description: 'Automations that stopped running or keep failing', adminOnly: true },
+  { id: 'flowpilot', title: 'FlowPilot', description: 'AI agent activity and goals', moduleId: 'flowpilot' },
   { id: 'agent-work', title: 'Agent work', description: 'What agents did today, what waits on you, and where an agent was stopped' },
   { id: 'recent-pages', title: 'Recent Pages', description: 'Recently updated pages', moduleId: 'pages' },
   // Wire id kept ('quick-actions' lives in stored layouts); the ungated
@@ -53,9 +58,14 @@ export const DEFAULT_WIDGET_ORDER = DASHBOARD_WIDGETS.map((w) => w.id);
 /**
  * Role presets — the order a given role most likely wants. Widgets not listed
  * are still available (togglable in Customize) but start hidden.
+ *
+ * The admin's start leaves the machine room out (2026-12-20): FlowPilot's
+ * heartbeat and error rate and the automations' run counts are one click away
+ * under Customize and in System → Observability, not the first thing an owner
+ * reads in the morning. Agent work stays — it says what waits for a person.
  */
 export const ROLE_PRESETS: Partial<Record<AppRole | 'admin', string[]>> = {
-  admin: ['my-day', 'business-pulse', 'needs-attention', 'finance', 'tickets', 'approvals', 'agent-work', 'content-overview', 'leads', 'live-support', 'flowpilot', 'automation-health', 'chat-analytics', 'chat-feedback', 'aeo', 'recent-pages', 'quick-actions'],
+  admin: ['my-day', 'business-pulse', 'needs-attention', 'finance', 'tickets', 'approvals', 'agent-work', 'content-overview', 'leads', 'live-support', 'chat-analytics', 'chat-feedback', 'aeo', 'recent-pages', 'quick-actions'],
   sales: ['my-day', 'needs-attention', 'leads', 'finance', 'business-pulse', 'agent-work'],
   marketing: ['my-day', 'content-overview', 'aeo', 'leads', 'chat-analytics', 'chat-feedback', 'recent-pages', 'agent-work'],
   support: ['my-day', 'needs-attention', 'tickets', 'live-support', 'chat-analytics', 'chat-feedback', 'agent-work'],
@@ -79,6 +89,7 @@ export function isWidgetRoleRelevant(
 ): boolean {
   if (isAdmin) return true;
   const meta = WIDGET_META[widgetId];
+  if (meta?.adminOnly) return false;
   if (!meta || !meta.moduleId) return true;
   return canAccess(meta.moduleId);
 }

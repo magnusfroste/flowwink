@@ -153,8 +153,12 @@ describe('useFlowPilotBootstrap wiring', () => {
     expect(platformEffect).not.toContain('flowpilot?.enabled');
   });
 
-  it('surfaces failure instead of swallowing it', () => {
-    expect(HOOK_SOURCE).toContain("variant: 'destructive'");
+  it('surfaces failure instead of swallowing it — in the log and the readiness checklist, not a toast', () => {
     expect(HOOK_SOURCE).toContain('logger.error');
+    // 2026-12-20: a red toast about site_settings, skills and edge functions on
+    // every page an admin opened was the machine room shouting at an owner who
+    // cannot repair it. The instance readiness checklist carries the state.
+    expect(HOOK_SOURCE).not.toMatch(/toast\(\{/);
+    expect(readFileSync(join(__dirname, '../instance-readiness.ts'), 'utf-8')).toMatch(/skill/i);
   });
 });

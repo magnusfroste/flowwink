@@ -183,6 +183,7 @@ export const UI_TEXT_SV: Record<string, string> = {
   "account.quotes.total": "Totalt",
   "account.quotes.validUntil": "Giltig till",
   "account.services.commitment": "Bindningstid",
+  "account.services.delivery": "Din leverans",
   "account.services.empty": "Du har inga aktiva tjänster än.",
   "account.services.getHelp": "Få hjälp med den här tjänsten",
   "account.services.lead": "Tjänsterna du har hos oss — status, bindningstid och support.",

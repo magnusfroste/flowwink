@@ -15,7 +15,8 @@ import {
   useSubscriptions, useSubscriptionMetrics, useSubscriptionAction,
   openCustomerPortal, type SubscriptionStatus, type Subscription,
 } from '@/hooks/useSubscriptions';
-import { ExternalLink, MoreHorizontal, RefreshCw, XCircle, ArrowUpDown, PlayCircle, FileText, Truck, Gauge, UserPlus, Trash2 } from 'lucide-react';
+import { ExternalLink, MoreHorizontal, RefreshCw, XCircle, ArrowUpDown, PlayCircle, FileText, Truck, Gauge, UserPlus, Trash2, AlertTriangle } from 'lucide-react';
+import { useNavFeatureFlags, isFeatureFlagOn } from '@/hooks/useNavFeatureFlags';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -43,6 +44,8 @@ export default function SubscriptionsPage() {
   const [filter, setFilter] = useState<SubscriptionStatus | 'all'>('all');
   const { data: subs, isLoading } = useSubscriptions(filter === 'all' ? undefined : filter);
   const { data: metrics } = useSubscriptionMetrics();
+  const { data: featureFlags } = useNavFeatureFlags();
+  const dunningOn = isFeatureFlagOn(featureFlags, 'dunning.enabled');
   const action = useSubscriptionAction();
   const qc = useQueryClient();
 
@@ -53,7 +56,16 @@ export default function SubscriptionsPage() {
         title="Subscriptions"
         description="The services your customers have: what each costs, whether it is delivered, and when it renews"
       >
-        <NewManualSubscriptionButton />
+        <div className="flex items-center gap-2">
+          {dunningOn && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/admin/subscriptions/dunning">
+                <AlertTriangle className="h-4 w-4 mr-1" /> Dunning
+              </Link>
+            </Button>
+          )}
+          <NewManualSubscriptionButton />
+        </div>
       </AdminPageHeader>
 
       {/* Metrics */}

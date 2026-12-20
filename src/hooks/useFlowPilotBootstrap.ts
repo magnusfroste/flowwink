@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
-import { useToast } from '@/hooks/use-toast';
 import { useSecuritySettings } from '@/hooks/useSiteSettings';
 import { mfaGateFor } from '@/lib/mfa-gate';
 import { useModules, defaultModulesSettings } from '@/hooks/useModules';
@@ -51,7 +50,6 @@ let soulRepairStarted = false;
  */
 export function useFlowPilotBootstrap() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { data: modules } = useModules();
   const isFlowPilotEnabled = modules?.flowpilot?.enabled ?? false;
   // Every heal below ends in an admin-gated RPC (ensure_modules_settings,
@@ -167,35 +165,30 @@ export function useFlowPilotBootstrap() {
       if (cancelled) return;
 
       if (result.missing.length > 0) {
-        // Shout. A modules row the server cannot see is the difference between
-        // "18 modules enabled" in the UI and 14 skills on the instance.
-        toast({
-          variant: 'destructive',
-          title: 'Module settings not stored',
-          description:
-            `${result.missing.length} module(s) are missing from site_settings.modules ` +
-            `(${result.missing.slice(0, 3).join(', ')}). Edge functions and the skill sync will treat them as OFF. ` +
-            (result.error ? `Error: ${result.error}` : 'Open Modules and save once to write the row.'),
-        });
+        // Said in the log and on the readiness checklist, never as a toast
+        // (2026-12-20): a red box about site_settings and edge functions on
+        // every page an admin opened is the machine room shouting at an owner
+        // who cannot repair it — a deploy does.
+        logger.warn(
+          `[ModulesBootstrap] ${result.missing.length} module(s) missing from site_settings.modules ` +
+            `(${result.missing.slice(0, 3).join(', ')})`,
+          result.error ?? '',
+        );
       }
 
       const registry = await ensureSkillRegistry();
       if (cancelled) return;
       if (registry.missing > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Agent skills incomplete',
-          description:
-            `${registry.missing} of ${registry.expected} skill(s) required by the enabled modules are missing ` +
-            `(${registry.missingNames.slice(0, 3).join(', ')}). Agents cannot call what is not registered — ` +
-            'open Modules → "Sync skills from code".',
-        });
+        // The readiness checklist and Observability carry it; no toast.
+        logger.warn(
+          `[SkillRegistry] ${registry.missing} of ${registry.expected} skill(s) missing ` +
+            `(${registry.missingNames.slice(0, 3).join(', ')})`,
+        );
       }
     })();
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canHeal]); // re-runs when the admin session lands — the heal must still happen AFTER login
 
   useEffect(() => {
@@ -289,24 +282,12 @@ export function useFlowPilotBootstrap() {
           `[PlatformBootstrap] Platform seed incomplete — ${stillMissing.length} skill(s) still missing.`,
           errors
         );
-        toast({
-          variant: 'destructive',
-          title: 'Platform layer not fully seeded',
-          description:
-            (stillMissing.length > 0
-              ? `${stillMissing.length} platform skill(s) still missing (${stillMissing.slice(0, 3).join(', ')}). `
-              : '') +
-            (errors[0] ? `First error: ${errors[0]}. ` : '') +
-            'Open Modules → "Sync skills from code".',
-        });
+        // Logged above, never swallowed — and the readiness checklist shows it.
+        // Not a toast: the admin cannot finish a seed from a red box.
         return;
       }
 
-      logger.log('[PlatformBootstrap] Platform layer seeded — skills, automations and cron registered.');
-      toast({
-        title: 'Platform layer seeded',
-        description: `${PLATFORM_SKILL_NAMES.length} platform skills, platform automations and scheduled jobs registered on this instance.`,
-      });
+      logger.log(`[PlatformBootstrap] Platform layer seeded — ${PLATFORM_SKILL_NAMES.length} skills, automations and cron registered.`);
     })();
 
     return () => {
