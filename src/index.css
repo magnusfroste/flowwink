@@ -582,3 +582,26 @@ html[data-scroll-animations="off"] *::after {
   transition: none !important;
 }
 
+
+/* A document a customer prints (agreement, quote, invoice): the paper's margins
+   come from @page (Settings → Documents, PrintPageRule), so on paper the page's
+   own frame — its padding, the card's border and inner padding — gives way.
+   What is printed sits exactly inside the margins the admin's sheet shows. */
+@media print {
+  [data-print-document] {
+    padding: 0 !important;
+    background: transparent !important;
+    min-height: 0 !important;
+  }
+  [data-print-document] > div {
+    max-width: none !important;
+  }
+  [data-print-document] .bg-card.border {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  [data-print-document] .bg-card.border > * {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}

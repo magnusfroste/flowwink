@@ -24,6 +24,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
 import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
+import { DocumentSheet } from '@/components/documents/DocumentSheet';
+import { useDocumentPage } from '@/hooks/useSiteSettings';
 import { ListColumn } from '@/components/admin/side-panel/ListColumn';
 import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
@@ -89,6 +91,7 @@ export default function ContractTemplatesPage() {
   const { formatDate } = usePlatformFormat();
 
   const { data: templates = [], isLoading } = useContractTemplates();
+  const { page: documentPage } = useDocumentPage();
   const { data: products = [] } = useTemplateProducts();
   const { data: usage = {} } = useTemplateUsage();
   const current = id && !isNew ? templates.find((t) => t.id === id) ?? null : null;
@@ -516,7 +519,7 @@ export default function ContractTemplatesPage() {
                       <>
                         <DropdownMenuItem onSelect={() => copyTemplateLink(current)}>Copy link</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => copyText(current.body_markdown)}>Copy as Markdown</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => printTemplate(current)}>Läskopia (PDF)</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => printTemplate(current, documentPage)}>Läskopia (PDF)</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => showPanel('activity', 'versions')}>Version history</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => showPanel('activity', 'agreements')}>Agreements from it</DropdownMenuItem>
                       </>
@@ -565,7 +568,7 @@ export default function ContractTemplatesPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => copyTemplateLink(current)}>Copy link</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => copyText(current.body_markdown)}>Copy as Markdown</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => printTemplate(current)}>Läskopia (PDF)</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => printTemplate(current, documentPage)}>Läskopia (PDF)</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
@@ -672,9 +675,10 @@ export default function ContractTemplatesPage() {
                 )}
 
                 {editingText && !shownVersion ? (
-                  // The text is written where it is read (WikiSourceEditor): no box, the
-                  // column's width and type, and the page scrolls, not the field.
+                  // The text is written where it is read (WikiSourceEditor): on the sheet it is
+                  // printed on, in its type, and the page scrolls, not the field.
                   <section>
+                    <DocumentSheet>
                     <WikiSourceEditor
                       ref={editorRef}
                       value={draft.body_markdown || ''}
@@ -682,6 +686,7 @@ export default function ContractTemplatesPage() {
                       className={READING_TEXT}
                       placeholder={'# Agreement\n\nBetween [You] and {{counterparty.name}}...'}
                     />
+                    </DocumentSheet>
                     {unknownSections.length > 0 && (
                       <p className="mt-4 flex items-start gap-1 text-xs text-destructive" data-testid="template-unknown-products">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -697,6 +702,8 @@ export default function ContractTemplatesPage() {
                     </div>
                   </section>
                 ) : body.trim() ? (
+                  // The paper it is printed on (Settings → Documents): what is seen is what prints.
+                  <DocumentSheet>
                   <div
                     ref={readRef}
                     data-template-body
@@ -712,6 +719,7 @@ export default function ContractTemplatesPage() {
                     {/* data-source-line on every block: Edit lands on the paragraph you were at. */}
                     <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSourceLines]}>{body}</ReactMarkdown>
                   </div>
+                  </DocumentSheet>
                 ) : (
                   <p className="text-[13px] text-muted-foreground">No text yet. Edit to write it.</p>
                 )}

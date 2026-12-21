@@ -37,8 +37,19 @@ const REPO = resolve(__dirname, '../../..');
 const MIGRATIONS_DIR = resolve(REPO, 'supabase/migrations');
 const SRC = resolve(REPO, 'src');
 
-/** Migrationen som stänger hålet — tillåtlistans hemvist. */
-const FIX_MIGRATION = '20260823120000_c6d7e8f9-nyckelknippan-lag-i-skyltfonstret.sql';
+/**
+ * Migrationen som stänger hålet (20260823120000). Tillåtlistan läses ur den
+ * SENASTE migration som skapar policyn — den som gäller på en instans.
+ * (Den läste länge den första, och site_languages, tillagd 20260903130000,
+ * stod aldrig i listan nedan.)
+ */
+const FIX_MIGRATION = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .filter((f) => /CREATE\s+POLICY\s+"Public site config is readable"/i.test(
+    readFileSync(resolve(MIGRATIONS_DIR, f), 'utf-8'),
+  ))
+  .pop()!;
 
 /**
  * Tillåtlistan, härledd ur koden (varje nyckel har minst en läsare som körs
@@ -59,6 +70,9 @@ const ALLOWLIST = [
   'custom_scripts',
   'customer_portal',
   'demo_mode',
+  // The paper every printed document is on (20261221120000): a paper name and
+  // a number. The customer's agreement, quote and invoice pages print with it.
+  'document_page',
   'general',
   'maintenance',
   'modules',
@@ -67,6 +81,7 @@ const ALLOWLIST = [
   'quotes',
   'sandbox_mode',
   'seo',
+  'site_languages',
   'store',
   'ui_text',
 ] as const;
@@ -188,7 +203,9 @@ describe('site_settings: anon-läsningen är en nyckel-tillåtlista', () => {
     )?.[0];
     expect(policy, `${FIX_MIGRATION} saknar tillåtliste-policyn`).toBeTruthy();
 
-    const array = policy!.match(/ARRAY\s*\[([\s\S]*?)\]/i)?.[1] ?? '';
+    // Written inline in the policy, or (a later migration) as the DO block's
+    // array the policy is built from with format(%L).
+    const array = (policy!.match(/ARRAY\s*\[([\s\S]*?)\]/i) ?? sql.match(/ARRAY\s*\[([\s\S]*?)\]/i))?.[1] ?? '';
     const keys = [...array.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
 
     expect(

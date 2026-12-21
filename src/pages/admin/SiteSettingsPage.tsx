@@ -61,6 +61,7 @@ import { listCountries } from '@/data/iso-countries';
 import { cn } from '@/lib/utils';
 import { ChevronsUpDown, Check as CheckIcon } from 'lucide-react';
 import { usePages } from '@/hooks/usePages';
+import { DocumentPageCard } from '@/components/admin/settings/DocumentPageCard';
 
 
 function EnvironmentInfoCard() {
@@ -461,6 +462,9 @@ export default function SiteSettingsPage() {
 
           {/* General Tab */}
           <TabsContent value="general" className="space-y-6">
+
+            {/* The paper every printed document is on — agreements, quotes, invoices. */}
+            <DocumentPageCard />
 
             {/* Public Site URL — used by backend skills to build absolute links */}
             <Card>

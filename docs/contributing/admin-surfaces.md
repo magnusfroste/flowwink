@@ -47,6 +47,15 @@ category: general
   deal, booking, ticket) or `full` (a layout of its own). To change how every content page sits, change that file.
   `reading-column-is-one-rule` holds every surface that mounts `SidePanel`
   to it.
+- **A text that is printed is written on its sheet** (2026-12-21): an
+  agreement's and a template's text sit in `DocumentSheet`
+  (`src/components/documents/DocumentSheet.tsx`) — the paper's width and
+  margins from Settings → General → Documents: page setup
+  (`site_settings.document_page`, `src/lib/document-page.ts`), so what is
+  seen is what prints. The same setting is the customer's `@page`
+  (`PrintPageRule` on the agreement, quote and invoice pages) and the invoice
+  PDF's paper and margins. A screen-only document (wiki, KB, blog, report)
+  has no sheet.
 - Under the title goes **one line** of who, when and how long, in
   `text-[13px] text-muted-foreground`. No badges, pills, slugs, ids, word
   counts or tag editors above the content.
