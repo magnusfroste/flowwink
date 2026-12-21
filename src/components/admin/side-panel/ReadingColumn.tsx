@@ -9,14 +9,17 @@ import { cn } from '@/lib/utils';
  * window moves it left with its margins; no surface sets its own width or
  * position. Change it here and every content surface follows.
  *
- * - `document` — running text: wiki, KB, blog, reports. 720 px (was 680,
- *   Magnus 2026-12-13): ~85 characters at 17 px, Notion's width — a wiki is
- *   skimmed, and its tables and lists were what felt cramped.
- * - `record`   — a record with sections: contact, company, deal, invoice.
+ * - `document` — a classic document a person reads: an agreement and its
+ *   template, a quote, an invoice, a wiki page, a KB article, a blog post, a
+ *   report, an uploaded file. An A4 sheet's width, 210 mm = 794 px at 96 dpi
+ *   (Magnus 2026-12-21: "motsvara ett A4 i bredd — inte smalare, inte
+ *   bredare … på alla sidor där man förväntas läsa ett klassiskt dokument").
+ *   Was 720 px (2026-12-13), and the agreement, quote and invoice were records.
+ * - `record`   — a record with sections: contact, company, deal, booking, ticket.
  * - `full`     — a layout of its own (an agent's HTML report, side-by-side preview).
  */
 const READING_WIDTHS = {
-  document: 'max-w-[720px]',
+  document: 'max-w-[794px]',
   record: 'max-w-3xl',
   full: 'max-w-none',
 } as const;

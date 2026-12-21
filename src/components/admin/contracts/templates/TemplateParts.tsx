@@ -33,6 +33,11 @@ export function TemplateSettings({ t, set }: { t: Draft; set: SetField }) {
   return (
     <div className="space-y-4 text-[13px]">
       <div className="space-y-1.5">
+        <Label>Name</Label>
+        <Input value={t.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="Order — Internet services" />
+        <p className="text-xs text-muted-foreground">The template's name in the library. The customer reads the text's own heading.</p>
+      </div>
+      <div className="space-y-1.5">
         <Label>Description</Label>
         <Textarea
           rows={2}

@@ -264,7 +264,7 @@ export default function ContractEditorPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="record" className="space-y-10 pb-24">
+          <ReadingColumn width="document" className="space-y-10 pb-24">
           <header>
             <TitleField
               value={titleDraft ?? contract.title}

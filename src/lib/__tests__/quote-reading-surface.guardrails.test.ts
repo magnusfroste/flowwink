@@ -49,7 +49,8 @@ describe('the middle is what the customer reads', () => {
     expect(main).toMatch(/<TitleField\s+id="quote-title"/);
     expect(main).toMatch(/quote\.quote_number[\s\S]*To \{customerName\}[\s\S]*STATUS_WORDS[\s\S]*Valid until[\s\S]*totals\.total_cents/);
     expect(main).not.toMatch(/<Badge\b/);
-    expect(main).toMatch(/<ReadingColumn width="record"/);
+    // A document the customer reads: an A4 sheet wide (2026-12-21).
+    expect(main).toMatch(/<ReadingColumn width="document"/);
   });
 
   it('what the staff path writes stays in the middle, by the same names', () => {
