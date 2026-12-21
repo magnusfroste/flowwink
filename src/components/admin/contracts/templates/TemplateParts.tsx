@@ -243,6 +243,11 @@ export function TemplateTokens() {
           </div>
         ))}
       </dl>
+      <p className="font-medium text-foreground">In an appendix or a product specification</p>
+      <p>
+        <code>{'{{contract.number}}'}</code> is the main agreement's number: an appendix has none of its own. On the terms
+        page, where there is no agreement, the line that names it is left out.
+      </p>
       <p className="font-medium text-foreground">Parts that follow the products</p>
       <p>
         Put <code>{'{{#product Product A, Product B}}'}</code> and <code>{'{{/product}}'}</code> on lines of their own
