@@ -12,6 +12,8 @@ export interface ApiKey {
   expires_at: string | null;
   /** Set when a person or the platform took the key out of service — see src/lib/key-state.ts. */
   revoked_at: string | null;
+  /** A person steers the agent holding this key: its task comments are not held to one per task per day. */
+  person_steered: boolean;
   created_at: string;
 }
 
@@ -24,7 +26,7 @@ export function useApiKeys() {
       // read path (and out of any cached query state).
       const { data, error } = await supabase
         .from('api_keys')
-        .select('id, name, key_prefix, scopes, created_by, last_used_at, expires_at, revoked_at, created_at')
+        .select('id, name, key_prefix, scopes, created_by, last_used_at, expires_at, revoked_at, created_at, person_steered')
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as unknown as ApiKey[];
@@ -96,6 +98,27 @@ export function useRevokeApiKey() {
       toast.success(r?.agents_revoked ? `API key revoked — ${r.agents_revoked} agent${r.agents_revoked === 1 ? '' : 's'} with it` : 'API key revoked');
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to revoke API key'),
+  });
+}
+
+/**
+ * "A person steers this agent": the key's task comments are let past the
+ * once-a-day rule (comment_on_task). Only that — approvals still apply. A
+ * person's mark, set through the RPC; an agent cannot set it on itself.
+ */
+export function useSetKeyPersonSteered() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; on: boolean }) => {
+      const { data, error } = await supabase.rpc('set_api_key_person_steered' as never, { p_key_id: input.id, p_on: input.on } as never);
+      if (error) throw error;
+      return data as { success: boolean; name: string; person_steered: boolean };
+    },
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['api-keys'] });
+      toast.success(r?.person_steered ? `"${r.name}" — a person steers it: task updates are not limited to one a day` : `"${r?.name}" — back to one task comment per day`);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to change the key'),
   });
 }
 

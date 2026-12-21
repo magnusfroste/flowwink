@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useApiKeys, useCreateApiKey, useRevokeApiKey, useDeleteApiKey, type ApiKey } from '@/hooks/useApiKeys';
+import { useApiKeys, useCreateApiKey, useRevokeApiKey, useDeleteApiKey, useSetKeyPersonSteered, type ApiKey } from '@/hooks/useApiKeys';
+import { Switch } from '@/components/ui/switch';
 import { keyState, type KeyState } from '@/lib/key-state';
 import { Plus, Copy, Key, Trash2, Shield, Ban, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +21,7 @@ export function ApiKeysContent() {
   const createKey = useCreateApiKey();
   const revokeKey = useRevokeApiKey();
   const deleteKey = useDeleteApiKey();
+  const setSteered = useSetKeyPersonSteered();
   // One state per key, derived once and read by every surface that lists keys.
   const activeKeys = keys.filter((k) => keyState(k) === 'active');
   const inactiveKeys = keys.filter((k) => keyState(k) !== 'active');
@@ -206,7 +208,7 @@ export function ApiKeysContent() {
               ) : (
                 <div className="divide-y">
                   {activeKeys.map((key) => (
-                    <KeyRow key={key.id} apiKey={key} state="active" onRevoke={() => revokeKey.mutate(key.id)} onDelete={() => deleteKey.mutate(key.id)} />
+                    <KeyRow key={key.id} apiKey={key} state="active" onRevoke={() => revokeKey.mutate(key.id)} onDelete={() => deleteKey.mutate(key.id)} onSteered={(on) => setSteered.mutate({ id: key.id, on })} />
                   ))}
                 </div>
               )}
@@ -244,7 +246,7 @@ export function ApiKeysContent() {
  * Delete (row gone). The full key is shown ONCE at creation and never stored —
  * the list only ever knows the prefix.
  */
-function KeyRow({ apiKey: key, state, onRevoke, onDelete }: { apiKey: ApiKey; state: KeyState; onRevoke: () => void; onDelete: () => void }) {
+function KeyRow({ apiKey: key, state, onRevoke, onDelete, onSteered }: { apiKey: ApiKey; state: KeyState; onRevoke: () => void; onDelete: () => void; onSteered?: (on: boolean) => void }) {
   return (
     <div className="flex items-center justify-between py-3 gap-4">
       <div className="min-w-0 flex-1">
@@ -282,6 +284,20 @@ function KeyRow({ apiKey: key, state, onRevoke, onDelete }: { apiKey: ApiKey; st
             <Badge key={scope} variant="secondary" className="text-[10px] font-mono">{scope}</Badge>
           ))}
         </div>
+        {state === 'active' && onSteered && (
+          <label className="flex items-start gap-2 mt-2 text-xs text-muted-foreground cursor-pointer">
+            <Switch
+              checked={key.person_steered === true}
+              onCheckedChange={onSteered}
+              aria-label="A person steers this agent"
+              className="scale-75 origin-left -mt-0.5"
+            />
+            <span>
+              <span className="text-foreground font-medium">A person steers this agent</span>
+              {' — '}its task comments are not limited to one per task per day. Approvals still apply, and an unanswered question still stands.
+            </span>
+          </label>
+        )}
       </div>
       {state === 'active' ? (
         <AlertDialog>

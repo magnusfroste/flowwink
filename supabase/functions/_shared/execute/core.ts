@@ -423,9 +423,20 @@ async function executeCommentOnTask(
   // person). Identity is server-stamped, never author_name; a person
   // at the keyboard writes as a person and is never refused; a
   // refusal carries no `error`. See _shared/handlers/task-thread-cadence.ts.
+  // A gateway key a person marked as steered by them is let past the
+  // once-a-day rule (api_keys.person_steered, set under Developer → MCP Keys).
+  // Read here, never from the call: the model cannot mark itself.
+  let personSteeredKey = false;
+  if (caller_api_key_id && !attendedUserId && agent_type !== 'flowpilot') {
+    const { data: keyRow, error: keyErr } = await supabase
+      .from('api_keys').select('person_steered').eq('id', caller_api_key_id).maybeSingle();
+    // Unreadable (or the column not yet migrated) keeps the cadence: the error is told, not swallowed.
+    if (keyErr) console.warn(`[comment_on_task] person_steered unreadable for key ${caller_api_key_id}: ${keyErr.message}`);
+    personSteeredKey = (keyRow as { person_steered?: boolean } | null)?.person_steered === true;
+  }
   const author = threadAuthorFor({
     agentType: agent_type, callerAgentName: caller_agent_name,
-    callerApiKeyId: caller_api_key_id ?? null, attendedUserId,
+    callerApiKeyId: caller_api_key_id ?? null, attendedUserId, personSteeredKey,
   });
   const authorType = author.attended ? 'person' : agent_type === 'flowpilot' ? 'flowpilot' : 'agent';
   // The person's name and the thread are independent reads — one round trip, not two.
@@ -447,7 +458,7 @@ async function executeCommentOnTask(
     task_id: taskId, project_id: resolved.task.project_id, body: bodyText, kind: kind as TaskCommentKind,
     author_type: authorType, author_name: authorName, author_id: attendedUserId,
     agent_key: author.agent_key,
-    seen_last_at: author.attended ? null : (state.last_agent_comment_at ?? new Date(Date.now() - AGENT_COMMENT_INTERVAL_MS).toISOString()),
+    seen_last_at: author.attended || author.steered ? null : (state.last_agent_comment_at ?? new Date(Date.now() - AGENT_COMMENT_INTERVAL_MS).toISOString()),
   });
   if ('error' in written) return { success: false, error: written.error };
   if (!written.written) {

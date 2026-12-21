@@ -25,6 +25,14 @@
  * and self-healing never counts it toward disabling the skill (the same shape
  * as `status: 'pending_approval'`). A person at the keyboard is never refused.
  *
+ * A gateway key a person has marked as steered by them (Developer → MCP Keys,
+ * "A person steers this agent": api_keys.person_steered) is let past the
+ * once-a-day rule — Peter at optic writes to his tasks THROUGH Hermes, and one
+ * update per task per day was the heartbeat's limit, not his. Only that rule:
+ * an unanswered question still stands, and the key stays unattended for every
+ * other gate (high-stakes writes still wait for approval). FlowPilot and a key
+ * nobody marked keep the cadence.
+ *
  * Who wrote is `agent_key`, stamped by the server — never the model-supplied
  * `author_name`, which is only the display voice. A row without agent_key
  * (written before the 20261028090037 migration, or on an instance where it has
@@ -69,6 +77,12 @@ export interface ThreadAuthor {
   agent_key: string;
   /** A person at the keyboard (FlowChat, the admin UI) — never refused. */
   attended: boolean;
+  /**
+   * A gateway key a person marked as steered by them (api_keys.person_steered):
+   * not held to the once-a-day rule. Still unattended everywhere else, and an
+   * unanswered question still stands.
+   */
+  steered?: boolean;
 }
 
 export interface ThreadState {
@@ -118,11 +132,15 @@ export function threadAuthorFor(input: {
   callerAgentName: string | null;
   callerApiKeyId: string | null;
   attendedUserId: string | null;
+  /** The caller's key is marked person_steered — read from api_keys by the server, never from the model. */
+  personSteeredKey?: boolean;
 }): ThreadAuthor {
   if (input.attendedUserId) return { agent_key: `person:${input.attendedUserId}`, attended: true };
   if (input.agentType === 'flowpilot') return { agent_key: 'flowpilot', attended: false };
-  if (input.callerAgentName) return { agent_key: input.callerAgentName, attended: false };
-  if (input.callerApiKeyId) return { agent_key: `key:${input.callerApiKeyId}`, attended: false };
+  // Only a gateway call carries a key; the mark means nothing without one.
+  const steered = Boolean(input.personSteeredKey && input.callerApiKeyId);
+  if (input.callerAgentName) return { agent_key: input.callerAgentName, attended: false, ...(steered ? { steered } : {}) };
+  if (input.callerApiKeyId) return { agent_key: `key:${input.callerApiKeyId}`, attended: false, ...(steered ? { steered } : {}) };
   return { agent_key: input.agentType, attended: false };
 }
 
@@ -195,6 +213,9 @@ export function decideTaskThreadCadence(input: {
       },
     };
   }
+
+  // A person steering this key decides how often it writes; the question rule above still holds.
+  if (author.steered) return { allowed: true, state };
 
   const lastAt = ms(state.last_agent_comment_at);
   const personSince = ms(state.last_person_comment_at) > lastAt;
