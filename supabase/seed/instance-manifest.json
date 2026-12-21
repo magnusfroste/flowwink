@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261221120000",
-      "migrations_count": 842,
+      "migration_head": "20261221130000",
+      "migrations_count": 843,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3373,6 +3373,10 @@
         {
           "version": "20261221120000",
           "name": "sidan-dokumenten-skrivs-ut-pa"
+        },
+        {
+          "version": "20261221130000",
+          "name": "en-person-styr-agenten"
         }
       ]
     },
@@ -3383,7 +3387,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:6b4d37a83da0e1af11b2513ce505b6a474d903c6542e7cea42594377eab8388e",
+      "shared_hash": "sha256:057386901641668e8d6fbc08e7b855b69e810c98e94b4f1bbeb87c261378021d",
       "functions": {
         "agent-execute": "sha256:08290f22a2597029656120436ad6be479a7a67a4bf8f856934120392abbed182",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
