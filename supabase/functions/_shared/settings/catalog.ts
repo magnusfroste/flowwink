@@ -199,6 +199,14 @@ export const SETTINGS_CATALOG: Record<string, SettingEntry> = {
     module: 'products', access: 'write', admin: '/admin/products (Store settings)',
     fields: { currency: 'ISO 4217.', taxRate: 'Default rate in percent.', taxDisplay: 'inclusive | exclusive | hidden', taxLabel: 'e.g. "moms".', storeName: 'Name.', storefront: 'false = the website does not sell: products are a catalogue without prices or cart, checkout refuses an order, customers are invoiced and Stripe is not needed.' },
   },
+  document_page: {
+    purpose: 'The paper every printed document is on: agreements and contract templates are shown on this sheet in the admin, the customer prints an agreement, quote or invoice with these margins, and the invoice PDF uses them.',
+    module: null, access: 'write', admin: '/admin/settings',
+    fields: {
+      paper: "'A4' (default) or 'Letter'.",
+      margin_mm: 'The margin on every side in millimetres, 5–50 (default 25).',
+    },
+  },
   quotes: { purpose: 'What accepting a quote means, and how long a quote is valid.', module: 'quotes', access: 'write', admin: '/admin/quotes', fields: { accept_behavior: 'invoice = accepting creates a draft invoice; contract = an agreement follows.', valid_days: 'Days a new quote is valid when no last day is written (default 30).' } },
   sales_pipeline: { purpose: 'How deal values are shown.', module: 'deals', access: 'write', admin: '/admin/deals', fields: { deal_value_basis: 'per_period | arr | tcv' } },
   einvoice: {

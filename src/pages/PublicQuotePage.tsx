@@ -22,6 +22,7 @@ import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useQuoteProcessSettings } from '@/hooks/useSiteSettings';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { isRecurringPrice, perPeriod, readPriceSplit, termFacts } from '../../supabase/functions/_shared/quote-price';
+import { PrintPageRule } from '@/components/documents/DocumentSheet';
 
 interface QuotePaymentStatus {
   invoice_number: string;
@@ -217,7 +218,8 @@ export default function PublicQuotePage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/20 py-8 px-4">
+    <div className="min-h-screen bg-muted/20 py-8 px-4" data-print-document>
+      <PrintPageRule />
       <Helmet>
         <title>{t('quote.heading', 'Quote {number}').replace('{number}', number)}</title>
         <meta name="robots" content="noindex" />

@@ -14,6 +14,7 @@ import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useUiText } from '@/lib/ui-text';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
+import { PrintPageRule } from '@/components/documents/DocumentSheet';
 
 interface PaymentInfo {
   seller?: { name?: string; legal_name?: string; org_number?: string; vat_number?: string; address?: string; postal_code?: string; city?: string; email?: string; phone?: string };
@@ -168,7 +169,8 @@ export default function PublicInvoicePage() {
   const isOpen = !isPaid && !isCancelled;
 
   return (
-    <div className="min-h-screen bg-muted/20 py-8 px-4">
+    <div className="min-h-screen bg-muted/20 py-8 px-4" data-print-document>
+      <PrintPageRule />
       <Helmet>
         <title>{`${isPaid ? t('invoice.receipt', 'Receipt') : t('invoice.title', 'Invoice')} ${invoice.invoice_number}`}</title>
         <meta name="robots" content="noindex" />

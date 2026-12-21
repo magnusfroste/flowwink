@@ -24,9 +24,11 @@ interface Props {
   onSaved?: () => void;
   /** Short context hint passed to AI utility actions (e.g. contract title + counterparty). */
   aiContext?: string;
+  /** The paper the text is written on — the page passes DocumentSheet (Settings → Documents). */
+  sheet?: (content: React.ReactNode) => React.ReactNode;
 }
 
-export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, onSaved, aiContext }: Props) {
+export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, onSaved, aiContext, sheet }: Props) {
   const save = useSaveContractBody();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -49,7 +51,7 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
     editable: !readOnly,
     editorProps: {
       attributes: {
-        class: 'prose prose-sm dark:prose-invert max-w-none min-h-[400px] focus:outline-none px-4 py-3 [&_td_p]:my-0 [&_th_p]:my-0',
+        class: cn('prose prose-sm dark:prose-invert max-w-none min-h-[400px] focus:outline-none [&_td_p]:my-0 [&_th_p]:my-0', !sheet && 'px-4 py-3'),
       },
     },
     onCreate: ({ editor }) => { shownRef.current = contractMarkdown(editor.getHTML()); },
@@ -98,10 +100,12 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
 
   if (!editor) return <div className="h-64 animate-pulse bg-muted/40 rounded-md" />;
 
+  // On a sheet (the page passes DocumentSheet): the toolbar stands above the paper and the
+  // text is written on it, inside its margins. Without one: the editor's own box.
   return (
-    <div className="border rounded-md bg-card">
+    <div className={sheet ? 'space-y-3' : 'border rounded-md bg-card'}>
       {!readOnly && (
-        <div className="flex items-center gap-1 border-b p-1.5 flex-wrap">
+        <div className={cn('flex items-center gap-1 p-1.5 flex-wrap', sheet ? 'sticky top-0 z-10 rounded-md border bg-background/95 backdrop-blur' : 'border-b')}>
           <ToolBtn onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={editor.isActive('heading', { level: 1 })}><Heading1 className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive('heading', { level: 2 })}><Heading2 className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive('heading', { level: 3 })}><Heading3 className="h-4 w-4" /></ToolBtn>
@@ -131,7 +135,7 @@ export function ContractMarkdownEditor({ contractId, initialMarkdown, readOnly, 
           </div>
         </div>
       )}
-      <EditorContent editor={editor} />
+      {sheet ? sheet(<EditorContent editor={editor} />) : <EditorContent editor={editor} />}
     </div>
   );
 }

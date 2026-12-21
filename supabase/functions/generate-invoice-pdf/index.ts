@@ -6,6 +6,7 @@ import { loadHome } from '../_shared/locale/load-home.ts';
 import { resolveUiText } from '../_shared/locale/ui-text.ts';
 import { customerLanguage, loadUiText } from '../_shared/locale/load-ui-text.ts';
 import { invoicePdfLabels } from '../_shared/invoices/pdf-labels.ts';
+import { pdfPage } from '../_shared/documents/page.ts';
 import { requireServiceOrModule, unauthorized } from '../_shared/edge-auth.ts';
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 
@@ -110,6 +111,15 @@ Deno.serve(async (req) => {
       .select("value")
       .eq("key", "branding")
       .single();
+    // The page every printed document is on (Settings → Documents): paper and margins.
+    const { data: pageRow, error: pageErr } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "document_page")
+      .maybeSingle();
+    // A failed read prints on the default page (A4, 25 mm), never no invoice.
+    if (pageErr) console.warn("[generate-invoice-pdf] could not read the page setup:", pageErr.message);
+    const sheet = pdfPage(pageRow?.value);
 
     const settingName =
       typeof companyNameRow?.value === "string"
@@ -137,7 +147,7 @@ Deno.serve(async (req) => {
     const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const page = pdfDoc.addPage([595.28, 841.89]); // A4
+    const page = pdfDoc.addPage(sheet.size);
     // Every text on the page goes through the font's own character set: one
     // arrow in a line description used to fail the whole PDF (winansi.ts).
     for (const font of [helvetica, helveticaBold]) {
@@ -147,7 +157,7 @@ Deno.serve(async (req) => {
     const drawRaw = page.drawText.bind(page);
     page.drawText = (text: string, options?: Parameters<typeof drawRaw>[1]) => drawRaw(winAnsi(text), options);
     const { width, height } = page.getSize();
-    const margin = 50;
+    const margin = sheet.margin;
     let y = height - margin;
 
     const black = rgb(0, 0, 0);

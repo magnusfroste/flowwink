@@ -20,6 +20,7 @@ import { SignaturePad } from '@/components/public/SignaturePad';
 import { usePublicContract, useSignContract, markContractViewed } from '@/hooks/useContractWorkflow';
 import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useBusinessName } from '@/hooks/useBusinessName';
+import { PrintPageRule } from '@/components/documents/DocumentSheet';
 
 /** An appendix as the signing customer receives it. */
 interface Appendix {
@@ -114,7 +115,8 @@ export default function PublicContractPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/20 py-8 px-4">
+    <div className="min-h-screen bg-muted/20 py-8 px-4" data-print-document>
+      <PrintPageRule />
       <Helmet>
         <title>{c.title}</title>
         <meta name="robots" content="noindex" />

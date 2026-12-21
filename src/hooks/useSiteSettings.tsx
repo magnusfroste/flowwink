@@ -7,6 +7,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { FALLBACK_CURRENCY } from '@/lib/platform-fallbacks';
 import { coverDialFromQuery, type BlogCoverDial, type BlogCoverStyle } from '@/lib/blog-cover';
 import { HOME_SETTING_KEYS, resolveHome, type Home, type HomeSettingRows } from '../../supabase/functions/_shared/locale/home';
+import { readDocumentPage, type DocumentPage } from '@/lib/document-page';
 
 
 export interface GeneralSettings {
@@ -602,6 +603,16 @@ export function usePerformanceSettings() {
 
 export function useUpdatePerformanceSettings() {
   return useUpdateSiteSettings<PerformanceSettings>('performance', 'Performance settings have been updated.');
+}
+
+// The page every printed document is on — src/lib/document-page.ts.
+export function useDocumentPage() {
+  const q = useSiteSettings<Record<string, unknown>>('document_page', {});
+  return { ...q, page: readDocumentPage(q.data) };
+}
+
+export function useUpdateDocumentPage() {
+  return useUpdateSiteSettings<DocumentPage>('document_page', 'Page setup has been updated.');
 }
 
 // Branding hooks
