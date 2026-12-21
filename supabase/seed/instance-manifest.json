@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261221090000",
-      "migrations_count": 841,
+      "migration_head": "20261221120000",
+      "migrations_count": 842,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3369,6 +3369,10 @@
         {
           "version": "20261221090000",
           "name": "bilagan-namner-avtalet-med-token"
+        },
+        {
+          "version": "20261221120000",
+          "name": "sidan-dokumenten-skrivs-ut-pa"
         }
       ]
     },
@@ -3379,7 +3383,7 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:a523777b2f4da1a69c851bf97f20a3357c54327f784c5d359b99789c058176ca",
+      "shared_hash": "sha256:6b4d37a83da0e1af11b2513ce505b6a474d903c6542e7cea42594377eab8388e",
       "functions": {
         "agent-execute": "sha256:08290f22a2597029656120436ad6be479a7a67a4bf8f856934120392abbed182",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
@@ -3416,7 +3420,7 @@
         "flowpilot-heartbeat": "sha256:731078df0d6b46d9e93a338e1491fd03ecd44877fc892a16c018fb830a879c17",
         "flowpilot-lifecycle": "sha256:dfaa3e933957a65712d535071db0a4a7389de20418fb725a186039a462b22ee8",
         "gatewayapi-ingest": "sha256:d6f74c384f0baac936737762d330c470636502afcc9af418b1c43db26134e4fe",
-        "generate-invoice-pdf": "sha256:b72e92bad7e36e33e111c01b953f46d1363eef42d50fadeffbf7da6e801104f1",
+        "generate-invoice-pdf": "sha256:18de7ef64ad4d70e18182fb7bbc413cc8b25caaefba821e71e7b926fe5fd3007",
         "get-page": "sha256:3e42751911164c9d6c350b931a4e64a4824166a6bef8d02e526ad378c8f3921b",
         "gmail-oauth-callback": "sha256:b4a2f44055f3bf287d6ba357e96f4c8b808c2e95438940c8b231b5d346d5edb1",
         "instance-health": "sha256:a06c7ed31195db68ec6b780c95d4966f21f37ddda82827c7dcf454809a8c8543",
