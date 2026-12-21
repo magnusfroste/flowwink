@@ -340,7 +340,7 @@ export default function QuoteDetailPage() {
   if (isLoading) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="space-y-4">
+        <ReadingColumn width="document" className="space-y-4">
           <Skeleton className="h-10 w-1/2" />
           <Skeleton className="h-64" />
         </ReadingColumn>
@@ -351,7 +351,7 @@ export default function QuoteDetailPage() {
   if (!quote) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="py-16 text-center">
+        <ReadingColumn width="document" className="py-16 text-center">
           <p className="text-muted-foreground">This quote does not exist, or you may not open it.</p>
           <Button variant="outline" className="mt-4" asChild>
             <Link to="/admin/quotes">Back to quotes</Link>
@@ -589,7 +589,7 @@ export default function QuoteDetailPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="record" className="space-y-10 pb-24">
+          <ReadingColumn width="document" className="space-y-10 pb-24">
             <header>
               {/* What the offer is — the customer reads it as the quote page's heading. */}
               <TitleField

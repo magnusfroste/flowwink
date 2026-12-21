@@ -45,7 +45,8 @@ describe('the middle is the invoice', () => {
     expect(main).toMatch(/<h1[^>]*>\{invoice\.invoice_number\}<\/h1>/);
     expect(main).toMatch(/To \{customerName\}[\s\S]*STATUS_WORDS[\s\S]*Due \{formatDate[\s\S]*invoice\.total_cents/);
     expect(main).not.toMatch(/<Badge\b/);
-    expect(main).toMatch(/<ReadingColumn width="record"/);
+    // A document the customer reads: an A4 sheet wide (2026-12-21).
+    expect(main).toMatch(/<ReadingColumn width="document"/);
   });
 
   it('what the staff path writes stays here, by the same names', () => {

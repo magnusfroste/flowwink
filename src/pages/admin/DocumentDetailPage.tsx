@@ -73,7 +73,7 @@ export default function DocumentDetailPage() {
   if (isLoading) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="space-y-4">
+        <ReadingColumn width="document" className="space-y-4">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64" />
         </ReadingColumn>
@@ -84,7 +84,7 @@ export default function DocumentDetailPage() {
   if (!doc) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="py-16 text-center">
+        <ReadingColumn width="document" className="py-16 text-center">
           <p className="text-muted-foreground">This document does not exist, or you may not open it.</p>
           <Button variant="outline" className="mt-4" asChild>
             <Link to="/admin/documents">Back to documents</Link>
@@ -185,7 +185,7 @@ export default function DocumentDetailPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="record" as="article" className="space-y-8 pb-24">
+          <ReadingColumn width="document" as="article" className="space-y-8 pb-24">
           <header>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight">{doc.title}</h1>
             {/* ONE line: which file, how big, which version, signed or not, when added. */}

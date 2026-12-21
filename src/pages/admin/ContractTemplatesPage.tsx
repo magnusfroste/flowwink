@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertTriangle, FileText, FileDown, FileUp, Loader2, PanelLeft, PanelRight, Plus, Search, Share,
@@ -9,11 +9,11 @@ import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
-import { TitleField } from '@/components/admin/TitleField';
+import { WikiSourceEditor } from '@/components/admin/wiki/WikiSourceEditor';
+import { caretTop, lineStartOffset, rehypeSourceLines, scrollParent } from '@/lib/source-lines';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
 import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { ReadingColumn } from '@/components/admin/side-panel/ReadingColumn';
+import { ListColumn } from '@/components/admin/side-panel/ListColumn';
 import { ReadingTextSize } from '@/components/admin/side-panel/ReadingTextSize';
 import { AskTab } from '@/components/admin/side-panel/AskTab';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
@@ -168,6 +169,40 @@ export default function ContractTemplatesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, current]);
   const set = <K extends keyof ContractTemplate>(k: K, v: ContractTemplate[K]) => setDraft((p) => ({ ...p, [k]: v }));
+  /*
+   * Edit where you are, as on a wiki page (WikiPage): the rendered blocks carry
+   * the markdown line they came from (data-source-line); Edit finds that line in
+   * the source and keeps it where it was on the screen. Save or Esc go back.
+   */
+  const readRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const anchorRef = useRef<{ line: number; top: number } | null>(null);
+  const startEditing = (from?: HTMLElement | null) => {
+    setReadingVersion(null);
+    const root = readRef.current;
+    let block = from?.closest<HTMLElement>('[data-source-line]') ?? null;
+    if (!block && root) {
+      const scroller = scrollParent(root);
+      const viewTop = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+      block = [...root.querySelectorAll<HTMLElement>('[data-source-line]')]
+        .find((el) => el.getBoundingClientRect().bottom > viewTop + 8) ?? null;
+    }
+    anchorRef.current = block ? { line: Number(block.dataset.sourceLine), top: block.getBoundingClientRect().top } : null;
+    setEditingText(true);
+  };
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+    const ta = editorRef.current;
+    if (!editingText || !ta) return;
+    if (!anchor) { ta.focus({ preventScroll: true }); return; }
+    const offset = lineStartOffset(ta.value, anchor.line);
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(offset, offset);
+    const y = ta.getBoundingClientRect().top + caretTop(ta, offset);
+    scrollParent(ta).scrollTop += y - anchor.top;
+  }, [editingText]);
+
   const dirty = isNew ? !!(draft.name || draft.body_markdown) : !!current && !sameFields(draft, current);
   const confirmLeave = () => !dirty || window.confirm(`Leave without saving your changes to "${draft.name || 'the new template'}"?`);
 
@@ -200,6 +235,28 @@ export default function ContractTemplatesPage() {
     if (current) setDraft({ ...current });
     setEditingText(false);
   };
+  // Keyboard, as on a wiki page: ⌘/Ctrl+S saves, Esc leaves the editor, "e" edits.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!isNew && !current) return;
+      if (mod && e.key.toLowerCase() === 's' && (editingText || dirty)) {
+        e.preventDefault();
+        save();
+      } else if (e.key === 'Escape' && editingText) {
+        setEditingText(false);
+      } else if (
+        e.key === 'e' && !editingText && !mod &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
+        startEditing();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const remove = () => {
     if (!current) return;
     const used = usage[current.id] ?? 0;
@@ -348,9 +405,11 @@ export default function ContractTemplatesPage() {
           </Select>
         )}
       </div>
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Switch checked={showInactive} onCheckedChange={setShowInactive} /> Show inactive
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Switch checked={showInactive} onCheckedChange={setShowInactive} /> Show inactive
+        </label>
+      </div>
       {isLoading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         : shown.length === 0 ? (
           <p className="px-2 text-[13px] text-muted-foreground">
@@ -359,7 +418,6 @@ export default function ContractTemplatesPage() {
         ) : (
           <ul className="-mx-2">
             {shown.map((t) => {
-              const used = usage[t.id] ?? 0;
               const href = `/admin/contracts/templates/${t.id}`;
               return (
                 <li key={t.id}>
@@ -370,13 +428,11 @@ export default function ContractTemplatesPage() {
                     className={cn('block rounded-md px-2 py-1.5 transition-colors hover:bg-muted',
                       t.id === id && 'bg-muted', !t.is_active && 'opacity-60')}
                   >
-                    <span className={cn('block truncate text-sm', t.id === id && 'font-medium')}>{t.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {t.description || [
-                        TYPE_LABELS[t.contract_type] ?? t.contract_type,
-                        t.language.toUpperCase(),
-                        used ? `${used} agreement${used === 1 ? '' : 's'}` : 'unused',
-                      ].join(' · ')}
+                    {/* Only the name, and it wraps: the text is read in the middle, the description is under Settings. */}
+                    <span className={cn('block break-words text-sm leading-snug', t.id === id && 'font-medium')}>
+                      {t.name}
+                      {/* The language is the template's, not part of its name: "Order · SV" beside "Order · EN". */}
+                      <span className="font-normal text-muted-foreground"> · {t.language.toUpperCase()}</span>
                     </span>
                   </Link>
                 </li>
@@ -426,6 +482,8 @@ export default function ContractTemplatesPage() {
   const name = isNew ? 'New template' : current?.name ?? 'Template';
   const used = current ? usage[current.id] ?? 0 : 0;
   const body = shownVersion ? shownVersion.body_markdown : draft.body_markdown ?? '';
+  /** The text opens with its own `# heading`: that is the document's title, not the name. */
+  const leadsWithHeading = /^\s*#\s+\S/.test(body);
   const known = new Set(products.map((p) => p.name.trim().toLowerCase()));
   const unknownSections = products.length
     ? sectionProducts(draft.body_markdown || '').filter((n) => !known.has(n.toLowerCase()))
@@ -495,7 +553,7 @@ export default function ContractTemplatesPage() {
                     {saveMut.isPending ? 'Saving…' : 'Save'}
                   </Button>
                 ) : (
-                  <Button variant="ghost" size="sm" onClick={() => { setReadingVersion(null); setEditingText(true); }}>Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => startEditing()} title="Edit (E, or double-click a paragraph)">Edit</Button>
                 )}
                 {current && (
                   <DropdownMenu>
@@ -545,21 +603,37 @@ export default function ContractTemplatesPage() {
 
         <div className="mt-4 flex items-start gap-6">
           {!listAsSheet && listOpen && (
-            <aside aria-label="Contract templates" className="w-64 shrink-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-              {list}
-            </aside>
+            <ListColumn surface="contract-templates" label="Contract templates">{list}</ListColumn>
           )}
           <main className="min-w-0 flex-1">
             {hasRecord ? (
               <ReadingColumn width="document" as="article" className="space-y-6 pb-24">
                 <header>
-                  {editingText ? (
-                    <TitleField value={draft.name ?? ''} onChange={(v) => set('name', v)} placeholder="Order — Internet services" aria-label="Name" />
+                  {/* One heading. A text that opens with its own `# heading` is titled by it — that is
+                      what the customer reads; the template's name (the library's label) is then said
+                      in the line below and edited under Settings. Otherwise the name is the heading,
+                      the same in both modes, as on a wiki page: Edit makes it writable where it stands. */}
+                  {leadsWithHeading ? null : editingText ? (
+                    <Input
+                      value={draft.name ?? ''}
+                      onChange={(e) => set('name', e.target.value)}
+                      className="h-auto border-none px-0 text-3xl font-semibold leading-tight tracking-tight shadow-none focus-visible:ring-0"
+                      placeholder="Order — Internet services"
+                      aria-label="Name"
+                    />
                   ) : (
-                    <h1 className="text-3xl font-semibold tracking-tight">{shownVersion ? shownVersion.name : draft.name}</h1>
+                    <h1 className="text-balance break-words text-3xl font-semibold leading-tight tracking-tight">{shownVersion ? shownVersion.name : draft.name}</h1>
                   )}
                   {/* ONE line: what it is, whether it is in use, when it changed. */}
-                  <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                  <p className={cn('flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground', !leadsWithHeading && 'mt-2')}>
+                    {leadsWithHeading && (
+                      <>
+                        <button type="button" className="font-medium text-foreground/80 hover:text-foreground" onClick={() => showPanel('details', 'settings')}>
+                          {(shownVersion ? shownVersion.name : draft.name) || 'Untitled'}
+                        </button>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
                     <button type="button" className="hover:text-foreground" onClick={() => showPanel('details', 'settings')}>
                       {TYPE_LABELS[draft.contract_type ?? 'service']} · {(draft.language ?? '').toUpperCase()}
                     </button>
@@ -598,30 +672,45 @@ export default function ContractTemplatesPage() {
                 )}
 
                 {editingText && !shownVersion ? (
-                  <section className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => showPanel('details', 'tokens')}>
-                        Markdown, with tokens — see Tokens
-                      </button>
-                      <TranslatePreviewButton text={draft.body_markdown || ''} />
-                    </div>
-                    <Textarea
+                  // The text is written where it is read (WikiSourceEditor): no box, the
+                  // column's width and type, and the page scrolls, not the field.
+                  <section>
+                    <WikiSourceEditor
+                      ref={editorRef}
                       value={draft.body_markdown || ''}
-                      onChange={(e) => set('body_markdown', e.target.value)}
-                      className="min-h-[60vh] font-mono text-xs leading-relaxed"
+                      onChange={(v) => set('body_markdown', v)}
+                      className={READING_TEXT}
                       placeholder={'# Agreement\n\nBetween [You] and {{counterparty.name}}...'}
-                      aria-label="Template text"
                     />
                     {unknownSections.length > 0 && (
-                      <p className="flex items-start gap-1 text-xs text-destructive" data-testid="template-unknown-products">
+                      <p className="mt-4 flex items-start gap-1 text-xs text-destructive" data-testid="template-unknown-products">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         No product is called {unknownSections.map((n) => `"${n}"`).join(', ')}. That part is never in an agreement.
                       </p>
                     )}
+                    <div className="mt-16 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">
+                      <span>
+                        Markdown. <button type="button" className="underline-offset-2 hover:underline" onClick={() => showPanel('details', 'tokens')}>Tokens</button>{' '}
+                        are filled in when an agreement is drafted. <kbd>⌘S</kbd> save · <kbd>Esc</kbd> back to reading (your changes stay until you save or discard).
+                      </span>
+                      <TranslatePreviewButton text={draft.body_markdown || ''} />
+                    </div>
                   </section>
                 ) : body.trim() ? (
-                  <div data-template-body className={cn('prose dark:prose-invert max-w-none', READING_TEXT)}>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
+                  <div
+                    ref={readRef}
+                    data-template-body
+                    onDoubleClick={shownVersion ? undefined : (e) => startEditing(e.target as HTMLElement)}
+                    title={shownVersion ? undefined : 'Double-click to edit (or press E)'}
+                    className={cn(
+                      'prose dark:prose-invert max-w-none prose-headings:text-balance prose-headings:break-words',
+                      'prose-h1:text-[1.6em] prose-h2:text-[1.3em] prose-h3:text-[1.1em]',
+                      !shownVersion && 'cursor-text',
+                      READING_TEXT,
+                    )}
+                  >
+                    {/* data-source-line on every block: Edit lands on the paragraph you were at. */}
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSourceLines]}>{body}</ReactMarkdown>
                   </div>
                 ) : (
                   <p className="text-[13px] text-muted-foreground">No text yet. Edit to write it.</p>

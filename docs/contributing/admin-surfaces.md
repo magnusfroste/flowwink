@@ -40,10 +40,11 @@ category: general
   space beside the list, as Claude, Notion and Apple Notes do. A narrower
   window moves it left with its margins. No surface sets its own width or
   position: draw it with `ReadingColumn`
-  (`src/components/admin/side-panel/ReadingColumn.tsx`): `document` (720 px,
-  running text: wiki, KB, blog, reports), `record` (768 px, a record with
-  sections: contact, company, deal, invoice) or `full` (a layout of its own).
-  To change how every content page sits, change that file.
+  (`src/components/admin/side-panel/ReadingColumn.tsx`): `document` (794 px,
+  an A4 sheet's width, since 2026-12-21: every classic document a person
+  reads — agreement and template, quote, invoice, wiki, KB, blog, report, an
+  uploaded file), `record` (768 px, a record with sections: contact, company,
+  deal, booking, ticket) or `full` (a layout of its own). To change how every content page sits, change that file.
   `reading-column-is-one-rule` holds every surface that mounts `SidePanel`
   to it.
 - Under the title goes **one line** of who, when and how long, in
@@ -203,6 +204,14 @@ Activity holds Versions (`contract_template_versions`, written by the row's
 trigger whoever saves; a restore is a new version) and the agreements drafted
 from it. The dialog is gone; the old `?template=<id>` link leads to the
 address. Delete is last in the name's menu.
+The list is a `ListColumn` (`src/components/admin/side-panel/ListColumn.tsx`,
+2026-12-21): the mirror of the panel's edge — 288 px to start, dragged by its
+right edge between 224 and 520, remembered per surface and device — and, as a
+mail client's message list, names wrap. The contract templates list shows the
+name and its language (`Order · SV`): the text is read in the middle and the description is under
+Settings. One heading: a text that opens with its own `# heading` is titled
+by it, and the template's name is said in the line below. A new left list
+uses it.
 **The same rule off a record (2026-12-14).** A chat's session is a record:
 its header reads `FlowChat / <session> ▾` (`ChatSessionTitle` in
 `ChatShell`'s `session` slot) — new, rename, copy link where the surface has

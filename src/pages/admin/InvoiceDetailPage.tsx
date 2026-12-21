@@ -253,7 +253,7 @@ export default function InvoiceDetailPage() {
   if (isLoading) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="space-y-4">
+        <ReadingColumn width="document" className="space-y-4">
           <Skeleton className="h-10 w-1/2" />
           <Skeleton className="h-64" />
         </ReadingColumn>
@@ -264,7 +264,7 @@ export default function InvoiceDetailPage() {
   if (!invoice) {
     return (
       <AdminLayout>
-        <ReadingColumn width="record" className="py-16 text-center">
+        <ReadingColumn width="document" className="py-16 text-center">
           <p className="text-muted-foreground">This invoice does not exist, or you may not open it.</p>
           <Button variant="outline" className="mt-4" asChild>
             <Link to="/admin/invoices">Back to invoices</Link>
@@ -452,7 +452,7 @@ export default function InvoiceDetailPage() {
 
       <div className="flex items-start gap-6">
         <main className="min-w-0 flex-1">
-          <ReadingColumn width="record" className="space-y-10 pb-24">
+          <ReadingColumn width="document" className="space-y-10 pb-24">
           <header>
             <h1 className="font-mono text-3xl font-semibold leading-tight tracking-tight">{invoice.invoice_number}</h1>
             {/* ONE line: to whom, where it stands, when it is due, how much. */}
