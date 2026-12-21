@@ -1528,6 +1528,7 @@ export type Database = {
           key_prefix: string
           last_used_at: string | null
           name: string
+          person_steered: boolean
           revoked_at: string | null
           scopes: string[] | null
         }
@@ -1540,6 +1541,7 @@ export type Database = {
           key_prefix: string
           last_used_at?: string | null
           name: string
+          person_steered?: boolean
           revoked_at?: string | null
           scopes?: string[] | null
         }
@@ -1552,6 +1554,7 @@ export type Database = {
           key_prefix?: string
           last_used_at?: string | null
           name?: string
+          person_steered?: boolean
           revoked_at?: string | null
           scopes?: string[] | null
         }

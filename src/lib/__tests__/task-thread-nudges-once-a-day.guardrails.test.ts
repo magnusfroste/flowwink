@@ -154,7 +154,7 @@ describe('identity is server-stamped, never the model’s author_name', () => {
   it('the handler takes the identity from threadAuthorFor and never keys on author_name', () => {
     const cadence = read('supabase/functions/_shared/handlers/task-thread-cadence.ts');
     const index = read('supabase/functions/_shared/execute/core.ts');
-    expect(index).toMatch(/threadAuthorFor\(\{\s*agentType: agent_type, callerAgentName: caller_agent_name,\s*callerApiKeyId: caller_api_key_id \?\? null, attendedUserId,\s*\}\)/);
+    expect(index).toMatch(/threadAuthorFor\(\{\s*agentType: agent_type, callerAgentName: caller_agent_name,\s*callerApiKeyId: caller_api_key_id \?\? null, attendedUserId, personSteeredKey,\s*\}\)/);
     expect(cadence).not.toMatch(/author_name\s*===|===\s*author\.author_name/);
   });
 });
@@ -567,5 +567,49 @@ describe('the vocabulary and the skill copy', () => {
     const instructions = byName('project_portfolio_brief')?.instructions ?? '';
     expect(instructions).toContain(RULE);
     expect(instructions).not.toMatch(/One comment per task per day at most/);
+  });
+});
+
+describe('a key a person steers is not held to once a day (2026-12-21)', () => {
+  // Peter at optic writes to his tasks THROUGH Hermes; the heartbeat's limit
+  // was his. The mark is on the key, set by a person, and lifts the day rule only.
+  const HERMES_STEERED: ThreadAuthor = { agent_key: 'hermes', attended: false, steered: true };
+  const hermes = (kind: string, h: number): ThreadComment =>
+    ({ author_type: 'agent', author_name: 'Hermes', agent_key: 'hermes', kind, created_at: hoursAgo(h) });
+
+  it('a steered key may write again the same day', () => {
+    expect(decide([hermes('step', 1)], 'step', LONG_AGO, HERMES_STEERED).allowed).toBe(true);
+  });
+
+  it('an unanswered question still stands', () => {
+    expect(refusal(decide([hermes('question', 1)], 'question', LONG_AGO, HERMES_STEERED))?.code).toBe('QUESTION_STILL_OPEN');
+  });
+
+  it('a key nobody marked keeps the day', () => {
+    const plain: ThreadAuthor = { agent_key: 'hermes', attended: false };
+    expect(refusal(decide([hermes('step', 1)], 'step', LONG_AGO, plain))?.code).toBe('ALREADY_NUDGED_TODAY');
+  });
+
+  it('the mark needs a key: FlowPilot and a call without one are never steered', () => {
+    expect(threadAuthorFor({ agentType: 'flowpilot', callerAgentName: null, callerApiKeyId: 'k1', attendedUserId: null, personSteeredKey: true }).steered).toBeUndefined();
+    expect(threadAuthorFor({ agentType: 'mcp', callerAgentName: 'Hermes', callerApiKeyId: null, attendedUserId: null, personSteeredKey: true }).steered).toBeUndefined();
+    const a = threadAuthorFor({ agentType: 'mcp', callerAgentName: 'Hermes', callerApiKeyId: 'k1', attendedUserId: null, personSteeredKey: true });
+    expect(a).toEqual({ agent_key: 'Hermes', attended: false, steered: true });
+  });
+
+  it('the server reads the mark from the key row, writes without the race lock, and stays unattended', () => {
+    const core = read('supabase/functions/_shared/execute/core.ts');
+    expect(core).toMatch(/from\('api_keys'\)\.select\('person_steered'\)\.eq\('id', caller_api_key_id\)/);
+    expect(core).toContain('seen_last_at: author.attended || author.steered ? null');
+    expect(core).not.toMatch(/args as any\)\.person_steered|args\.person_steered/);
+  });
+
+  it('only a person sets the mark — the function refuses a call with no user', () => {
+    const files = readdirSync(join(process.cwd(), 'supabase/migrations')).filter((f) => f.includes('en-person-styr-agenten'));
+    expect(files).toHaveLength(1);
+    const sql = read(`supabase/migrations/${files[0]}`);
+    expect(sql).toContain('ADD COLUMN IF NOT EXISTS person_steered boolean NOT NULL DEFAULT false');
+    expect(sql).toMatch(/IF auth\.uid\(\) IS NULL THEN\s+RAISE EXCEPTION/);
+    expect(sql).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.set_api_key_person_steered[^;]*service_role/);
   });
 });
