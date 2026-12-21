@@ -103,6 +103,7 @@ import { importFromOdoo } from '../import/odoo.ts';
 import { executeGmailInboxScan } from '../handlers/gmail-inbox-scan.ts';
 import { executeIngestInboundEmail } from '../handlers/ingest-inbound-email.ts';
 import { executeVatReturnSe } from '../handlers/accounting-vat-return-se.ts';
+import { executeExportSieFile } from '../handlers/export-sie.ts';
 import { executeCopilotAction } from '../handlers/copilot-action.ts';
 import { executeCustomer360 } from '../handlers/customer-360.ts';
 import { executeCompanyProfile } from '../handlers/company-profile.ts';
@@ -272,6 +273,7 @@ const INTERNAL_HANDLERS: Record<string, InternalHandler> = {
   'internal:manage_service_order': ({ supabase, args }) => executeManageServiceOrder(supabase, args),
   'internal:fetch_ecb_rates': ({ supabase }) => executeFetchFxRates(supabase),
   'internal:read_sie_file': ({ args }) => executeReadSieFile(args),
+  'internal:export_sie_file': ({ supabase, args }) => executeExportSieFile(supabase, args),
   'internal:describe_blocks': ({ args }) => executeDescribeBlocks(args),
   'internal:inspect_rendered_page': ({ supabase, args }) => executeInspectRenderedPage(supabase, args),
   'internal:check_integrations': ({ supabase, args }) => executeCheckIntegrations(supabase, args),

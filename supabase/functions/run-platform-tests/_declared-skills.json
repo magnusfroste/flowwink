@@ -145,6 +145,7 @@
     "explain_voucher_gap",
     "export_calendar_ics",
     "export_invoice_ubl",
+    "export_sie_file",
     "export_site_template",
     "export_survey_responses",
     "export_voucher_archive_manifest",
