@@ -109,8 +109,8 @@ describe('the guide: FlowWink owns the framework', () => {
     }
   });
 
-  it('appendices reference the PARENT number manually — the AliExpress rule holds', () => {
-    expect(instructions).toMatch(/\[HUVUDAVTALETS NUMMER\] — the PARENT/);
+  it('appendices reference the PARENT number — the AliExpress rule holds, as a token since 2026-12-21', () => {
+    expect(instructions).toMatch(/references its parent as \{\{contract\.number\}\} — the MAIN agreement\\'s number \(an appendix has none of its own\)/);
   });
 });
 
