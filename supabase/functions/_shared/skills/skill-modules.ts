@@ -152,6 +152,7 @@ export const SKILL_OWNER_MODULE: Readonly<Record<string, string>> = Object.freez
   "explain_voucher_gap": "accounting",
   "export_calendar_ics": "calendar",
   "export_invoice_ubl": "invoicing",
+  "export_sie_file": "accounting",
   "export_site_template": "templates",
   "export_survey_responses": "surveys",
   "export_voucher_archive_manifest": "accounting",

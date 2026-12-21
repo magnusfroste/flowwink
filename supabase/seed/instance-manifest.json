@@ -3369,15 +3369,15 @@
       ]
     },
     "skills": {
-      "seed_hash": "sha256:e956b2439ca5e15ae3a522e8d1872339bca94ecec6f4bfd330d081806c013c4b",
-      "skill_count": 697,
+      "seed_hash": "sha256:d6e36b0a175fb9f3bc8271d12f1c32970e11d037c6fb9ed8c4ecb0e7fb66783a",
+      "skill_count": 698,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:39b7028a8f53f7421ecc2b86d496605cf4325b5fab363c00d2287c695eb69c98",
+      "shared_hash": "sha256:a523777b2f4da1a69c851bf97f20a3357c54327f784c5d359b99789c058176ca",
       "functions": {
-        "agent-execute": "sha256:9aa970dbb46a15cfe3109440037c7bc24ae7d4a5f9f6c86b375ed05c93b0d862",
+        "agent-execute": "sha256:b5243287040364695e948c44546c91b6a22e8016517f6759a404811f86c0cf47",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3432,7 +3432,7 @@
         "quote-pay": "sha256:eac676922cee4e9ebe19650afd1ec708a48c2b3efd8d56d0f77654d21a272c00",
         "quote-sign": "sha256:8646df6ba02722c2601b161416fe242d0c37423993ffd8446473b3f84d6e2234",
         "run-autonomy-tests": "sha256:53426062cbb9c3c6963f6c807c77176ca89f56aea35b7bfab3e84e4dff087cd2",
-        "run-platform-tests": "sha256:6b4730db81d0c4a40a1e096b58d683b9ef4fd095e757cef6d90218a97bb1ada4",
+        "run-platform-tests": "sha256:dfd28a7326eec6733365da22dab85b9e5955d24cc2c25bbfe47215f7def34125",
         "score-visitor-intent": "sha256:738f28de67a80a134e6f6c9402ecbe6bf544614e2be2a9302d0ba9825c139c89",
         "send-webhook": "sha256:74cc6afea0a1395dd562aaa2667c9daf9ed8c7dabf8768c59f88836cf89b44bc",
         "setup-database": "sha256:8073c508db4d8dcb71fa9949b06a50068125c4a3e86d6d5c33334840bf4f91da",
