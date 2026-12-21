@@ -4,26 +4,19 @@
  * accounting software, auditors and Skatteverket for system handoff.
  * Spec: https://sie.se/format/
  *
- * SIE 4 is the "complete" variant containing chart, balances and all journal
- * entries. Encoded as Latin-1 (CP437) historically, but most modern tools
- * accept UTF-8 — we emit UTF-8 since browser downloads are UTF-8 native.
+ * The file is built by the platform's one SIE writer
+ * (supabase/functions/_shared/sie-writer.ts) — the same code the agent skill
+ * `export_sie_file` runs — and encoded as IBM CP437, which is what `#FORMAT
+ * PC8` declares. Until 2026-12-21 this adapter wrote UTF-8 under that header,
+ * so every å ä ö arrived broken in the system that imported it.
+ *
+ * With opening balances (the whole fiscal year) it is a 4E file: chart, #IB,
+ * #UB, #RES and every verification. Without them (a window inside the year) it
+ * is a 4I file — verifications only, since a mid-year window has no #IB.
  */
 import type { AccountingExportAdapter, AccountingExportPayload, AccountingExportOptions } from '../types';
 import { businessToday } from '@/lib/platform-fallbacks';
-
-function fmtAmount(cents: number): string {
-  // SIE expects amounts as decimal with dot, e.g. 1234.56
-  return (cents / 100).toFixed(2);
-}
-
-function fmtDate(iso: string): string {
-  // SIE uses YYYYMMDD
-  return iso.replace(/-/g, '').slice(0, 8);
-}
-
-function quote(s: string | null | undefined): string {
-  return `"${(s ?? '').replace(/"/g, '\\"')}"`;
-}
+import { buildSie4, encodeCp437 } from '../../../../supabase/functions/_shared/sie-writer';
 
 function inDateRange(date: string, from?: string, to?: string): boolean {
   if (from && date < from) return false;
@@ -31,60 +24,35 @@ function inDateRange(date: string, from?: string, to?: string): boolean {
   return true;
 }
 
-function generate(payload: AccountingExportPayload, opts: AccountingExportOptions = {}): string {
-  const lines: string[] = [];
-  const today = businessToday().replace(/-/g, '');
-  const program = opts.generated_by ?? 'FlowWink';
-
-  // Header
-  lines.push('#FLAGGA 0');
-  lines.push(`#PROGRAM ${quote(program)} ${quote('1.0')}`);
-  lines.push('#FORMAT PC8');
-  lines.push(`#GEN ${today}`);
-  lines.push('#SIETYP 4');
-  lines.push(`#FNAMN ${quote(payload.company.name)}`);
-  if (payload.company.org_number) {
-    lines.push(`#ORGNR ${quote(payload.company.org_number)}`);
-  }
-  lines.push(`#VALUTA ${quote(payload.company.currency)}`);
-  lines.push(
-    `#RAR 0 ${fmtDate(payload.fiscal_year.start)} ${fmtDate(payload.fiscal_year.end)}`,
-  );
-
-  // Chart of accounts
-  for (const acc of payload.chart) {
-    lines.push(`#KONTO ${acc.account_code} ${quote(acc.account_name)}`);
-    const sieType =
-      acc.account_type === 'asset' ? 'T'
-      : acc.account_type === 'liability' || acc.account_type === 'equity' ? 'S'
-      : acc.account_type === 'revenue' || acc.account_type === 'income' ? 'I'
-      : 'K';
-    lines.push(`#KTYP ${acc.account_code} ${sieType}`);
-  }
-
-  // Opening balances
-  if (payload.opening_balances) {
-    for (const ob of payload.opening_balances) {
-      lines.push(`#IB 0 ${ob.account_code} ${fmtAmount(ob.balance_cents)}`);
-    }
-  }
-
-  // Verifications (#VER + #TRANS lines)
-  let serial = 1;
-  for (const entry of payload.entries) {
-    if (!inDateRange(entry.entry_date, opts.date_from, opts.date_to)) continue;
-    const verNo = entry.entry_number ?? serial++;
-    lines.push(`#VER A ${verNo} ${fmtDate(entry.entry_date)} ${quote(entry.description)}`);
-    lines.push('{');
-    for (const ln of entry.lines) {
-      const amount = ln.debit_cents > 0 ? ln.debit_cents : -ln.credit_cents;
-      const text = ln.description ? ` ${quote(ln.description)}` : '';
-      lines.push(`   #TRANS ${ln.account_code} {} ${fmtAmount(amount)}${text}`);
-    }
-    lines.push('}');
-  }
-
-  return lines.join('\r\n') + '\r\n';
+export function generateSie4(payload: AccountingExportPayload, opts: AccountingExportOptions = {}): Uint8Array {
+  const full = Array.isArray(payload.opening_balances);
+  const built = buildSie4({
+    kind: full ? '4E' : '4I',
+    company: {
+      name: payload.company.name,
+      org_number: payload.company.org_number ?? null,
+      currency: payload.company.currency,
+    },
+    generated: businessToday(),
+    program: opts.generated_by ?? 'FlowWink',
+    fiscal_year: { from: payload.fiscal_year.start, to: payload.fiscal_year.end },
+    accounts: payload.chart.map((a) => ({ code: a.account_code, name: a.account_name, type: a.account_type })),
+    opening: full
+      ? new Map(payload.opening_balances!.map((o) => [o.account_code, o.balance_cents]))
+      : undefined,
+    verifications: payload.entries
+      .filter((e) => inDateRange(e.entry_date, opts.date_from, opts.date_to))
+      .map((e, i) => ({
+        series: e.voucher_series ?? 'A',
+        number: e.entry_number ?? i + 1,
+        date: e.entry_date,
+        text: e.description,
+        lines: e.lines
+          .map((l) => ({ account: l.account_code, amount_cents: l.debit_cents - l.credit_cents, text: l.description }))
+          .filter((l) => l.amount_cents !== 0),
+      })),
+  });
+  return encodeCp437(built.text).bytes;
 }
 
 export const sie4Adapter: AccountingExportAdapter = {
@@ -92,7 +60,7 @@ export const sie4Adapter: AccountingExportAdapter = {
   label: 'SIE 4 (Sweden)',
   description: 'Standard Import Export — Swedish standard for auditor handoff and system migration.',
   extension: 'se',
-  mime: 'text/plain',
+  mime: 'text/plain;charset=IBM437',
   purpose: 'auditor_handoff',
-  generate,
+  generate: generateSie4,
 };

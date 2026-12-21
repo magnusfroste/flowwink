@@ -74,18 +74,45 @@ export function ExportTab() {
       if (rows.length < CHART_PAGE) break;
     }
 
-    // Journal entries within range (posted only)
-    const { data: entries, error: entryErr } = await supabase
-      .from('journal_entries')
-      .select(`
-        id, voucher_series, voucher_number, entry_date, description, status,
-        journal_entry_lines (account_code, debit_cents, credit_cents, description)
-      `)
-      .gte('entry_date', from)
-      .lte('entry_date', to)
-      .eq('status', 'posted')
-      .order('entry_date');
-    if (entryErr) throw entryErr;
+    // Journal entries within range (posted only) — every page. An export's
+    // claim is completeness, and an unpaged select stops at 1000 rows silently.
+    const ENTRY_PAGE = 500;
+    type EntryRow = {
+      voucher_series: string | null;
+      voucher_number: number | null;
+      entry_date: string;
+      description: string | null;
+      journal_entry_lines: Array<{ account_code: string; debit_cents: number | null; credit_cents: number | null; description: string | null }> | null;
+    };
+    const entries: EntryRow[] = [];
+    for (let page = 0; ; page += ENTRY_PAGE) {
+      const { data: rows, error: entryErr } = await supabase
+        .from('journal_entries')
+        .select(`
+          id, voucher_series, voucher_number, entry_date, description, status,
+          journal_entry_lines (account_code, debit_cents, credit_cents, description)
+        `)
+        .gte('entry_date', from)
+        .lte('entry_date', to)
+        .eq('status', 'posted')
+        .order('entry_date')
+        .order('id')
+        .range(page, page + ENTRY_PAGE - 1);
+      if (entryErr) throw entryErr;
+      entries.push(...((rows ?? []) as unknown as EntryRow[]));
+      if ((rows ?? []).length < ENTRY_PAGE) break;
+    }
+
+    // UB blir IB: the year's opening balance, derived — only for an export of
+    // the whole fiscal year. A window inside the year has no #IB of its own.
+    const wholeYear = from === fromDate && to === toDate;
+    let opening: Array<{ account_code: string; balance_cents: number }> | undefined;
+    if (wholeYear) {
+      const { data: ib, error: ibErr } = await supabase.rpc('opening_balances_for_year', { p_year: year });
+      if (ibErr) throw ibErr;
+      opening = ((ib ?? []) as Array<{ account_code: string; net_cents: number }>)
+        .map((r) => ({ account_code: r.account_code, balance_cents: Number(r.net_cents || 0) }));
+    }
 
     // The legal entity this export claims to be. site_settings is a key/value
     // store — the old code read `site_name`/`org_number` as columns, got a
@@ -110,16 +137,15 @@ export function ExportTab() {
         org_number: identity.org_number,
         currency: pack.currency.code,
       },
-      fiscal_year: { start: from, end: to },
+      fiscal_year: { start: fromDate, end: toDate },
+      opening_balances: opening,
       chart: (chart ?? []) as any,
-      entries: (entries ?? []).map((e: any) => ({
-        entry_number:
-          e.voucher_number != null
-            ? `${e.voucher_series ?? ''}${e.voucher_number}`
-            : e.id,
+      entries: entries.map((e, i) => ({
+        entry_number: e.voucher_number ?? i + 1,
+        voucher_series: e.voucher_series ?? null,
         entry_date: e.entry_date,
         description: e.description ?? '',
-        lines: (e.journal_entry_lines ?? []).map((l: any) => ({
+        lines: (e.journal_entry_lines ?? []).map((l) => ({
           account_code: l.account_code,
           debit_cents: l.debit_cents ?? 0,
           credit_cents: l.credit_cents ?? 0,
@@ -140,7 +166,7 @@ export function ExportTab() {
         date_to: to,
         generated_by: 'FlowWink',
       });
-      const blob = new Blob([content], { type: adapter.mime });
+      const blob = new Blob([content as BlobPart], { type: adapter.mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const stamp = businessToday();

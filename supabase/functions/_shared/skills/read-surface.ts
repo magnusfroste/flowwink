@@ -68,6 +68,9 @@ const READ_EXTRAS = new Set([
   'export_voucher_archive_manifest',
   'read_partner',
   'read_sie_file',
+  // 2026-12-21: the twin of read_sie_file — builds the year's file from
+  // selects and the opening_balances_for_year read; writes nothing.
+  'export_sie_file',
   'summarize_candidate_pipeline',
   'validate_address',
   'verify_document_integrity',

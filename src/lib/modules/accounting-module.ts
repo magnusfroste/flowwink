@@ -597,6 +597,60 @@ The response tells you: the locale can now post. What it cannot know is what
 THIS company books — follow with propose_posting_templates.`,
   },
   {
+    name: 'export_sie_file',
+    description:
+      "Export one fiscal year of the books as a SIE 4 file — the format every Swedish accounting system, auditor and year-end tool imports (Fortnox, Visma, Bokio, Dooer). Returns the FILE as content_base64, encoded IBM CP437 as the spec says (#FORMAT PC8), with its sha256, file name and a summary: accounts, verifications, #IB/#UB/#RES rows and whether they balance. The file is read back before it is returned, so read_back says what an importer will see. Reads only. type 4E (default) is the complete year — chart, #IB (derived: UB of the year before), #UB, #RES and every posted verification; 4I is verifications only. Use when: handing the books to an auditor or a year-end tool, moving to another accounting system, archiving a closed year, comparing the books with another system's. NOT for: reading a SIE file someone gave you (read_sie_file), a report to read rather than a file to hand over (accounting_reports), the year's document listing (export_voucher_archive_manifest).",
+    category: 'commerce',
+    handler: 'internal:export_sie_file',
+    scope: 'internal',
+    trust_level: 'auto',
+    tool_definition: {
+      "risk":"low",
+      type: 'function',
+      function: {
+        name: 'export_sie_file',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_year: { type: 'integer', description: 'The fiscal year to export — the calendar year it ends in, e.g. 2026.' },
+            type: { type: 'string', enum: ['4E', '4I'], description: '4E (default): the complete year with balances. 4I: verifications only.' },
+            include_verifications: { type: 'boolean', description: 'Default true. false gives a 4E file with chart and balances only — small, for a balance check.' },
+            full_chart: { type: 'boolean', description: 'Default false: only the accounts the file mentions. true writes every account of the chart (~1 260 for BAS).' },
+          },
+          required: ['p_year'],
+        },
+      },
+    },
+    instructions: `## Save it as bytes
+content_base64 is the file in IBM CP437. Decode the base64 and write the BYTES
+(binary mode). Decoding it to a string and saving that as text re-encodes it as
+UTF-8, and every å ä ö breaks in the system that imports it.
+
+## What the answer tells you
+- **summary.opening_balances_to_zero** — Σ #IB is 0 when every earlier year's
+  result was closed to equity. Not 0: an earlier year is open (2099 → 2091).
+- **summary.closing_and_result_balance** — Σ #UB + Σ #RES is 0 when the year's
+  verifications balance. Not 0: \`unbalanced_verifications\` names them.
+- **read_back** — the file read by read_sie_file's own reader: the encoding
+  detected, whether it agrees with the header, and the counts an importer sees.
+- **warnings** — a missing legal name (#FNAMN empty: update_company_profile
+  legal_name), an account posted to but missing from the chart, characters
+  CP437 cannot hold (written as "?").
+
+## The #IB is derived
+UB blir IB: the opening balance is \`opening_balances_for_year\` — the bridge
+plus everything posted since — never a stored later-year row. If #IB looks wrong,
+the year before is incomplete; fix that year, never book an opening balance.
+
+## Check it independently
+read_sie_file with the same content_base64, then accounting_reports
+type=trial_balance from/to the year: every #UB and #RES must match.
+
+## Keep it
+upload_document with content_base64, mime_type text/plain and the file_name —
+beside export_voucher_archive_manifest, that is the year's archive.`,
+  },
+  {
     name: 'propose_posting_templates',
     description:
       "Author a SET of posting templates for a locale and have every one structurally verified before it is stored: lines must balance (Σ debit_pct = Σ credit_pct), every account must exist in the locale's chart, and account names are corrected FROM the chart (the chart is the single truth for names). Posting templates are published nowhere — they describe what a specific company actually books, which the platform cannot foresee. If you hold the company's transaction history, derive the templates from it: the recurring patterns in last year's transactions ARE the template set this company needs. Rejected templates come back with reasons and are NOT stored; accepted ones are operator-owned (is_system=false). Use when: setting up a new locale after import_accounting_standard, onboarding a company whose transaction history you can read, codifying recurring booking patterns. NOT for: editing one existing template (manage_accounting_template), booking a transaction (manage_journal_entry), registering a one-off pattern mid-booking (suggest_accounting_template).",
@@ -738,7 +792,7 @@ done while rejected is non-empty.`,
     handler: 'rpc:voucher_archive_manifest',
     scope: 'internal',
     trust_level: 'auto',
-    instructions: 'Run verify_document_integrity first when `documents_unsealed` is above zero, then export again so every document carries its hash. The manifest is JSON; hand it to the person as the year\'s archive listing together with the SIE export (export_accounting).',
+    instructions: 'Run verify_document_integrity first when `documents_unsealed` is above zero, then export again so every document carries its hash. The manifest is JSON; hand it to the person as the year\'s archive listing together with the SIE export (export_sie_file).',
     tool_definition: {"type":"function","risk":"low","function":{"name":"export_voucher_archive_manifest","parameters":{"type":"object","properties":{"p_year":{"type":"integer","description":"Fiscal year key (the calendar year it ends in); defaults to the current fiscal year"}}},"description":"Archive manifest of a fiscal year: vouchers, documents, hashes, retention."}} as SkillSeed['tool_definition'],
   },
   {

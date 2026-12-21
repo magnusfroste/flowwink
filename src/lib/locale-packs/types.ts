@@ -169,6 +169,8 @@ export interface AccountingExportPayload {
   chart: ChartAccount[];
   entries: Array<{
     entry_number: string | number;
+    /** Voucher series (SIE #VER series), when the books number by series. */
+    voucher_series?: string | null;
     entry_date: string; // YYYY-MM-DD
     description: string;
     lines: Array<{
@@ -178,7 +180,11 @@ export interface AccountingExportPayload {
       description?: string | null;
     }>;
   }>;
-  /** Optional opening balances per account */
+  /**
+   * Opening balances per account, debit-signed, at fiscal_year.start. Given
+   * only when the export covers the whole fiscal year: a balance carried into
+   * a window that starts mid-year is not the year's #IB.
+   */
   opening_balances?: Array<{ account_code: string; balance_cents: number }>;
 }
 
@@ -203,8 +209,11 @@ export interface AccountingExportAdapter {
   mime: string;
   /** Why this format exists in this market */
   purpose: 'auditor_handoff' | 'tax_authority' | 'system_migration' | 'general';
-  /** Serialize the canonical payload to the target format */
-  generate(payload: AccountingExportPayload, options?: AccountingExportOptions): string;
+  /**
+   * Serialize the canonical payload to the target format. Bytes when the
+   * format names an encoding other than UTF-8 (SIE 4 is IBM CP437).
+   */
+  generate(payload: AccountingExportPayload, options?: AccountingExportOptions): string | Uint8Array;
 }
 
 /**
