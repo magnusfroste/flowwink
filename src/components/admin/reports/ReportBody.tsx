@@ -9,19 +9,29 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { parseReport, resolvePath, type ChartType, type LiveSpec, type ReportSegment } from '@/lib/report-blocks';
 import { READING_TEXT } from '@/hooks/useReadingTextSize';
+import { prepareReportHtml } from '@/lib/report-html';
 
 /**
  * Draws a report: markdown with the AgentReports blocks (::kpis, ::note,
  * ::details, ```chart), or a full HTML page in a sandboxed frame — its
  * scripts run, but it has no origin: no session, no cookies, no admin API.
+ *
+ * The sandbox (REPORT_SANDBOX) lets a link the reader CLICKS leave the frame:
+ * `target="_blank"` opens a normal tab (allow-popups, -to-escape-sandbox), a
+ * `target="_top"` link moves this tab, only on a click. It never carries
+ * `allow-same-origin`: with it the report's scripts would be the admin app,
+ * reading the reader's session and calling every API as them.
  */
+export const REPORT_SANDBOX =
+  'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation';
+
 export function ReportBody({ format, content }: { format: 'markdown' | 'html'; content: string }) {
   if (format === 'html') {
     return (
       <iframe
         title="Report"
-        sandbox="allow-scripts"
-        srcDoc={content}
+        sandbox={REPORT_SANDBOX}
+        srcDoc={prepareReportHtml(content)}
         className="h-[80vh] w-full rounded-lg border border-border bg-background"
       />
     );

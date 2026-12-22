@@ -148,8 +148,16 @@ never closed`;
 
   it('an HTML report runs sandboxed: scripts, but no origin — no session, no admin API', () => {
     const body = readFileSync('src/components/admin/reports/ReportBody.tsx', 'utf8');
-    expect(body).toMatch(/sandbox="allow-scripts"/);
-    expect(body).not.toMatch(/allow-same-origin/);
+    // The frame takes its sandbox from the one constant, and only that.
+    expect(body).toMatch(/sandbox=\{REPORT_SANDBOX\}/);
+    expect(body.match(/sandbox=/g)).toHaveLength(1);
+    const tokens = body.match(/REPORT_SANDBOX =\s*'([^']+)'/)?.[1].split(/\s+/).sort();
+    // A link the reader clicks may leave the frame (2026-12-22: wiki links in
+    // an HTML report did nothing). Never allow-same-origin: with it the
+    // report's scripts are the admin app, with the reader's session.
+    expect(tokens).toEqual([
+      'allow-popups', 'allow-popups-to-escape-sandbox', 'allow-scripts', 'allow-top-navigation-by-user-activation',
+    ]);
   });
 });
 
