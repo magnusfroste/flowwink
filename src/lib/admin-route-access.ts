@@ -51,6 +51,8 @@ export const ROUTE_OWNERS: Record<string, RouteOwner> = {
   '/admin/federation': { redirect: true },
   '/admin/leads': { moduleId: 'leads' },
   '/admin/template-live-preview': { moduleId: 'templates' },
+  // A wiki picture opened by its path (src/lib/wiki-images.ts); the folder itself goes to the wiki.
+  '/admin/wiki-files': { moduleId: 'wiki' },
   '/admin/skills': { adminOnly: true },
   '/admin/platform-tests': { adminOnly: true },
   '/admin/autonomy-tests': { adminOnly: true },

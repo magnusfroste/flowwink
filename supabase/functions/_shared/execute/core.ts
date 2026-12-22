@@ -8182,6 +8182,41 @@ async function executeWikiAction(
     return '';
   };
 
+  // A picture for a wiki page (2026-12-22). The wiki's pictures live in a
+  // PRIVATE bucket and the page text carries a fixed path — the same one the
+  // editor writes (src/lib/wiki-images.ts) — so the agent answers the markdown
+  // line and places it with append_md or replace. Nothing is linked by itself.
+  if (action === 'upload_image') {
+    const a = args as Record<string, unknown>;
+    const mime = String(a.mime_type || '').toLowerCase();
+    const allowed: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+    const ext = allowed[mime];
+    if (!ext) {
+      return { status: 'failed', code: 'INVALID_INPUT', retryable: false,
+        error: `mime_type must be one of ${Object.keys(allowed).join(', ')}`, hint: 'Send the picture\'s own type with content_base64.' };
+    }
+    const b64 = typeof a.content_base64 === 'string' ? a.content_base64.replace(/^data:[^,]+,/, '') : '';
+    let bytes: Uint8Array;
+    try { bytes = base64ToBytes(b64); } catch {
+      return { status: 'failed', code: 'INVALID_INPUT', retryable: false, error: 'content_base64 is not valid base64' };
+    }
+    if (!bytes.length) return { status: 'failed', code: 'MISSING_REQUIRED_PARAMETER', retryable: false, error: 'content_base64 is required' };
+    if (bytes.length > 10 * 1024 * 1024) {
+      return { status: 'failed', code: 'INVALID_INPUT', retryable: false, error: 'The picture is larger than 10 MB', hint: 'Send it smaller (WebP or JPEG).' };
+    }
+    const name = `${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from('wiki-images').upload(name, bytes, { contentType: mime, upsert: false });
+    if (upErr) throw new Error(`upload_image failed: ${upErr.message}`);
+    const alt = String(a.alt || a.title || 'Image').replace(/[[\]]/g, '').trim() || 'Image';
+    const path = `/admin/wiki-files/${name}`;
+    return {
+      success: true,
+      path,
+      markdown: `![${alt}](${path})`,
+      next: 'Put markdown in the page with update + append_md, or replace to place it at a given text. It is shown only to people signed in to the wiki.',
+    };
+  }
+
   if (action === 'list') {
     const limit = Math.min(Math.max(Number((args as any).limit) || 50, 1), 200);
     const tagFilter = String((args as Record<string, unknown>).tag || '').trim().replace(/^#+/, '').toLowerCase();

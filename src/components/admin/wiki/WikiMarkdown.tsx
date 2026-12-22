@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import ReactMarkdown from 'react-markdown';
@@ -7,6 +8,7 @@ import type { Components } from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { preprocess } from '@/lib/wiki-links';
 import { rehypeSourceLines } from '@/lib/source-lines';
+import { signedWikiImageUrl, wikiImageName } from '@/lib/wiki-images';
 
 interface Props {
   /** Markdown body. WikiWords auto-link. */
@@ -25,6 +27,30 @@ function humanizeSlug(slug: string): string {
   return slug.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 }
 
+/**
+ * A picture in the wiki's own private bucket is written as a fixed path; the
+ * reader's session swaps it for a short-lived URL when the page is drawn. Every
+ * other picture (an https address) is drawn as it stands.
+ */
+function WikiImage({ src, alt, ...rest }: React.ImgHTMLAttributes<HTMLImageElement>) {
+  const name = wikiImageName(typeof src === 'string' ? src : null);
+  const [signed, setSigned] = useState<string | null | undefined>(name ? undefined : null);
+  useEffect(() => {
+    if (!name) return;
+    let live = true;
+    void signedWikiImageUrl(name).then((url) => { if (live) setSigned(url); });
+    return () => { live = false; };
+  }, [name]);
+  if (!name) return <img src={src} alt={alt ?? ''} loading="lazy" {...rest} />;
+  if (signed === undefined) {
+    return <span className="block h-40 w-full animate-pulse rounded-md bg-muted" aria-label={alt || 'Image'} />;
+  }
+  if (signed === null) {
+    return <span className="block rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">Image not available: {alt}</span>;
+  }
+  return <img src={signed} alt={alt ?? ''} loading="lazy" {...rest} />;
+}
+
 export function WikiMarkdown({ content, knownSlugs, titles, className }: Props) {
   const processed = preprocess(content || '_This page is empty — double-click to start writing._');
 
@@ -36,6 +62,7 @@ export function WikiMarkdown({ content, knownSlugs, titles, className }: Props) 
       .replace(/\s+/g, '-');
 
   const components: Components = {
+    img: ({ node: _node, ...rest }) => <WikiImage {...rest} />,
     // Pass the rest through: it carries data-source-line (rehypeSourceLines).
     h2: ({ children, node: _node, ...rest }) => <h2 {...rest} id={headingId(children)}>{children}</h2>,
     h3: ({ children, node: _node, ...rest }) => <h3 {...rest} id={headingId(children)}>{children}</h3>,
