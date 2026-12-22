@@ -1,10 +1,18 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { uploadWikiImage } from '@/lib/wiki-images';
+
+function imageFiles(list: FileList | null | undefined): File[] {
+  return Array.from(list ?? []).filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
+}
 
 /**
  * The wiki's markdown, written where it is read: no box, no inner scroll, the
  * reading column's width and type. The field grows with its text, so the PAGE
  * scrolls — a long document is one page in both modes, not a window in a page.
+ * A picture pasted or dropped into it is uploaded and written as plain markdown
+ * (`src/lib/wiki-images.ts`).
  */
 export const WikiSourceEditor = forwardRef<HTMLTextAreaElement, {
   value: string;
@@ -14,6 +22,34 @@ export const WikiSourceEditor = forwardRef<HTMLTextAreaElement, {
 }>(function WikiSourceEditor({ value, onChange, className, placeholder }, ref) {
   const inner = useRef<HTMLTextAreaElement>(null);
   useImperativeHandle(ref, () => inner.current as HTMLTextAreaElement);
+  // Uploads finish after the person has typed on: each one replaces its own
+  // placeholder in the text as it stands THEN, never in the text it started in.
+  const latest = useRef(value);
+  latest.current = value;
+
+  /** A picture pasted or dropped: a placeholder at the cursor, the markdown when it is in. */
+  const insertImages = (files: File[], at: number) => {
+    let text = latest.current;
+    const jobs = files.map((file) => {
+      const mark = `![Uploading ${file.name.replace(/[[\]]/g, '')}…](#${crypto.randomUUID()})`;
+      return { file, mark };
+    });
+    const block = jobs.map((j) => j.mark).join('\n\n');
+    const before = text.slice(0, at);
+    const lead = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+    text = `${before}${lead}${block}\n\n${text.slice(at).replace(/^\n+/, '')}`;
+    const set = (next: string) => { latest.current = next; onChange(next); };
+    set(text);
+    for (const { file, mark } of jobs) {
+      uploadWikiImage(file).then(
+        (md) => set(latest.current.replace(mark, md)),
+        (err: Error) => {
+          set(latest.current.replace(`${mark}\n\n`, '').replace(mark, ''));
+          toast.error(`Could not upload ${file.name}: ${err.message}`);
+        },
+      );
+    }
+  };
 
   const fit = () => {
     const ta = inner.current;
@@ -43,6 +79,19 @@ export const WikiSourceEditor = forwardRef<HTMLTextAreaElement, {
       data-ai-md-target
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      onPaste={(e) => {
+        const files = imageFiles(e.clipboardData?.files);
+        if (!files.length) return;
+        e.preventDefault();
+        insertImages(files, e.currentTarget.selectionStart ?? latest.current.length);
+      }}
+      onDragOver={(e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }}
+      onDrop={(e) => {
+        const files = imageFiles(e.dataTransfer?.files);
+        if (!files.length) return;
+        e.preventDefault();
+        insertImages(files, e.currentTarget.selectionStart ?? latest.current.length);
+      }}
       placeholder={placeholder}
       aria-label="Page text (Markdown)"
       spellCheck

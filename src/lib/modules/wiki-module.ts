@@ -38,7 +38,7 @@ const WIKI_SKILLS: SkillSeed[] = [
   {
     name: 'manage_wiki_page',
     description:
-      'Manage internal wiki pages (intranet): list, get, create, update, delete. THE skill whenever someone asks for a wiki page — "skriv en wikisida om X", "skapa en intern sida i wikin", "uppdatera wikisidan". update with content_md REPLACES the whole body — to change a phrase or a paragraph use replace ([{ find, with }]: only the named text changes, the page is not re-sent), for an addition use append_md, and never regenerate a page you have not read in full. Use when: creating or editing any wiki page; drafting onboarding notes; updating an internal SOP; capturing a process; seeding the intranet with a new topic. NOT for: product documentation pages (manage_docs_page); public knowledge base articles (manage_kb_article); public website pages (manage_page); blog posts (write_blog_post).',
+      'Manage internal wiki pages (intranet): list, get, create, update, delete, and upload_image (a picture for a page, answered as a markdown line). THE skill whenever someone asks for a wiki page — "skriv en wikisida om X", "skapa en intern sida i wikin", "uppdatera wikisidan". update with content_md REPLACES the whole body — to change a phrase or a paragraph use replace ([{ find, with }]: only the named text changes, the page is not re-sent), for an addition use append_md, and never regenerate a page you have not read in full. Use when: creating or editing any wiki page; drafting onboarding notes; updating an internal SOP; capturing a process; seeding the intranet with a new topic. NOT for: product documentation pages (manage_docs_page); public knowledge base articles (manage_kb_article); public website pages (manage_page); blog posts (write_blog_post).',
     category: 'content',
     handler: 'module:wiki',
     scope: 'internal',
@@ -47,13 +47,26 @@ const WIKI_SKILLS: SkillSeed[] = [
       function: {
         name: 'manage_wiki_page',
         description:
-          'Manage internal wiki pages (intranet): list, get, create, update, delete. On update, content_md replaces the ENTIRE body; replace changes named text in place; append_md adds a section without touching what is already there.',
+          'Manage internal wiki pages (intranet): list, get, create, update, delete, upload_image (a picture for a page: answers the markdown line to place). On update, content_md replaces the ENTIRE body; replace changes named text in place; append_md adds a section without touching what is already there.',
         parameters: {
           type: 'object',
           properties: {
             action: {
               type: 'string',
-              enum: ['list', 'get', 'create', 'update', 'delete'],
+              enum: ['list', 'get', 'create', 'update', 'delete', 'upload_image'],
+            },
+            content_base64: {
+              type: 'string',
+              description: 'upload_image: the picture\'s bytes, base64 (a data: prefix is accepted). Max 10 MB.',
+            },
+            mime_type: {
+              type: 'string',
+              enum: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+              description: 'upload_image: the picture\'s type.',
+            },
+            alt: {
+              type: 'string',
+              description: 'upload_image: what the picture shows — the alt text in the markdown it answers.',
             },
             slug: {
               type: 'string',
@@ -173,6 +186,20 @@ a body from memory is how sections disappear silently.
   misspelled twice. Meeting notes: tag the series ("tisdagsmöte") and the
   area ("sälj"), never the week — the date orders the series.
 - **tag** (list): only pages bearing that tag.
+
+### Pictures
+A wiki page is plain markdown, and so is a picture in it:
+\`![What it shows](/admin/wiki-files/<name>)\`. The wiki's pictures live in
+their own private store — only people signed in to the wiki see them; the path
+in the text never expires.
+1. \`action: 'upload_image'\` with \`content_base64\`, \`mime_type\`
+   (image/png | image/jpeg | image/webp | image/gif, max 10 MB) and \`alt\`.
+   It answers \`markdown\` and \`path\`; nothing is placed yet.
+2. Place the line with \`update\`: \`append_md\` for the end of the page, or
+   \`replace\` ([{ find: "the paragraph it follows", with: "the paragraph\\n\\n<markdown>" }]).
+- A picture already on the web can be linked as it stands
+  (\`![alt](https://…)\`) — but anyone with that address sees it.
+- Never invent a \`/admin/wiki-files/\` path: only one upload_image answered opens.
 
 ### Edge cases
 - Delete is admin-only (RLS enforced).
