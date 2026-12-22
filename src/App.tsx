@@ -171,6 +171,7 @@ const ProductRecordPage = lazy(() => import("./pages/admin/ProductRecordPage"));
 const ServiceOrderDetailPage = lazy(() => import("./pages/admin/ServiceOrderDetailPage"));
 const FeedbackPage = lazy(() => import("./pages/admin/FeedbackPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
+const ReportFullPage = lazy(() => import("./pages/admin/ReportFullPage"));
 const InvoicesPage = lazy(() => import("./pages/admin/InvoicesPage"));
 const InvoiceDetailPage = lazy(() => import("./pages/admin/InvoiceDetailPage"));
 const QuotesPage = lazy(() => import("./pages/admin/QuotesPage"));
@@ -487,6 +488,8 @@ const router = createBrowserRouter([
       { path: "/admin/feedback", element: <FeedbackPage /> },
       { path: "/admin/reports", element: <ReportsPage /> },
       { path: "/admin/reports/:slug", element: <ReportsPage /> },
+      // A report opened as a page of its own: every admin gate, no chrome.
+      { path: "/admin/reports/:slug/page", element: <ReportFullPage /> },
       { path: "/admin/invoices", element: <InvoicesPage /> },
       { path: "/admin/invoices/:id", element: <InvoiceDetailPage /> },
       { path: "/admin/quotes", element: <QuotesPage /> },

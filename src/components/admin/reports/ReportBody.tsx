@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { parseReport, resolvePath, type ChartType, type LiveSpec, type ReportSegment } from '@/lib/report-blocks';
 import { READING_TEXT } from '@/hooks/useReadingTextSize';
-import { prepareReportHtml } from '@/lib/report-html';
+import { prepareReportHtml, REPORT_HEIGHT_MESSAGE } from '@/lib/report-html';
 
 /**
  * Draws a report: markdown with the AgentReports blocks (::kpis, ::note,
@@ -25,21 +26,55 @@ import { prepareReportHtml } from '@/lib/report-html';
 export const REPORT_SANDBOX =
   'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation';
 
-export function ReportBody({ format, content }: { format: 'markdown' | 'html'; content: string }) {
-  if (format === 'html') {
-    return (
-      <iframe
-        title="Report"
-        sandbox={REPORT_SANDBOX}
-        srcDoc={prepareReportHtml(content)}
-        className="h-[80vh] w-full rounded-lg border border-border bg-background"
-      />
-    );
-  }
+/** The tallest a report frame grows (a runaway height — a page sized by its own viewport — stops here). */
+const MAX_FRAME_HEIGHT = 60_000;
+
+/**
+ * `flow` (the reports page): the frame has no border and grows with the
+ * report, so the admin page has the one scrollbar and the report reads as a
+ * page in it. `fill` (a report opened as a page, /admin/reports/:slug/page):
+ * the frame fills its box and scrolls itself.
+ */
+export function ReportBody({ format, content, layout = 'flow' }: {
+  format: 'markdown' | 'html'; content: string; layout?: 'flow' | 'fill';
+}) {
+  if (format === 'html') return <HtmlReport content={content} layout={layout} />;
   return (
     <article className="space-y-5">
       {parseReport(content).map((seg, i) => <Segment key={i} seg={seg} />)}
     </article>
+  );
+}
+
+function HtmlReport({ content, layout }: { content: string; layout: 'flow' | 'fill' }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  const srcDoc = useMemo(() => prepareReportHtml(content), [content]);
+
+  useEffect(() => {
+    if (layout !== 'flow') return;
+    setHeight(null);
+    // Only this frame's own window, only a number: the report says how tall it is and nothing else.
+    const onMessage = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const data = e.data as { type?: unknown; height?: unknown } | null;
+      if (!data || data.type !== REPORT_HEIGHT_MESSAGE || typeof data.height !== 'number' || !Number.isFinite(data.height)) return;
+      setHeight(Math.min(MAX_FRAME_HEIGHT, Math.max(120, Math.ceil(data.height))));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [layout, srcDoc]);
+
+  return (
+    <iframe
+      ref={frame}
+      title="Report"
+      sandbox={REPORT_SANDBOX}
+      srcDoc={srcDoc}
+      data-report-layout={layout}
+      style={layout === 'flow' && height ? { height } : undefined}
+      className={cn('block w-full border-0 bg-background', layout === 'fill' ? 'h-full' : !height && 'h-[80vh]')}
+    />
   );
 }
 

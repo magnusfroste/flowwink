@@ -31,9 +31,15 @@ import { RingDialog } from './TeamPresence';
 
 interface AdminLayoutProps {
   children: ReactNode;
+  /**
+   * Every gate (sign-in, second factor, staff, the role matrix, the module) and
+   * none of the chrome: the page draws the whole window. For a page meant to
+   * be read as a page of its own — a report opened as a page.
+   */
+  bare?: boolean;
 }
 
-export function AdminLayout({ children }: AdminLayoutProps) {
+export function AdminLayout({ children, bare = false }: AdminLayoutProps) {
   const { user, loading, rolesReady, isWriter, isAdmin, roles, realRoles, mfa, signOut } = useAuth();
   const { data: accessMap, isLoading: accessLoading } = useRoleModuleAccess();
   const { data: modules } = useModules();
@@ -172,6 +178,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const offModule = moduleOffForRoute(location.pathname, modules);
   if (offModule) {
     return <ModuleOff moduleId={offModule} isAdmin={isAdmin} />;
+  }
+
+  if (bare) {
+    return (
+      <div className="flex h-screen w-full flex-col bg-background">
+        <SandboxBanner />
+        <RolePreviewBanner />
+        {children}
+      </div>
+    );
   }
 
   return (
