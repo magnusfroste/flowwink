@@ -53,3 +53,13 @@ describe('a report read as a page', () => {
     expect(layout.indexOf('if (bare)')).toBeGreaterThan(layout.indexOf('moduleOffForRoute(location.pathname'));
   });
 });
+
+describe('a report follows the platform page', () => {
+  it('reads at the document width, written or HTML, on the reports page and as a page', () => {
+    const list = readFileSync('src/pages/admin/ReportsPage.tsx', 'utf8');
+    expect(list).toMatch(/<ReadingColumn as="article" width="document"/);
+    expect(list).not.toMatch(/'full'/);
+    const page = readFileSync('src/pages/admin/ReportFullPage.tsx', 'utf8');
+    expect(page.match(/<ReadingColumn width="document"/g)).toHaveLength(2);
+  });
+});

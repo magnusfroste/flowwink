@@ -422,12 +422,12 @@ function ReportView({ report, version, loading, restoring, onRestore, onShow }: 
 }) {
   const { formatDateTime } = usePlatformFormat();
   const isOld = !!version && version.version !== report.current_version;
-  // A page an agent published as HTML is its own layout; text reads in a column.
-  const column = version?.format === 'html' ? 'full' : 'document';
   const quiet = 'hover:text-foreground';
 
   return (
-    <ReadingColumn as="article" width={column} className="pb-24 pt-4">
+    // A report reads at the platform's document width, written or HTML: an agent's
+    // page is laid out in the same column as every document a person reads.
+    <ReadingColumn as="article" width="document" className="pb-24 pt-4">
       <h1 className="flex items-center gap-2 font-serif text-3xl leading-tight">
         {report.title}
         {report.locked_fields.length > 0 && <Lock className="h-4 w-4 text-muted-foreground" aria-label="Set by a person — agents keep it" />}
