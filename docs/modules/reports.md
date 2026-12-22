@@ -179,7 +179,8 @@ open a tab or move this one; never `allow-same-origin`). Its scripts and
 charts run, but it cannot reach the reader's session, storage or the admin
 API. Max 2 MB.
 
-- **It reads as a page.** On the reports page the frame has no border and
+- **It reads as a page**, at the platform's document width (794 px, as every
+  document a person reads). On the reports page the frame has no border and
   grows with the report, so the page has one scrollbar. **Open as page**
   (`/admin/reports/<slug>/page`) shows the report alone in the whole window,
   behind the same sign-in, second factor, role matrix and module gate as

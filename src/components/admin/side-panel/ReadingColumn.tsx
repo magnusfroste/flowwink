@@ -11,12 +11,13 @@ import { cn } from '@/lib/utils';
  *
  * - `document` — a classic document a person reads: an agreement and its
  *   template, a quote, an invoice, a wiki page, a KB article, a blog post, a
- *   report, an uploaded file. An A4 sheet's width, 210 mm = 794 px at 96 dpi
+ *   report (written or HTML), an uploaded file. An A4 sheet's width, 210 mm = 794 px at 96 dpi
  *   (Magnus 2026-12-21: "motsvara ett A4 i bredd — inte smalare, inte
  *   bredare … på alla sidor där man förväntas läsa ett klassiskt dokument").
  *   Was 720 px (2026-12-13), and the agreement, quote and invoice were records.
  * - `record`   — a record with sections: contact, company, deal, booking, ticket.
- * - `full`     — a layout of its own (an agent's HTML report, side-by-side preview).
+ * - `full`     — a layout of its own (side-by-side preview). A report, HTML
+ *   or written, is a `document` (Magnus 2026-12-22).
  */
 const READING_WIDTHS = {
   document: 'max-w-[794px]',

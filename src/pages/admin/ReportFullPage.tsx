@@ -47,7 +47,10 @@ function ReportPageBody() {
         ) : !report || !version ? (
           <p className="p-8 text-sm text-muted-foreground">No report <code>{slug}</code> that your role may read.</p>
         ) : version.format === 'html' ? (
-          <ReportBody format="html" content={version.content} layout="fill" />
+          // The platform's document width, centred, the full height of the window.
+          <ReadingColumn width="document" className="h-full">
+            <ReportBody format="html" content={version.content} layout="fill" />
+          </ReadingColumn>
         ) : (
           <div className="h-full overflow-auto px-6 py-10">
             {/* The reader's text size (chosen in the reports page's ··· menu) applies here too. */}
