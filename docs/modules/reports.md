@@ -174,8 +174,23 @@ Use live blocks for figures that change, such as status, open items or this
 month. Use written figures for what a report concluded at a date.
 
 `format: html` is a full HTML page, shown in a sandboxed frame
-(`sandbox="allow-scripts"`, no `allow-same-origin`). Its scripts and charts
-run, but it cannot reach the reader's session or the admin API. Max 2 MB.
+(`REPORT_SANDBOX` in `ReportBody.tsx`: scripts, a link the reader clicks may
+open a tab or move this one; never `allow-same-origin`). Its scripts and
+charts run, but it cannot reach the reader's session, storage or the admin
+API. Max 2 MB.
+
+- **It reads as a page.** On the reports page the frame has no border and
+  grows with the report, so the page has one scrollbar. **Open as page**
+  (`/admin/reports/<slug>/page`) shows the report alone in the whole window,
+  behind the same sign-in, second factor, role matrix and module gate as
+  every admin page.
+- **Links work.** `target="_blank"` opens a tab; a link with no target opens
+  one too (the platform adds `<base target="_blank">` unless the page has its
+  own `<base>`). `#section` links scroll: the platform adds a small script
+  first in `<head>` (`src/lib/report-html.ts`) that scrolls to the anchor and
+  tells the admin page the report's height, a number and nothing else.
+- Write links to the site's own pages as full addresses
+  (`https://<site>/admin/wiki/<slug>`).
 
 ## Skills
 

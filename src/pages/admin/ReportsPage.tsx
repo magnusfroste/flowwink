@@ -438,6 +438,8 @@ function ReportView({ report, version, loading, restoring, onRestore, onShow }: 
           {' · '}{formatDateTime(version.created_at)}
           {' · '}Version {version.version}
           {report.status === 'archived' && ' · Archived'}
+          {/* The report alone, as a page: the whole window, still behind the sign-in. */}
+          {' · '}<Link to={`/admin/reports/${report.slug}/page`} className="underline-offset-2 hover:text-foreground hover:underline" data-testid="report-open-as-page">Open as page</Link>
         </p>
       )}
 
