@@ -35,6 +35,7 @@ import {
 } from '@/lib/return-labels';
 import { orderNumber } from '@/lib/order-labels';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { TechnicalDetails } from '@/components/admin/side-panel/TechnicalDetails';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
@@ -252,8 +253,8 @@ export default function ReturnDetailPage() {
           <section className="space-y-1 text-xs text-muted-foreground">
             <p>Opened {formatDateTime(ret.created_at)}</p>
             {ret.refund_method && <p>Refund method: {ret.refund_method}</p>}
-            <p className="break-all font-mono">{ret.id}</p>
           </section>
+          <TechnicalDetails items={[['Return id', ret.id]]} />
         </div>
       ),
     },
