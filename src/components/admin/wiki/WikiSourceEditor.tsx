@@ -80,6 +80,9 @@ export const WikiSourceEditor = forwardRef<HTMLTextAreaElement, {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onPaste={(e) => {
+        // Text copied from Word, Google Docs or a web page often brings a
+        // picture of the selection along: text wins, as in Docs and Notion.
+        if (e.clipboardData?.getData('text/plain')) return;
         const files = imageFiles(e.clipboardData?.files);
         if (!files.length) return;
         e.preventDefault();

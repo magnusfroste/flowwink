@@ -53,8 +53,9 @@ A picture is plain markdown: `![What it shows](/admin/wiki-files/<name>)`.
 - **In the editor:** paste or drop a picture into the page text. It is
   uploaded (WebP; a GIF keeps its frames) and the markdown line is written
   where the cursor was.
-- **Storage:** its own private bucket, `wiki-images`. Staff read and upload;
-  an admin or the uploader deletes. The media library's bucket is public, so
+- **Storage:** its own private bucket, `wiki-images`. Whoever may read the
+  wiki (the role matrix, `can_view_module`) reads the pictures, whoever may
+  write it uploads; an admin or the uploader deletes. The media library's bucket is public, so
   it is never used for the wiki.
 - **The link never expires.** The text carries the fixed path; when the page
   is drawn the reader's session asks for a short-lived URL
@@ -62,6 +63,17 @@ A picture is plain markdown: `![What it shows](/admin/wiki-files/<name>)`.
 - **Agents:** `manage_wiki_page` `upload_image` (`content_base64`,
   `mime_type`, `alt`) answers the line; `append_md` or `replace` places it.
 - A picture with an https address is drawn as it stands, as before.
+- **Pasting text wins.** Text copied from Word, Google Docs or a web page
+  often carries a picture of itself; the text is pasted, not the picture.
+
+## Who reads the wiki
+
+The role matrix, never "any signed-in account" — customers have accounts too
+(2026-12-23). Read: `can_view_module(.., 'wiki')`; write:
+`can_access_module(.., 'wiki')`; a page that is not `internal` is an admin's.
+Pages, revisions (`wiki_revision_readable`), `wiki_page_history` and the
+pictures ask the same rule; `manage_wiki_hierarchy` and
+`manage_wiki_permissions` are called by skills only.
 
 ## Skills exposed (MCP)
 

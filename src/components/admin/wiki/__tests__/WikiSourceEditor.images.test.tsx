@@ -22,7 +22,7 @@ describe('a picture pasted into the wiki source', () => {
     const ta = container.querySelector('textarea')!;
     ta.setSelectionRange(16, 16); // after "First paragraph."
     const file = new File(['x'], 'Ritning.png', { type: 'image/png' });
-    fireEvent.paste(ta, { clipboardData: { files: [file] } });
+    fireEvent.paste(ta, { clipboardData: { files: [file], getData: () => '' } });
     expect(last).toMatch(/^First paragraph\.\n\n!\[Uploading Ritning\.png…\]\(#[\w-]+\)\n\nSecond paragraph\.$/);
 
     // The person types on while the upload runs.
@@ -35,7 +35,16 @@ describe('a picture pasted into the wiki source', () => {
     let last = '';
     const { container } = render(<Harness onValue={(v) => { last = v; }} />);
     const ta = container.querySelector('textarea')!;
-    fireEvent.paste(ta, { clipboardData: { files: [] } });
+    fireEvent.paste(ta, { clipboardData: { files: [], getData: () => '' } });
+    expect(last).toBe('');
+  });
+
+  it('text copied with a picture of itself (Word, Docs) pastes as text', () => {
+    let last = '';
+    const { container } = render(<Harness onValue={(v) => { last = v; }} />);
+    const ta = container.querySelector('textarea')!;
+    const file = new File(['x'], 'image.png', { type: 'image/png' });
+    fireEvent.paste(ta, { clipboardData: { files: [file], getData: (t: string) => (t === 'text/plain' ? 'Copied text' : '') } });
     expect(last).toBe('');
   });
 });
