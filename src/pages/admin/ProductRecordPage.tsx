@@ -34,6 +34,7 @@ import { EntityActivityTimeline } from '@/components/admin/EntityActivityTimelin
 import { ProductDialog } from '@/components/admin/ProductDialog';
 import { ProductDeliveryFields } from '@/components/admin/products/ProductDeliveryFields';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { TechnicalDetails } from '@/components/admin/side-panel/TechnicalDetails';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { getStockStatus, useDeleteProduct, useProduct, useUpdateProduct, type Product } from '@/hooks/useProducts';
@@ -242,13 +243,13 @@ export default function ProductRecordPage() {
             {fact('Shipping', typeof p.weight_grams === 'number' ? `${p.weight_grams} g` : 'Not shipped')}
           </section>
 
-          {(p.barcode || p.stripe_price_id) && (
+          {p.barcode && (
             <section className="space-y-1.5">
               <p className="font-sans text-xs font-medium text-muted-foreground">Codes</p>
-              {p.barcode && fact('Barcode', <code className="text-xs">{p.barcode}</code>)}
-              {p.stripe_price_id && fact('Stripe price', <code className="text-xs">{p.stripe_price_id}</code>)}
+              {fact('Barcode', <code className="text-xs">{p.barcode}</code>)}
             </section>
           )}
+          <TechnicalDetails items={[['Product id', p.id], ['Stripe price', p.stripe_price_id]]} />
         </div>
       ),
     },

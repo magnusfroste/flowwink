@@ -146,7 +146,7 @@ function RolePermissionsContent() {
                   <TableRow key={mod.id}>
                     <TableCell className="font-medium sticky left-0 bg-background">
                       <div>{mod.name}</div>
-                      <div className="text-xs text-muted-foreground">{mod.id}</div>
+                      {mod.category && <div className="text-xs capitalize text-muted-foreground">{String(mod.category).replace(/[_-]/g, ' ')}</div>}
                     </TableCell>
                     {FUNCTIONAL_ROLES.map((role) => {
                       const granted = accessMap?.[role]?.has(mod.id) ?? false;

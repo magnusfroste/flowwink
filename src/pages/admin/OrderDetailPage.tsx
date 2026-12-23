@@ -31,6 +31,7 @@ import { OrderLineFulfillment } from '@/components/admin/orders/OrderLineFulfill
 import { OrderEventHistory } from '@/components/admin/orders/OrderEventHistory';
 import { ORDER_STATUS_LABELS, ORDER_PAYMENT_STATUS_OPTIONS, ORDER_FULFILLMENT_LABELS, orderNumber } from '@/lib/order-labels';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
+import { TechnicalDetails } from '@/components/admin/side-panel/TechnicalDetails';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
@@ -295,10 +296,8 @@ export default function OrderDetailPage() {
           <section className="space-y-1 text-xs text-muted-foreground">
             <p>Placed {formatDateTime(order.created_at)}</p>
             {order.confirmation_sent_at && <p>Confirmation sent {formatDateTime(order.confirmation_sent_at)}</p>}
-            <p className="break-all font-mono">{order.id}</p>
-            {order.stripe_checkout_id && <p className="break-all">Stripe Checkout: {order.stripe_checkout_id}</p>}
-            {order.stripe_payment_intent && <p className="break-all">Payment Intent: {order.stripe_payment_intent}</p>}
           </section>
+          <TechnicalDetails items={[['Order id', order.id], ['Stripe Checkout', order.stripe_checkout_id], ['Stripe payment intent', order.stripe_payment_intent]]} />
         </div>
       ),
     },

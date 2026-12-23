@@ -154,9 +154,12 @@ export default function AdminDashboard() {
 
   // Build action items
   const actionItems = [
-    { icon: AlertCircle, label: 'Pages pending review', count: stats.reviewing, href: '/admin/pages', variant: 'warning' as const },
-    leadsEnabled && { icon: UserCheck, label: 'Leads need review', count: leadStats?.needsReview || 0, href: '/admin/contacts', variant: 'warning' as const },
-    chatEnabled && chatSettings?.humanHandoffEnabled && { icon: Headphones, label: 'Waiting for support', count: waitingConversations?.length || 0, href: '/admin/flowbox', variant: 'warning' as const },
+    // Each item only for whoever can act on it: a page review is the pages
+    // module's, a lead the CRM's, a waiting visitor live support's
+    // (2026-12-22 — a salesperson was shown "pages pending review").
+    canAccess('pages') && { icon: AlertCircle, label: 'Pages waiting for review', count: stats.reviewing, href: '/admin/pages', variant: 'warning' as const },
+    leadsEnabled && canAccess('leads') && { icon: UserCheck, label: 'New contacts to look at', count: leadStats?.needsReview || 0, href: '/admin/contacts', variant: 'warning' as const },
+    chatEnabled && chatSettings?.humanHandoffEnabled && canAccess('liveSupport') && { icon: Headphones, label: 'Visitors waiting for a person', count: waitingConversations?.length || 0, href: '/admin/flowbox', variant: 'warning' as const },
   ].filter(Boolean) as Array<{ icon: React.ComponentType<{ className?: string }>; label: string; count: number; href: string; variant: 'warning' | 'default' }>;
 
   const totalActionItems = actionItems.reduce((sum, item) => sum + item.count, 0);
