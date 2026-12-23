@@ -38,4 +38,17 @@ describe('a wiki picture is plain markdown with a path that never expires', () =
     // Never the public media library for the wiki.
     expect(read('src/lib/wiki-images.ts')).not.toMatch(/cms-images|getPublicUrl/);
   });
+
+  it('the wiki and its pictures are read by the role matrix, never by any signed-in account', () => {
+    const f = readdirSync('supabase/migrations').filter((m) => m.includes('wikin-ar-personalens'));
+    expect(f).toHaveLength(1);
+    const sql = read(`supabase/migrations/${f[0]}`);
+    expect(sql).toMatch(/"wiki-images readers read"[\s\S]*can_view_module\(auth\.uid\(\), 'wiki'\)/);
+    expect(sql).toMatch(/"wiki-images writers upload"[\s\S]*can_access_module\(auth\.uid\(\), 'wiki'\)/);
+    expect(sql).toMatch(/"Wiki readable by authenticated"[\s\S]*can_view_module\(auth\.uid\(\), 'wiki'\) AND visibility = 'internal'/);
+    expect(sql).toMatch(/"Wiki insert by authenticated"[\s\S]*can_access_module\(auth\.uid\(\), 'wiki'\)/);
+    const code = sql.replace(/--.*$/gm, '');
+    expect(code).not.toMatch(/WITH CHECK \(true\)|auth\.uid\(\) IS NOT NULL/);
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.manage_wiki_hierarchy FROM PUBLIC, anon, authenticated/);
+  });
 });
