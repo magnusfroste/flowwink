@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261222100000",
-      "migrations_count": 844,
+      "migration_head": "20261223090000",
+      "migrations_count": 845,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3381,11 +3381,15 @@
         {
           "version": "20261222100000",
           "name": "wikins-bilder-kraver-inloggning"
+        },
+        {
+          "version": "20261223090000",
+          "name": "wikin-ar-personalens"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:f4a94ab1869a85a1e99062569c6fac4cfad09917e6ce23275051d3648c633026",
+      "seed_hash": "sha256:a05dc8774db4efcea159dba61f92379117669bdd07494257c64916b5680fa97c",
       "skill_count": 698,
       "module_count": 69
     },
@@ -3393,7 +3397,7 @@
       "count": 76,
       "shared_hash": "sha256:4afb175da667a5f70c5c0f375791a9b5e1ff9839f3639466db153f64458f52f6",
       "functions": {
-        "agent-execute": "sha256:8d9d44b72f161a1298190a6af0912a74ea53b8502b79fc8f66fe476c9e2ae286",
+        "agent-execute": "sha256:e8cbdcc7c366c025228b4e6b212a94fecf4db34abd3eaa896ec98c1d3fe33ac2",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
