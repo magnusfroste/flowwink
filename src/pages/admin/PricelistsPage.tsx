@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tag, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Pricelist {
   id: string;
@@ -94,7 +95,7 @@ export default function PricelistsPage() {
                          p.company_id ? <Badge variant="outline">Company</Badge> :
                          <Badge variant="secondary">Global</Badge>}
                       </TableCell>
-                      <TableCell>{p.priority}</TableCell>
+                      <TableCell>{codeInWords(p.priority)}</TableCell>
                       <TableCell>
                         {p.is_active ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge>}
                       </TableCell>

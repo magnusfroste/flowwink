@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { NewsletterEditor } from '@/components/admin/NewsletterEditor';
 import DOMPurify from 'dompurify';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface NewsletterRow { id: string; subject: string; content_html: string | null; status: string }
 
@@ -58,7 +59,7 @@ export function NewsletterPanel({ id }: { id: string }) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="px-3 pt-3 pb-2 space-y-2 border-b border-border/40 shrink-0">
-        <Badge variant={editable ? 'secondary' : 'default'} className="text-[10px]">{row.status}</Badge>
+        <Badge variant={editable ? 'secondary' : 'default'} className="text-[10px]">{codeInWords(row.status)}</Badge>
         <Input value={subject} onChange={(e) => { setSubject(e.target.value); setDirty(true); }} disabled={!editable} className="h-8 text-sm font-medium" aria-label="Subject" />
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-3">

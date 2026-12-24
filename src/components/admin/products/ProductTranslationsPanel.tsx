@@ -11,6 +11,7 @@ import { useEntityOverlayRows, useEntityOverlayRowsMany, useTranslationSkill, ty
 import { useProductVariants } from '@/hooks/useProductVariants';
 import { UnitRow } from '@/components/admin/pages/PageTranslationsSheet';
 import { collectAttributeUnits, collectProductUnits, diffOverlay, type ProductLike, type TranslationUnit } from '../../../../supabase/functions/_shared/i18n/translation-units';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface ProductTranslationsPanelProps {
   product: { id: string; name: string; description?: string | null; locale?: string | null; is_active?: boolean };
@@ -120,7 +121,7 @@ export function ProductTranslationsPanel({ product, entity = 'product' }: Produc
         <div className="min-w-32 flex-1">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <span>{anyOverlay ? `${coverage}% translated` : 'No overlay yet'}</span>
-            {main.overlay && <Badge variant={main.overlay.status === 'published' ? 'default' : 'outline'} className="text-[10px]">{main.overlay.status}</Badge>}
+            {main.overlay && <Badge variant={main.overlay.status === 'published' ? 'default' : 'outline'} className="text-[10px]">{codeInWords(main.overlay.status)}</Badge>}
           </div>
           <Progress value={anyOverlay ? coverage : 0} className="h-1.5" />
         </div>
@@ -166,7 +167,7 @@ export function ProductTranslationsPanel({ product, entity = 'product' }: Produc
               <div className="flex items-center gap-2 pt-2">
                 <h4 className="text-sm font-medium">{s.title}</h4>
                 <span className="text-xs text-muted-foreground">shared by every product with this option</span>
-                {s.overlay && <Badge variant={s.overlay.status === 'published' ? 'default' : 'outline'} className="text-[10px]">{s.overlay.status}</Badge>}
+                {s.overlay && <Badge variant={s.overlay.status === 'published' ? 'default' : 'outline'} className="text-[10px]">{codeInWords(s.overlay.status)}</Badge>}
               </div>
             )}
             {s.units.map((u) => (

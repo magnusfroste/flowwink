@@ -11,6 +11,7 @@ import {
   SINCE_PRESETS, countsLabel, readSincePreset, sinceFor, writeSincePreset,
   type ChangeComment, type ChangeEntry, type ProjectChanges, type SincePreset,
 } from "@/lib/project-changes";
+import { codeInWords } from '@/lib/code-in-words';
 
 /**
  * What changed since the last meeting — per project, or the whole portfolio.
@@ -157,7 +158,7 @@ function CommentLine({ c, formatDateTime }: { c: ChangeComment; formatDateTime: 
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 text-[11px] text-muted-foreground">
           {c.title && <span className="font-medium text-foreground">{c.title}</span>}
-          <Badge variant="outline" className="h-4 px-1 text-[10px]">{c.kind}</Badge>
+          <Badge variant="outline" className="h-4 px-1 text-[10px]">{codeInWords(c.kind)}</Badge>
           <span>{c.author} · {formatDateTime(c.at)}</span>
         </div>
         <p className="whitespace-pre-line">{c.body}</p>

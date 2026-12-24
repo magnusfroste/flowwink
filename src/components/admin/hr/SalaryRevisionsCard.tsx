@@ -12,6 +12,7 @@ import { ArrowLeft, Check, Plus, Play, X } from "lucide-react";
 import { toast } from "sonner";
 import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
+import { codeInWords } from '@/lib/code-in-words';
 
 type Totals = {
   headcount: number;
@@ -153,7 +154,7 @@ function RevisionList({ onOpen }: { onOpen: (id: string) => void }) {
                 <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpen(r.id)}>
                   <TableCell className="font-medium">{r.name}</TableCell>
                   <TableCell>{formatDate(r.effective_date)}</TableCell>
-                  <TableCell><Badge variant={STATUS_VARIANT[r.status]}>{r.status}</Badge></TableCell>
+                  <TableCell><Badge variant={STATUS_VARIANT[r.status]}>{codeInWords(r.status)}</Badge></TableCell>
                   <TableCell>{r.totals.included}{r.totals.excluded ? ` (+${r.totals.excluded} excluded)` : ""}</TableCell>
                   <TableCell>
                     {formatCurrency(r.totals.delta_cents, undefined, { maximumFractionDigits: 0 })}
@@ -218,7 +219,7 @@ function RevisionDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <div className="flex items-center gap-2">
             <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button>
             <CardTitle>{rev?.name ?? "Salary revision"}</CardTitle>
-            {rev && <Badge variant={STATUS_VARIANT[rev.status]}>{rev.status}</Badge>}
+            {rev && <Badge variant={STATUS_VARIANT[rev.status]}>{codeInWords(rev.status)}</Badge>}
           </div>
           {rev && (
             <CardDescription>
@@ -309,7 +310,7 @@ function RevisionDetail({ id, onBack }: { id: string; onBack: () => void }) {
                           <Button size="sm" variant="ghost" onClick={() => toggle(l)}>{l.status === "excluded" ? "Include" : "Exclude"}</Button>
                         </>
                       ) : (
-                        <Badge variant="secondary">{l.status}</Badge>
+                        <Badge variant="secondary">{codeInWords(l.status)}</Badge>
                       )}
                     </TableCell>
                   </TableRow>

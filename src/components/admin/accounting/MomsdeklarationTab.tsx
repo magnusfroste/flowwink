@@ -13,6 +13,7 @@ import { Loader2 } from 'lucide-react';
 import { AccountingTabHeader } from './AccountingTabHeader';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useAccountingPreferences } from '@/hooks/useSiteSettings';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface VatBox { code: string; label: string; kind: string; amount_cents: number }
 interface VatReturn {
@@ -169,7 +170,7 @@ export function MomsdeklarationTab() {
                 >
                   <div className="font-mono text-muted-foreground">{code}</div>
                   <div className="truncate">{b.label}</div>
-                  <div className="text-right text-xs text-muted-foreground w-24 uppercase tracking-wide">{b.kind}</div>
+                  <div className="text-right text-xs text-muted-foreground w-24 uppercase tracking-wide">{codeInWords(b.kind)}</div>
                   <div className="text-right font-mono tabular-nums w-32">{fmt(b.amount_cents)}</div>
                 </div>
               );

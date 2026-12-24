@@ -19,6 +19,7 @@ import autoTable from 'jspdf-autotable';
 import { PayslipDialog } from '@/components/payroll/PayslipDialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency, businessToday } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface PayrollRun {
   id: string;
@@ -420,7 +421,7 @@ function RunDetails({ run }: { run: PayrollRun }) {
             <div>
               <DialogTitle>Payroll {period} — per employee</DialogTitle>
               <div className="text-xs text-muted-foreground mt-1">
-                Status: <span className="capitalize">{run.status}</span> · {sorted.length} employees
+                Status: <span className="capitalize">{codeInWords(run.status)}</span> · {sorted.length} employees
               </div>
             </div>
             <div className="flex gap-2 mr-6">
@@ -882,7 +883,7 @@ function ReportsTab({ runs }: { runs: PayrollRun[] }) {
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.period_date.slice(0, 7)}</TableCell>
                 <TableCell>
-                  <Badge variant={r.status === 'paid' ? 'default' : 'outline'} className="capitalize">{r.status}</Badge>
+                  <Badge variant={r.status === 'paid' ? 'default' : 'outline'} className="capitalize">{codeInWords(r.status)}</Badge>
                 </TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(r.total_gross_cents)}</TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(r.total_tax_cents)}</TableCell>

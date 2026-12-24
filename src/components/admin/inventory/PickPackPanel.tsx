@@ -20,6 +20,7 @@ import {
 } from '@/hooks/usePickPack';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_VARIANT: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -337,7 +338,7 @@ function PickLineRow({
         )}
       </TableCell>
       <TableCell>
-        <Badge variant="outline" className="text-xs">{line.status}</Badge>
+        <Badge variant="outline" className="text-xs">{codeInWords(line.status)}</Badge>
       </TableCell>
       <TableCell className="text-right">
         {!isDone && (

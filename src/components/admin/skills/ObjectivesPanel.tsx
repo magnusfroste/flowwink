@@ -49,6 +49,7 @@ import {
   useUpdateObjectiveStatus,
 } from '@/hooks/useObjectives';
 import type { AgentObjective, AgentObjectiveStatus } from '@/types/agent';
+import { codeInWords } from '@/lib/code-in-words';
 
 const statusConfig: Record<AgentObjectiveStatus, { label: string; color: string; icon: typeof Target }> = {
   active: { label: 'Active', color: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', icon: Play },
@@ -421,7 +422,7 @@ function ObjectiveEditorSheet({
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="low">Low</SelectItem>
                   {rules.priority && !['high', 'medium', 'low'].includes(rules.priority) && (
-                    <SelectItem value={rules.priority}>{rules.priority}</SelectItem>
+                    <SelectItem value={rules.priority}>{codeInWords(rules.priority)}</SelectItem>
                   )}
                 </SelectContent>
               </Select>

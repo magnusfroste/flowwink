@@ -8,6 +8,7 @@ import { useJournalEntryDocuments } from '@/hooks/useAccounting';
 import { FileText } from 'lucide-react';
 import { DraftEntryActions } from './DraftEntryActions';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Props {
   entry: JournalEntry;
@@ -65,7 +66,7 @@ export function JournalEntryDetail({ entry, open, onOpenChange }: Props) {
               <span className="font-mono text-sm font-semibold text-primary">{voucher}</span>
             )}
             <span className="font-mono text-xs text-muted-foreground">{entry.entry_date}</span>
-            <Badge variant="secondary" className="ml-auto text-[10px]">{entry.status}</Badge>
+            <Badge variant="secondary" className="ml-auto text-[10px]">{codeInWords(entry.status)}</Badge>
           </div>
           <SheetTitle className="text-base font-normal leading-snug">{entry.description}</SheetTitle>
         </SheetHeader>

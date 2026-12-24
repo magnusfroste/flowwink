@@ -24,6 +24,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { CandidateMatchOverlay } from '@/components/admin/recruitment/CandidateMatchOverlay';
 import { ScreeningQuestionsEditor } from '@/components/admin/recruitment/ScreeningQuestionsEditor';
 import { screeningQuestionsOf, type ScreeningQuestion } from '../../../supabase/functions/_shared/recruitment/application-intake';
+import { codeInWords } from '@/lib/code-in-words';
 
 const EMPLOYMENT_OPTIONS: { value: EmploymentKind; label: string }[] = [
   { value: 'full_time', label: 'Full-time' },
@@ -147,7 +148,7 @@ export default function JobAdminPage() {
 
         <AdminPageHeader title={job.title} description={`Created ${formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={job.status === 'published' ? 'default' : 'outline'}>{job.status}</Badge>
+            <Badge variant={job.status === 'published' ? 'default' : 'outline'}>{codeInWords(job.status)}</Badge>
             {job.status === 'published' && (
               <>
                 <Button size="sm" variant="outline" onClick={copyLink}>
@@ -294,7 +295,7 @@ export default function JobAdminPage() {
                               </Badge>
                             </button>
                           )}
-                          <Badge variant="outline">{a.stage}</Badge>
+                          <Badge variant="outline">{codeInWords(a.stage)}</Badge>
                           <span className="text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(a.created_at), { addSuffix: true })}
                           </span>

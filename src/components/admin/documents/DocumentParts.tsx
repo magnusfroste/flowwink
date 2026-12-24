@@ -26,6 +26,7 @@ import {
 } from '@/hooks/useDocumentAdvanced';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { fmtBytes, openDocumentFile } from '@/lib/document-files';
+import { codeInWords } from '@/lib/code-in-words';
 
 
 
@@ -301,7 +302,7 @@ export function DocumentSignatures({ doc }: { doc: Document }) {
           return (
             <div key={r.id} className="rounded-md border p-2 space-y-1">
               <div className="flex items-center gap-2">
-                <Badge variant={badgeVariant} className="capitalize">{r.status}</Badge>
+                <Badge variant={badgeVariant} className="capitalize">{codeInWords(r.status)}</Badge>
                 <div className="text-sm truncate flex-1">
                   {r.signer_name ? `${r.signer_name} · ` : ''}{r.signer_email}
                 </div>

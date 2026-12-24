@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Briefcase, Share2, ExternalLink } from 'lucide-react';
 import { NewJobDialog } from './NewJobDialog';
 import { formatDistanceToNow } from 'date-fns';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'outline'> = {
   draft: 'outline',
@@ -71,7 +72,7 @@ export function JobPostingsList() {
               <TableCell className="text-muted-foreground">{job.department ?? '—'}</TableCell>
               <TableCell className="text-muted-foreground">{job.location ?? '—'}</TableCell>
               <TableCell>
-                <Badge variant={STATUS_VARIANT[job.status] ?? 'outline'}>{job.status}</Badge>
+                <Badge variant={STATUS_VARIANT[job.status] ?? 'outline'}>{codeInWords(job.status)}</Badge>
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}

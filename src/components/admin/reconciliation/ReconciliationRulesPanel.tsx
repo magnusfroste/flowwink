@@ -26,6 +26,7 @@ import {
 } from '@/hooks/useReconciliationRules';
 import { useAccountingTemplates } from '@/hooks/useAccounting';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Draft {
   id?: string;
@@ -176,7 +177,7 @@ export function ReconciliationRulesPanel() {
                 ) : (
                   sorted.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="font-mono">{r.priority}</TableCell>
+                      <TableCell className="font-mono">{codeInWords(r.priority)}</TableCell>
                       <TableCell className="font-medium">{r.name}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">

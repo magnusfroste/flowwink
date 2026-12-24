@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useEinvoiceExport, useEinvoiceDispatches, useSendEinvoice, downloadXml } from '@/hooks/useEinvoice';
 import type { Invoice } from '@/hooks/useInvoices';
+import { codeInWords } from '@/lib/code-in-words';
 
 /**
  * The invoice as a Peppol e-invoice: is it valid, who receives it, download
@@ -83,7 +84,7 @@ export function EinvoicePanel({ invoice }: { invoice: Invoice }) {
         <ul className="text-xs space-y-1 border-t pt-2" data-einvoice-ledger>
           {dispatches.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-2">
-              <Badge variant={d.status === 'sent' || d.status === 'accepted' ? 'default' : d.status === 'simulated' ? 'outline' : 'destructive'}>{d.status}</Badge>
+              <Badge variant={d.status === 'sent' || d.status === 'accepted' ? 'default' : d.status === 'simulated' ? 'outline' : 'destructive'}>{codeInWords(d.status)}</Badge>
               <span className="text-muted-foreground">{formatDateTime(d.sent_at ?? d.created_at)}</span>
               {d.provider && <span>via {d.provider}</span>}
               {d.provider_ref && <span className="font-mono">{d.provider_ref}</span>}

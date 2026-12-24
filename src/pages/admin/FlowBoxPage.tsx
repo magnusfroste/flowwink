@@ -29,6 +29,7 @@ import { useVoiceSettings } from '@/hooks/useVoice';
 import { useIsModuleEnabled } from '@/hooks/useModules';
 import { getVoiceProvider } from '@/lib/voice-providers';
 import { cn } from '@/lib/utils';
+import { codeInWords } from '@/lib/code-in-words';
 
 /**
  * FlowBox — where everything that flows in and out of the company is handled.
@@ -242,7 +243,7 @@ function QueueTab({ live, openKey }: { live: boolean; openKey?: string | null })
                               <div className="flex items-center gap-2">
                                 <span className="font-medium text-sm truncate">{i.subject}</span>
                                 {i.priority && i.priority !== 'normal' && (
-                                  <Badge variant={i.priority === 'urgent' || i.priority === 'high' ? 'destructive' : 'outline'} className="text-[10px] px-1.5 py-0 capitalize">{i.priority}</Badge>
+                                  <Badge variant={i.priority === 'urgent' || i.priority === 'high' ? 'destructive' : 'outline'} className="text-[10px] px-1.5 py-0 capitalize">{codeInWords(i.priority)}</Badge>
                                 )}
                               </div>
                               <div className="text-xs text-muted-foreground truncate">

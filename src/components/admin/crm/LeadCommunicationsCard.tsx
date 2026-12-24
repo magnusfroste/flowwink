@@ -9,6 +9,7 @@ import { useLeadCommunications } from '@/hooks/useLeadCommunications';
 import { useOpenQuotesByLead } from '@/hooks/useQuotesByLead';
 import { useIsModuleEnabled } from '@/hooks/useModules';
 import { CommunicationDetailDialog, type Comm } from '@/components/admin/communications/CommunicationDetailDialog';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   sent: 'default',
@@ -99,7 +100,7 @@ export function LeadCommunicationsCard({ leadId }: { leadId: string }) {
                 <span className="font-mono text-xs">
                   {formatCurrency(q.total_cents, q.currency)}
                 </span>
-                <Badge variant="outline" className="text-[10px] h-5">{q.status}</Badge>
+                <Badge variant="outline" className="text-[10px] h-5">{codeInWords(q.status)}</Badge>
                 {q.valid_until && (
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
                     valid until {formatDate(q.valid_until)}
