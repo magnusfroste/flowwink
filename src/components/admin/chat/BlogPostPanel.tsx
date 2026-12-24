@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { BlogContentEditor } from '@/components/admin/BlogContentEditor';
 import { useBlogPost, useUpdateBlogPost, useUpdateBlogPostStatus } from '@/hooks/useBlogPosts';
+import { codeInWords } from '@/lib/code-in-words';
 
 const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
@@ -55,7 +56,7 @@ export function BlogPostPanel({ slugOrId }: { slugOrId: string }) {
     <div className="flex flex-col h-full min-h-0">
       <div className="px-3 pt-3 pb-2 space-y-2 border-b border-border/40 shrink-0">
         <div className="flex items-center gap-2">
-          <Badge variant={published ? 'default' : 'secondary'} className="text-[10px]">{post.status}</Badge>
+          <Badge variant={published ? 'default' : 'secondary'} className="text-[10px]">{codeInWords(post.status)}</Badge>
           <span className="text-[11px] text-muted-foreground truncate">/blog/{post.slug}</span>
         </div>
         <Input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} className="h-8 text-sm font-medium" aria-label="Title" />

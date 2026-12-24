@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { usePagesRpcQuery, usePagesRpcMutation, pagesRpc } from "@/hooks/usePagesRpc";
+import { codeInWords } from '@/lib/code-in-words';
 
 type Experiment = {
   id: string;
@@ -220,7 +221,7 @@ export default function PageExperimentsTab() {
                       <TableCell>{(e.traffic_split * 100).toFixed(0)}%</TableCell>
                       <TableCell className="max-w-xs truncate text-sm">{e.goal || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[e.status]}>{e.status}</Badge>
+                        <Badge variant={STATUS_VARIANT[e.status]}>{codeInWords(e.status)}</Badge>
                         {e.status === "concluded" && e.winner && (
                           <Badge variant="outline" className="ml-1">
                             <Trophy className="h-3 w-3 mr-1" /> {e.winner.toUpperCase()}

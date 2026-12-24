@@ -15,6 +15,7 @@ import { Plus, Wallet } from 'lucide-react';
 import { format } from 'date-fns';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useExpenseAdvance, useExpenseAdvances, useGrantExpenseAdvance, useRepayExpenseAdvance, type ExpenseAdvance } from '@/hooks/useExpenseAdvances';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface ProfileRow { id: string; email: string | null; full_name: string | null }
 
@@ -165,7 +166,7 @@ export function ExpenseAdvancesTab() {
                     <TableCell className="text-right text-muted-foreground">{formatCurrency(a.settled_cents, a.currency, { maximumFractionDigits: 0 })}</TableCell>
                     <TableCell className="text-right text-muted-foreground">{formatCurrency(a.repaid_cents, a.currency, { maximumFractionDigits: 0 })}</TableCell>
                     <TableCell className="text-right font-medium">{formatCurrency(a.remaining_cents, a.currency, { maximumFractionDigits: 0 })}</TableCell>
-                    <TableCell><Badge variant={a.status === 'open' ? 'default' : 'outline'}>{a.status}</Badge></TableCell>
+                    <TableCell><Badge variant={a.status === 'open' ? 'default' : 'outline'}>{codeInWords(a.status)}</Badge></TableCell>
                     <TableCell className="text-right">
                       {a.status === 'open' && (
                         <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setRepaying(a); setRepayCents(a.remaining_cents); }}>Repay</Button>

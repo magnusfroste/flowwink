@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowRight, CalendarCheck, CheckCircle } from 'lucide-react';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface MyDayItem {
   id: string;
@@ -156,7 +157,7 @@ export function MyDayWidget() {
                 to={item.href}
                 className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/50 transition-colors"
               >
-                <Badge variant="outline" className="text-[10px] shrink-0">{item.kind}</Badge>
+                <Badge variant="outline" className="text-[10px] shrink-0">{codeInWords(item.kind)}</Badge>
                 <span className="text-sm flex-1 truncate">{item.title}</span>
                 {item.due && (
                   <span className={`text-xs shrink-0 ${isOverdue(item.due) ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>

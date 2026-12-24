@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { ComposioAccountsList } from "@/components/admin/integrations/ComposioAccountsList";
+import { codeInWords } from '@/lib/code-in-words';
 
 
 interface ComposioApp {
@@ -464,7 +465,7 @@ export function ComposioPanel() {
                               ) : (
                                 <AlertCircle className="h-3 w-3 text-muted-foreground" />
                               )}
-                              <span className="text-xs text-muted-foreground capitalize">{app.status}</span>
+                              <span className="text-xs text-muted-foreground capitalize">{codeInWords(app.status)}</span>
                             </div>
                           )}
                         </div>

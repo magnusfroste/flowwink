@@ -18,6 +18,7 @@ import {
   useInventoryReceipts, useCreateReceipt, useAdvanceReceipt, useInventoryReceiptLines, useUpdateReceiptLine,
   useExpiringLots, useAbcAnalysis,
 } from '@/hooks/useInventoryParity';
+import { codeInWords } from '@/lib/code-in-words';
 
 function useProductsLite() {
   return useQuery({
@@ -85,7 +86,7 @@ export function TransfersPanel() {
                   <TableCell className="font-mono text-xs">{t.reference}</TableCell>
                   <TableCell className="text-sm"><span className="text-muted-foreground">{fromLoc?.code ?? '—'}</span> <ArrowRightLeft className="inline h-3 w-3 mx-1" /> <span>{toLoc?.code ?? '—'}</span></TableCell>
                   <TableCell>
-                    <Badge variant={t.status === 'done' ? 'default' : t.status === 'cancelled' ? 'destructive' : 'secondary'}>{t.status}</Badge>
+                    <Badge variant={t.status === 'done' ? 'default' : t.status === 'cancelled' ? 'destructive' : 'secondary'}>{codeInWords(t.status)}</Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDistanceToNow(new Date(t.created_at), { addSuffix: true })}</TableCell>
                   <TableCell className="text-right">

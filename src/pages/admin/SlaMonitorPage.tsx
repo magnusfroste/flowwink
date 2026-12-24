@@ -25,6 +25,7 @@ import {
   useCreateSlaPolicy, useUpdateSlaPolicy, useDeleteSlaPolicy, useResolveSlaViolation,
   type SlaPolicy, type CreatePolicyInput,
 } from '@/hooks/useSla';
+import { codeInWords } from '@/lib/code-in-words';
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ function PoliciesTab() {
                   </TableCell>
                   <TableCell className="capitalize">{p.metric.replace('_', ' ')}</TableCell>
                   <TableCell>{formatMinutes(p.threshold_minutes)}</TableCell>
-                  <TableCell className="capitalize">{p.priority}</TableCell>
+                  <TableCell className="capitalize">{codeInWords(p.priority)}</TableCell>
                   <TableCell>
                     <Switch
                       checked={p.enabled}

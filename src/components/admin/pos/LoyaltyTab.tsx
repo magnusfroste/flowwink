@@ -14,6 +14,7 @@ import {
 } from '@/hooks/useLoyalty';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { logger } from '@/lib/logger';
+import { codeInWords } from '@/lib/code-in-words';
 
 function tierVariant(tier: string) {
   if (tier === 'gold') return 'default';
@@ -149,7 +150,7 @@ export function LoyaltyTab() {
                   {((viewData as any).transactions ?? []).map((t: any) => (
                     <div key={t.id} className="flex justify-between p-2 text-xs">
                       <div>
-                        <div className="capitalize">{t.kind}</div>
+                        <div className="capitalize">{codeInWords(t.kind)}</div>
                         <div className="text-muted-foreground">{formatDateTime(t.created_at)}</div>
                         {t.note && <div className="text-muted-foreground">{t.note}</div>}
                       </div>

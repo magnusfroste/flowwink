@@ -10,6 +10,7 @@ import { Truck, Package, ExternalLink } from 'lucide-react';
 import { ShippingRatesPanel } from '@/components/admin/shipping/ShippingRatesPanel';
 import { EmptyState } from '@/components/ui/empty-state';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Carrier { id: string; code: string; name: string; tracking_url_template: string | null; is_active: boolean; }
 interface Shipment { id: string; order_id: string; carrier_code: string | null; tracking_number: string | null; status: string; shipped_at: string | null; }
@@ -130,7 +131,7 @@ export default function ShippingPage() {
                           '—'
                         )}
                       </TableCell>
-                      <TableCell><Badge variant="outline">{s.status}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{codeInWords(s.status)}</Badge></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {s.shipped_at ? formatDateTime(s.shipped_at) : '—'}
                       </TableCell>

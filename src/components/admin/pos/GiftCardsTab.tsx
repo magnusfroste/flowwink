@@ -24,6 +24,7 @@ import {
 import { toast } from 'sonner';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 const toCents = (s: string): number => {
   const n = Number(s.trim().replace(',', '.'));
@@ -130,7 +131,7 @@ export function GiftCardsTab() {
                   {lookupResult.status === 'active' ? (
                     <span className="text-emerald-600 font-medium">Active</span>
                   ) : (
-                    <span className="text-muted-foreground">{lookupResult.status}</span>
+                    <span className="text-muted-foreground">{codeInWords(lookupResult.status)}</span>
                   )}
                 </div>
               </div>

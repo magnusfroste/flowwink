@@ -15,6 +15,7 @@ import { useEmployees } from "@/hooks/useEmployees";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 type Course = {
   id: string;
@@ -235,7 +236,7 @@ export function TrainingPanel() {
                   <TableRow key={e.id}>
                     <TableCell className="font-medium">{e.employee}</TableCell>
                     <TableCell>{e.course}</TableCell>
-                    <TableCell><Badge variant={STATUS_VARIANT[e.status] || "outline"}>{e.status}</Badge></TableCell>
+                    <TableCell><Badge variant={STATUS_VARIANT[e.status] || "outline"}>{codeInWords(e.status)}</Badge></TableCell>
                     <TableCell>{e.due_date ? formatDate(e.due_date, { year: "numeric", month: "short", day: "numeric" }) : "—"}</TableCell>
                     <TableCell>{e.score ?? "—"}</TableCell>
                     <TableCell>

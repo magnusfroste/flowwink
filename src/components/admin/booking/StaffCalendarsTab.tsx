@@ -12,6 +12,7 @@ import { useBookingServices } from '@/hooks/useBookings';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useStaffCalendar, useStaffCalendarMutation, type StaffHoursWindow } from '@/hooks/useStaffCalendars';
 import { useBusinessClock } from '@/hooks/useBusinessClock';
+import { codeInWords } from '@/lib/code-in-words';
 
 /**
  * Bookings → Staff: one person's booking calendar. Weekly hours (empty = the
@@ -196,7 +197,7 @@ function StaffCalendarEditor({ employeeId }: { employeeId: string }) {
               {cal.bookings.map((b) => (
                 <li key={b.id} className="flex gap-2">
                   <span className="tabular-nums">{formatDateTime(b.start_time)}</span>
-                  <Badge variant="outline">{b.status}</Badge>
+                  <Badge variant="outline">{codeInWords(b.status)}</Badge>
                   <span className="text-muted-foreground">{services.find((s) => s.id === b.service_id)?.name ?? ''}</span>
                 </li>
               ))}

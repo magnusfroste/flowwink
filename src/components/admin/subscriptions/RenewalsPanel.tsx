@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertTriangle, Calendar, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Renewal {
   id: string;
@@ -133,7 +134,7 @@ export function RenewalsPanel() {
                       {r.cancel_at_period_end ? (
                         <Badge variant="destructive">Will cancel</Badge>
                       ) : (
-                        <Badge variant="default">{r.status}</Badge>
+                        <Badge variant="default">{codeInWords(r.status)}</Badge>
                       )}
                     </TableCell>
                   </TableRow>
