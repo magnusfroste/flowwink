@@ -67,11 +67,11 @@ function RolePermissionsContent() {
         <title>Role permissions — Admin</title>
       </Helmet>
 
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <div className="rounded-lg bg-primary/10 p-2">
           <Shield className="h-5 w-5 text-primary" />
         </div>
-        <div className="flex-1">
+        <div className="min-w-[16rem] flex-1">
           <h1 className="font-serif text-2xl font-bold text-foreground">Role permissions</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
             Control which modules each functional role can see and use — one grant governs the sidebar, page access and row-level data alike. A grant is "manage" (run the module) or "view only" (read everything, change nothing) — click the word under a tick to switch.
