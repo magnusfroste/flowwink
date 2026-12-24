@@ -26,17 +26,25 @@ const Toaster = ({ ...props }: ToasterProps) => {
   );
 };
 
-// Every error and warning toast reads in words, whichever module imported
-// sonner: the 290 call sites import it directly, and `toast` is one object,
-// so its two methods are wrapped once, here, when the Toaster is mounted
-// (src/lib/error-in-words.ts).
-type ToastFn = (message: unknown, data?: { description?: unknown } & Record<string, unknown>) => string | number;
-for (const kind of ["error", "warning"] as const) {
-  const original = originalSonnerToast[kind] as unknown as ToastFn & { __inWords?: true };
-  if (original.__inWords) continue;
-  const wrapped: ToastFn & { __inWords?: true } = (message, data) =>
-    original(toastTextInWords(message), data ? { ...data, description: toastTextInWords(data.description) } : data);
-  wrapped.__inWords = true;
+// One wrap of sonner's methods, whichever module imported it — the 290 call
+// sites import `sonner` directly, and `toast` is one object, so its methods
+// are wrapped once, here, when the Toaster is loaded:
+//  - an error or warning reads in words (src/lib/error-in-words.ts);
+//  - nothing is shown while the toast silencer is on (a template install),
+//    which until 2026-12-24 held only for this file's own `toast` and
+//    use-toast — every direct import still popped during an install.
+type ToastFn = ((message: unknown, data?: { description?: unknown } & Record<string, unknown>) => string | number) & { __wrapped?: true };
+for (const kind of ["success", "info", "warning", "error", "message", "loading"] as const) {
+  const original = originalSonnerToast[kind] as unknown as ToastFn;
+  if (!original || original.__wrapped) continue;
+  const inWords = kind === "error" || kind === "warning";
+  const wrapped: ToastFn = (message, data) => {
+    if (toastSilencer.silent) return "";
+    return inWords
+      ? original(toastTextInWords(message), data ? { ...data, description: toastTextInWords(data.description) } : data)
+      : original(message, data);
+  };
+  wrapped.__wrapped = true;
   (originalSonnerToast as unknown as Record<string, unknown>)[kind] = wrapped;
 }
 

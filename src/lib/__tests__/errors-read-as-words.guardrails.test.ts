@@ -30,7 +30,12 @@ describe('errors read as words', () => {
   });
 
   it('both toast layers translate', () => {
-    expect(readFileSync(join(root, 'src/components/ui/sonner.tsx'), 'utf8')).toMatch(/for \(const kind of \["error", "warning"\]/);
+    expect(readFileSync(join(root, 'src/components/ui/sonner.tsx'), 'utf8')).toMatch(/for \(const kind of \["success", "info", "warning", "error", "message", "loading"\]/);
     expect(readFileSync(join(root, 'src/hooks/use-toast.ts'), 'utf8')).toMatch(/variant === 'destructive'[\s\S]*toastTextInWords/);
+  });
+
+  it('the silencer holds for every direct sonner import', () => {
+    const c = readFileSync(join(root, 'src/components/ui/sonner.tsx'), 'utf8');
+    expect(c).toMatch(/if \(toastSilencer\.silent\) return "";/);
   });
 });
