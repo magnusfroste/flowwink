@@ -1,6 +1,7 @@
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, toast as originalSonnerToast } from "sonner";
 import { toastSilencer } from "@/lib/toast-silencer";
+import { toastTextInWords } from "@/lib/error-in-words";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
@@ -24,6 +25,20 @@ const Toaster = ({ ...props }: ToasterProps) => {
     />
   );
 };
+
+// Every error and warning toast reads in words, whichever module imported
+// sonner: the 290 call sites import it directly, and `toast` is one object,
+// so its two methods are wrapped once, here, when the Toaster is mounted
+// (src/lib/error-in-words.ts).
+type ToastFn = (message: unknown, data?: { description?: unknown } & Record<string, unknown>) => string | number;
+for (const kind of ["error", "warning"] as const) {
+  const original = originalSonnerToast[kind] as unknown as ToastFn & { __inWords?: true };
+  if (original.__inWords) continue;
+  const wrapped: ToastFn & { __inWords?: true } = (message, data) =>
+    original(toastTextInWords(message), data ? { ...data, description: toastTextInWords(data.description) } : data);
+  wrapped.__inWords = true;
+  (originalSonnerToast as unknown as Record<string, unknown>)[kind] = wrapped;
+}
 
 const silencedToast = Object.assign(
   (...args: Parameters<typeof originalSonnerToast>) => {
