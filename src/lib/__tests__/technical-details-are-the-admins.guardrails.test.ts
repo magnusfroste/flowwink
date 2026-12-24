@@ -58,4 +58,11 @@ describe('technical details are the admin\'s', () => {
     expect(d).toMatch(/canAccess\('leads'\) && \{/);
     expect(d).toMatch(/canAccess\('liveSupport'\) && \{/);
   });
+
+  it('a reference names what it points at, never its id (useEntityNames)', () => {
+    const offenders = files
+      .filter((f) => /\b(related_entity_id|entity_id|post_id)\.slice\(/.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(root, f));
+    expect(offenders).toEqual([]);
+  });
 });

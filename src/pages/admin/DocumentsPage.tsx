@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useEntityNames, nameOf } from "@/hooks/useEntityNames";
 import { Link, useNavigate } from "react-router-dom";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageContainer } from "@/components/admin/AdminPageContainer";
@@ -44,6 +45,7 @@ export default function DocumentsPage() {
     if (tagFilter === "all") return documents ?? [];
     return (documents ?? []).filter((d) => (d.tags ?? []).includes(tagFilter));
   }, [documents, tagFilter]);
+  const { data: linked } = useEntityNames((documents ?? []).map((d) => ({ type: d.related_entity_type, id: d.related_entity_id })));
 
   const openFile = async (filePath: string) => {
     const url = await getDocumentSignedUrl(filePath, 120);
@@ -128,9 +130,12 @@ export default function DocumentsPage() {
                                 {doc.related_entity_type && doc.related_entity_id && (
                                   <p className="text-xs text-muted-foreground mt-0.5">
                                     Linked to:{' '}
-                                    <span className="capitalize font-medium">{doc.related_entity_type}</span>
-                                    {' · '}
-                                    <code className="text-[10px]">{doc.related_entity_id.slice(0, 8)}</code>
+                                    {(() => {
+                                      const ref = nameOf(linked, doc.related_entity_type, doc.related_entity_id);
+                                      return ref.href
+                                        ? <Link to={ref.href} className="font-medium hover:underline">{ref.label}</Link>
+                                        : <span className="font-medium">{ref.label}</span>;
+                                    })()}
                                   </p>
                                 )}
                               </div>

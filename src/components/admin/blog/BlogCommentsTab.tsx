@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { useEntityNames, nameOf } from '@/hooks/useEntityNames';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +24,7 @@ const STATUS_LABEL: Record<BlogCommentStatus, string> = {
 export default function BlogCommentsTab() {
   const [status, setStatus] = useState<BlogCommentStatus>('pending');
   const { data: comments = [], isLoading } = useAdminComments(status);
+  const { data: posts } = useEntityNames(comments.map((c) => ({ type: 'blog_post', id: c.post_id })));
   const moderate = useModerateComment();
   const del = useDeleteComment();
   const { toast } = useToast();
@@ -68,8 +71,11 @@ export default function BlogCommentsTab() {
                     <span className="text-muted-foreground font-normal">&lt;{c.author_email}&gt;</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })} · post{' '}
-                    <code className="bg-muted px-1 rounded">{c.post_id.slice(0, 8)}</code>
+                    {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })} · on{' '}
+                    {(() => {
+                      const ref = nameOf(posts, 'blog_post', c.post_id);
+                      return ref.href ? <Link to={ref.href} className="hover:underline">{ref.label}</Link> : ref.label;
+                    })()}
                   </p>
                 </div>
                 <Badge variant="secondary">{STATUS_LABEL[c.status]}</Badge>
