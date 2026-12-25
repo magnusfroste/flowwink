@@ -25,6 +25,7 @@ import { CandidateMatchOverlay } from '@/components/admin/recruitment/CandidateM
 import { ScreeningQuestionsEditor } from '@/components/admin/recruitment/ScreeningQuestionsEditor';
 import { screeningQuestionsOf, type ScreeningQuestion } from '../../../supabase/functions/_shared/recruitment/application-intake';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 const EMPLOYMENT_OPTIONS: { value: EmploymentKind; label: string }[] = [
   { value: 'full_time', label: 'Full-time' },
@@ -128,8 +129,8 @@ export default function JobAdminPage() {
     toast({ title: 'Link copied', description: publicUrl });
   };
 
-  const handleDelete = () => {
-    if (!confirm(`Delete "${job.title}"? This cannot be undone.`)) return;
+  const handleDelete = async () => {
+    if (!(await confirmAction(`Delete "${job.title}"? This cannot be undone.`))) return;
     del.mutate(job.id, {
       onSuccess: () => {
         window.location.href = '/admin/recruitment';

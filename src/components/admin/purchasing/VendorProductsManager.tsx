@@ -14,6 +14,7 @@ import { Plus, Star, Trash2, Package, Truck } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { homeCurrency } from '@/lib/platform-fallbacks';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface VendorProduct {
   id: string;
@@ -194,7 +195,7 @@ export function VendorProductsManager() {
                     </Button>
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(vp.id)} aria-label="Delete" title="Delete">
+                    <Button variant="ghost" size="icon" onClick={async () => { if (await confirmAction('Remove this product from the vendor?')) deleteMutation.mutate(vp.id); }} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </TableCell>

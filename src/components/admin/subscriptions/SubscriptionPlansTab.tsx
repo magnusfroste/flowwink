@@ -21,6 +21,7 @@ import {
 } from "@/hooks/useSubscriptionPlans";
 import { homeCurrency } from '@/lib/platform-fallbacks';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 const empty: Partial<SubscriptionPlan> = {
   name: "",
@@ -170,7 +171,7 @@ export function SubscriptionPlansTab() {
                   <TableCell>{p.is_active ? <Badge variant="default">Active</Badge> : <Badge variant="outline">Inactive</Badge>}</TableCell>
                   <TableCell className="flex gap-1">
                     <Button size="icon" variant="ghost" onClick={() => startEdit(p)} aria-label="Edit" title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} aria-label="Delete" title="Delete">
+                    <Button size="icon" variant="ghost" onClick={async () => (await confirmAction(`Delete plan "${p.name}"?`)) && del.mutate(p.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>

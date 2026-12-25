@@ -22,6 +22,7 @@ import { MessageSquarePlus, Pencil, Trash2, History, ArrowRight } from 'lucide-r
 import { formatDistanceToNow } from 'date-fns';
 import type { WorkspaceSession } from '@/hooks/useWorkspaceSessions';
 import { cn } from '@/lib/utils';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Props {
   sessions: WorkspaceSession[];
@@ -128,9 +129,9 @@ export function SessionsAside({
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm(`Delete "${s.title}"?`)) onDelete(s.id);
+                    if (await confirmAction(`Delete "${s.title}"?`)) onDelete(s.id);
                   }}
                  aria-label="Delete" title="Delete">
                   <Trash2 className="h-3 w-3" />

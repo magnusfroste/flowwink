@@ -31,6 +31,7 @@ import {
   type Budget,
 } from '@/hooks/useBudgets';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -214,9 +215,9 @@ export function BudgetsTab() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
-                                  confirm(
+                                  await confirmAction(
                                     `Delete budget for ${b.account_code} (${b.fiscal_year} ${periodLabel(b.period_month)})?`,
                                   )
                                 ) {

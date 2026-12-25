@@ -52,6 +52,7 @@ import { CreditNoteDialog } from '@/components/admin/invoices/CreditNoteDialog';
 import { RecordPaymentDialog } from '@/components/admin/invoices/RecordPaymentDialog';
 import { homeCurrency } from '@/lib/platform-fallbacks';
 import { cn } from '@/lib/utils';
+import { confirmAction } from "@/lib/confirm-action";
 
 const STATUS_ACTIONS: Record<InvoiceStatus, { label: string; next: InvoiceStatus }[]> = {
   draft: [
@@ -165,9 +166,9 @@ export default function InvoiceDetailPage() {
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!invoice) return;
-    if (confirm('Delete this invoice?')) {
+    if (await confirmAction('Delete this invoice?')) {
       deleteInvoice.mutate(invoice.id, { onSuccess: () => navigate('/admin/invoices') });
     }
   };
@@ -211,7 +212,7 @@ export default function InvoiceDetailPage() {
       toast.error('Invoice has no customer email');
       return;
     }
-    if (!confirm(`Send invoice ${invoice.invoice_number} to ${customerEmail}?`)) return;
+    if (!(await confirmAction(`Send invoice ${invoice.invoice_number} to ${customerEmail}?`))) return;
     setSendLoading(true);
     try {
       const publicUrl = await publicLink();

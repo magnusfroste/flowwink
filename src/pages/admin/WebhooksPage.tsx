@@ -45,6 +45,7 @@ import {
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useToast } from '@/hooks/use-toast';
 import { WebhookStats } from '@/components/admin/WebhookStats';
+import { confirmAction } from "@/lib/confirm-action";
 
 export function WebhooksContent() {
   const { formatDateTime } = usePlatformFormat();
@@ -105,7 +106,7 @@ export function WebhooksContent() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this webhook?')) {
+    if (await confirmAction('Delete this webhook?')) {
       await deleteWebhook.mutateAsync(id);
     }
   };

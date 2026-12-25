@@ -147,8 +147,8 @@ export default function SubscriptionsPage() {
                         onResume={() => action.mutate({ action: 'resume', subscriptionId: s.id })}
                         onPortal={() => openCustomerPortal(s.id)}
                         onInvite={() => void inviteServiceCustomer(s)}
-                        onDelete={() => {
-                          const ok = confirm(
+                        onDelete={async () => {
+                          const ok = await confirmAction(
                             `Delete the subscription for ${s.customer_name ?? s.customer_email ?? 'this customer'} permanently? `
                             + 'Only a subscription that was never invoiced can be deleted. This cannot be undone.',
                           );
@@ -220,11 +220,14 @@ function SubscriptionRow({
     : null;
   const isEarly = sub.commitment_end && new Date(sub.commitment_end) > new Date();
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
     if (isEarly) {
-      const ok = confirm(
-        `Early termination: this subscription has a commitment until ${formatDate(sub.commitment_end)} (${commitmentMonthsLeft} month(s) remaining). Continue?`
-      );
+      const ok = await confirmAction({
+        title: 'Cancel before the commitment ends?',
+        description: `This subscription has a commitment until ${formatDate(sub.commitment_end)} (${commitmentMonthsLeft} month(s) remaining).`,
+        confirmLabel: 'Cancel early',
+        destructive: true,
+      });
       if (!ok) return;
     }
     onCancel();
@@ -381,6 +384,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { homeCurrency, businessToday } from '@/lib/platform-fallbacks';
+import { confirmAction } from "@/lib/confirm-action";
 
 function NewManualSubscriptionButton() {
   const { formatCurrency } = usePlatformFormat();

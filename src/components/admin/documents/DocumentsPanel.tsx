@@ -6,6 +6,7 @@ import { FileText, Plus, ExternalLink, Trash2, FolderOpen } from "lucide-react";
 import { useEntityDocuments, useDeleteDocument, getDocumentSignedUrl, isDownloadableDocument } from "@/hooks/useDocuments";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { AddDocumentDialog } from "./AddDocumentDialog";
+import { confirmAction } from "@/lib/confirm-action";
 
 interface DocumentsPanelProps {
   /** e.g. "contract", "project", "employee" */
@@ -71,7 +72,7 @@ export function DocumentsPanel({ entityType, entityId, defaultCategory, title }:
                 size="icon"
                 variant="ghost"
                 className="h-7 w-7 text-destructive"
-                onClick={() => deleteDoc.mutate(d.id)}
+                onClick={async () => { if (await confirmAction('Delete this document? This cannot be undone.')) deleteDoc.mutate(d.id); }}
                aria-label="Delete" title="Delete">
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>

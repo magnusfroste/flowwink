@@ -21,6 +21,7 @@ import { useLeads } from '@/hooks/useLeads';
 import { useDealStageOptions } from '@/hooks/usePipelineStages';
 import { useProducts } from '@/hooks/useProducts';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 export function DealTemplatesPanel() {
   const { formatCurrency } = usePlatformFormat();
@@ -93,7 +94,7 @@ export function DealTemplatesPanel() {
                           <Rocket className="h-3.5 w-3.5 mr-1" /> Use
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => setEditing(t)}>Edit</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => del.mutate(t.id)} aria-label="Delete" title="Delete">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={async () => { if (await confirmAction('Delete this deal template?')) del.mutate(t.id); }} aria-label="Delete" title="Delete">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

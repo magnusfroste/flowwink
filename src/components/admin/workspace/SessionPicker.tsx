@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Props {
   sessions: WorkspaceSession[];
@@ -92,9 +93,9 @@ export function SessionPicker({ sessions, activeId, onSelect, onNew, onRename, o
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 text-destructive"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm(`Delete "${s.title}"?`)) onDelete(s.id);
+                    if (await confirmAction(`Delete "${s.title}"?`)) onDelete(s.id);
                   }}
                  aria-label="Delete" title="Delete">
                   <Trash2 className="h-3 w-3" />

@@ -14,6 +14,7 @@ import { idleDays } from '@/lib/agent-idle';
 import { AgentDaySheet } from '@/components/admin/agents/AgentDaySheet';
 import { useState } from 'react';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 function lastActive(a: ConnectedAgent): string {
   const t = a.last_used_at ?? a.last_seen_at;
@@ -74,7 +75,7 @@ export function ConnectedAgentsTable({ mine = false }: { mine?: boolean }) {
   const revokedAgents = (agents ?? []).filter((a) => a.status === 'revoked');
 
   const onRevoke = async (a: ConnectedAgent) => {
-    if (!confirm(`Revoke ${a.name}? Its key stops working immediately.`)) return;
+    if (!(await confirmAction(`Revoke ${a.name}? Its key stops working immediately.`))) return;
     try {
       await revoke.mutateAsync(a.id);
       toast.success(`${a.name} revoked`);

@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
+import { confirmAction } from "@/lib/confirm-action";
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -146,7 +147,7 @@ export default function BookingAvailabilityPage() {
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            onClick={() => deleteAvailability.mutate(slot.id)}
+                            onClick={async () => { if (await confirmAction('Remove this time slot?')) deleteAvailability.mutate(slot.id); }}
                            aria-label="Delete" title="Delete">
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -192,7 +193,7 @@ export default function BookingAvailabilityPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => deleteBlockedDate.mutate(blocked.id)}
+                      onClick={async () => { if (await confirmAction('Remove this blocked date?')) deleteBlockedDate.mutate(blocked.id); }}
                      aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>

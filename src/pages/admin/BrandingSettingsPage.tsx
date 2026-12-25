@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChanges, UnsavedChangesDialog } from '@/hooks/useUnsavedChanges';
 import type { Json } from '@/integrations/supabase/types';
 import { STARTER_TEMPLATES } from '@/data/templates';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface CustomTheme {
   id: string;
@@ -484,7 +485,7 @@ export function BrandingSettingsContent({ embedded = false }: { embedded?: boole
                               variant="ghost"
                               size="icon"
                               className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => handleDeleteCustomTheme(theme.id)}
+                              onClick={async () => { if (await confirmAction('Delete this custom theme?')) handleDeleteCustomTheme(theme.id); }}
                              aria-label="Delete" title="Delete">
                               <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                             </Button>

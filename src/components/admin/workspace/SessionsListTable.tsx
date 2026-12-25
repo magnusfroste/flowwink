@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { WorkspaceSession } from '@/hooks/useWorkspaceSessions';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Props {
   title: string;
@@ -135,8 +136,8 @@ export function SessionsListTable({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-destructive"
-                        onClick={() => {
-                          if (confirm(`Delete "${s.title}"?`)) onDelete(s.id);
+                        onClick={async () => {
+                          if (await confirmAction(`Delete "${s.title}"?`)) onDelete(s.id);
                         }}
                         title="Delete"
                       >

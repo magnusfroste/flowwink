@@ -17,6 +17,7 @@ import {
   useRunEscalations,
   type TicketEscalationRule,
 } from "@/hooks/useTicketEscalationRules";
+import { confirmAction } from "@/lib/confirm-action";
 
 const emptyRule: Partial<TicketEscalationRule> = {
   name: "",
@@ -176,7 +177,7 @@ export function TicketEscalationRulesTab() {
                     />
                   </TableCell>
                   <TableCell>
-                    <Button size="icon" variant="ghost" onClick={() => confirm(`Delete rule "${r.name}"?`) && del.mutate(r.id)} aria-label="Delete" title="Delete">
+                    <Button size="icon" variant="ghost" onClick={async () => (await confirmAction(`Delete rule "${r.name}"?`)) && del.mutate(r.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>

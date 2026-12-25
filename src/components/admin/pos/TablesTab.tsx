@@ -9,6 +9,7 @@ import { Plus, Users, Trash2 } from 'lucide-react';
 import { usePosTables, usePosTableMutation, type PosTable } from '@/hooks/usePosTables';
 import { logger } from '@/lib/logger';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 function statusColor(s: string) {
   if (s === 'occupied') return 'bg-red-500';
@@ -89,7 +90,7 @@ export function TablesTab({ registerId, currentSaleId }: Props) {
                       >Release</Button>
                     )}
                     <Button size="icon" variant="ghost"
-                      onClick={() => mut.mutate({ action: 'delete', table_id: t.id })}
+                      onClick={async () => { if (await confirmAction('Delete this table?')) mut.mutate({ action: 'delete', table_id: t.id }); }}
                      aria-label="Delete" title="Delete">
                       <Trash2 className="h-3 w-3 text-destructive" />
                     </Button>
