@@ -13,6 +13,7 @@ import { format, addDays, startOfWeek } from "date-fns";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
+import { confirmAction } from "@/lib/confirm-action";
 
 type Shift = { id: string; date: string; start: string; end: string; role: string | null; location: string | null; status: string };
 type Row = { employee_id: string; employee: string; total_hours: number; shifts: Shift[] };
@@ -81,7 +82,7 @@ export function ShiftsPanel() {
   };
 
   const delShift = async (id: string) => {
-    if (!confirm("Delete this shift?")) return;
+    if (!(await confirmAction("Delete this shift?"))) return;
     try {
       await deleteMut.mutateAsync({ p_action: "delete", p_shift_id: id });
       toast.success("Deleted");

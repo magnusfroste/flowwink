@@ -23,6 +23,7 @@ import {
 } from '@/hooks/useExpensePolicies';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Draft {
   id?: string;
@@ -165,9 +166,9 @@ export function ExpensePoliciesTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => {
+                            onClick={async () => {
                               const label = p.category === '*' ? 'baseline policy' : `policy "${p.category}"`;
-                              if (confirm(`Delete ${label}?`)) del.mutate(p.id);
+                              if (await confirmAction(`Delete ${label}?`)) del.mutate(p.id);
                             }}
                            aria-label="Delete" title="Delete">
                             <Trash2 className="h-4 w-4 text-destructive" />

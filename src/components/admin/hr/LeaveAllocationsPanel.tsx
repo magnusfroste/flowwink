@@ -35,6 +35,7 @@ import {
   useUpsertLeaveAllocation,
 } from "@/hooks/useLeaveBalances";
 import { AutoAllocateDialog } from "./AutoAllocateDialog";
+import { confirmAction } from "@/lib/confirm-action";
 
 const LEAVE_TYPES = ["vacation", "sick", "parental", "other"] as const;
 
@@ -250,7 +251,7 @@ export function LeaveAllocationsPanel({ employees }: { employees: Employee[] }) 
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7 text-destructive"
-                    onClick={() => remove.mutate(a.id)}
+                    onClick={async () => { if (await confirmAction('Delete this leave allocation?')) remove.mutate(a.id); }}
                    aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>

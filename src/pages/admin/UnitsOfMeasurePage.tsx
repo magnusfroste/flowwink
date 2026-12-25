@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Category { id: string; name: string }
 interface Uom {
@@ -165,7 +166,7 @@ function CategoryCard({ category, uoms, onDelete }: { category: Category; uoms: 
             <label className="flex items-center gap-1 text-xs">
               <Switch checked={u.is_active} onCheckedChange={v => update.mutate({ id: u.id, patch: { is_active: v } })} /> Active
             </label>
-            <Button size="icon" variant="ghost" onClick={() => remove.mutate(u.id)} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+            <Button size="icon" variant="ghost" onClick={async () => { if (await confirmAction(`Delete the unit ${u.name}?`)) remove.mutate(u.id); }} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
           </div>
         ))}
 

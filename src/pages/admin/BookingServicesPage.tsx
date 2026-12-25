@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 export default function BookingServicesPage() {
   const { formatCurrency, settings } = usePlatformFormat();
@@ -86,7 +87,7 @@ export default function BookingServicesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this service?')) {
+    if (await confirmAction('Delete this service?')) {
       await deleteService.mutateAsync(id);
     }
   };

@@ -61,6 +61,7 @@ import { QuoteAttachmentsPanel } from '@/components/admin/quotes/QuoteAttachment
 import { QuoteRevisionsPanel } from '@/components/admin/quotes/QuoteRevisionsPanel';
 import { toast } from 'sonner';
 import { liveFormat } from '@/lib/live-format';
+import { confirmAction } from "@/lib/confirm-action";
 
 /** Two panels beside the quote only on a window this wide; below, one at a time. */
 const BOTH_FIT = 1600;
@@ -269,9 +270,9 @@ export default function QuoteDetailPage() {
     convertToInvoice.mutate(quote);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!quote) return;
-    if (confirm('Delete this quote?')) {
+    if (await confirmAction('Delete this quote?')) {
       deleteQuote.mutate(quote.id);
       navigate('/admin/quotes');
     }

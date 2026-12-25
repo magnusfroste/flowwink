@@ -19,6 +19,7 @@ import {
 import { Brain, Plus, Trash2, Pencil, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
+import { confirmAction } from "@/lib/confirm-action";
 
 type Category = 'context' | 'preference' | 'fact' | 'config' | 'snapshot';
 
@@ -66,7 +67,7 @@ export function AgentMemoryBrowser() {
   }, {});
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this memory entry?')) return;
+    if (!(await confirmAction('Delete this memory entry?'))) return;
     const { error } = await supabase.from('agent_memory').delete().eq('id', id);
     if (error) return toast.error(error.message);
     toast.success('Memory entry deleted');

@@ -64,6 +64,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { provenanceLabel } from '@/lib/agent-provenance';
 import { cn } from '@/lib/utils';
+import { confirmAction } from "@/lib/confirm-action";
 
 
 /**
@@ -339,8 +340,8 @@ function WikiPageInner() {
     toast.success('Page saved');
   };
 
-  const handleCancel = () => {
-    if (dirty && !confirm('Discard unsaved changes?')) return;
+  const handleCancel = async () => {
+    if (dirty && !(await confirmAction('Discard unsaved changes?'))) return;
     if (page) {
       rememberSourcePosition();
       setTitle(page.title);
@@ -384,7 +385,7 @@ function WikiPageInner() {
 
   const handleDelete = async () => {
     if (!page) return;
-    if (!confirm(`Delete "${page.title}"? This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete "${page.title}"? This cannot be undone.`))) return;
     await del.mutateAsync(slug);
     navigate(`/admin/wiki/${HOME_SLUG}`);
   };

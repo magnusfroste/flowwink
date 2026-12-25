@@ -25,6 +25,7 @@ import {
   type CalcRateResult,
 } from '@/hooks/useShippingRates';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 const toCents = (s: string): number => {
   const n = Number(s.trim().replace(',', '.'));
@@ -233,8 +234,8 @@ export function ShippingRatesPanel() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  onClick={() => {
-                                    if (confirm(`Delete rate "${r.name}"?`)) del.mutate(r.id);
+                                  onClick={async () => {
+                                    if (await confirmAction(`Delete rate "${r.name}"?`)) del.mutate(r.id);
                                   }}
                                  aria-label="Delete" title="Delete">
                                   <Trash2 className="h-4 w-4 text-destructive" />

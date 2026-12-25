@@ -27,6 +27,7 @@ import {
 import { useAccountingTemplates } from '@/hooks/useAccounting';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Draft {
   id?: string;
@@ -207,8 +208,8 @@ export function ReconciliationRulesPanel() {
                             variant="ghost"
                             size="icon"
                             aria-label={`Delete rule ${r.name}`}
-                            onClick={() => {
-                              if (confirm(`Delete rule "${r.name}"?`)) del.mutate(r.id);
+                            onClick={async () => {
+                              if (await confirmAction(`Delete rule "${r.name}"?`)) del.mutate(r.id);
                             }}
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />

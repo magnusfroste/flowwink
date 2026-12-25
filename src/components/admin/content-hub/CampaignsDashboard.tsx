@@ -12,6 +12,7 @@ import { ContentProposalCard } from './ContentProposalCard';
 import { ContentProposalPreview } from './ContentProposalPreview';
 import { CreateProposalDialog } from './CreateProposalDialog';
 import { AIProposalDialog } from './AIProposalDialog';
+import { confirmAction } from "@/lib/confirm-action";
 
 export function CampaignsDashboard() {
   const [selectedProposal, setSelectedProposal] = useState<ContentProposal | null>(null);
@@ -35,7 +36,7 @@ export function CampaignsDashboard() {
   }, {} as Record<string, number>) || {};
 
   const handleDelete = async (id: string) => {
-    if (confirm('Delete this proposal?')) {
+    if (await confirmAction('Delete this proposal?')) {
       await deleteProposal.mutateAsync(id);
     }
   };

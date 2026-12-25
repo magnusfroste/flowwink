@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 type Totals = {
   headcount: number;
@@ -245,7 +246,7 @@ function RevisionDetail({ id, onBack }: { id: string; onBack: () => void }) {
               </Button>
             )}
             {(rev.status === "draft" || rev.status === "approved") && (
-              <Button size="sm" variant="ghost" onClick={() => { if (confirm("Cancel this round?")) run("cancel"); }} disabled={roundMut.isPending}>
+              <Button size="sm" variant="ghost" onClick={async () => { if (await confirmAction("Cancel this round?")) run("cancel"); }} disabled={roundMut.isPending}>
                 <X className="h-4 w-4 mr-2" /> Cancel
               </Button>
             )}

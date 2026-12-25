@@ -51,7 +51,7 @@ describe('delete_subscription', () => {
 
   it('every subscription row offers it, behind a confirmation', () => {
     expect(actions).toContain("supabase.rpc('delete_subscription' as never");
-    expect(page).toMatch(/const ok = confirm\([\s\S]*never invoiced[\s\S]*if \(ok\) void deleteService\(/);
+    expect(page).toMatch(/const ok = await confirmAction\([\s\S]*never invoiced[\s\S]*if \(ok\) void deleteService\(/);
     expect(page).toContain('Delete (never invoiced)');
     // The page asks in an AlertDialog that says what can be deleted.
     expect(servicePage).toMatch(/Only a service that was never invoiced can be deleted[\s\S]*onClick=\{remove\}/);
