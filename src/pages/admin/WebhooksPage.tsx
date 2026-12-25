@@ -196,7 +196,7 @@ export function WebhooksContent() {
                               size="icon" 
                               className="h-5 w-5"
                               onClick={() => copyToClipboard(webhook.url)}
-                            >
+                             aria-label="Copy" title="Copy">
                               <Copy className="h-3 w-3" />
                             </Button>
                           </CardDescription>

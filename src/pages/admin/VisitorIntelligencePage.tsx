@@ -193,7 +193,7 @@ export default function VisitorIntelligencePage() {
                     <div className="ml-auto flex items-center gap-2">
                       <Label className="text-xs text-muted-foreground">Score</Label>
                       <Input type="number" className="w-20" value={rule.score} onChange={(e) => updateRule(i, { score: Number(e.target.value) })} />
-                      <Button size="icon" variant="ghost" onClick={() => deleteRule(i)}><Trash2 className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" onClick={() => deleteRule(i)} aria-label="Delete" title="Delete"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </div>
                   <Separator />

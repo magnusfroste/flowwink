@@ -124,10 +124,10 @@ const CTAButtonComponent = ({ node, updateAttributes, deleteNode, selected }: No
 
         {selected && !isEditing && (
           <div className="absolute -top-8 left-1/2 -translate-x-1/2 flex gap-1 bg-background border rounded-md shadow-sm p-1">
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsEditing(true)}>
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsEditing(true)} aria-label="Settings" title="Settings">
               <Settings className="h-3 w-3" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => deleteNode()}>
+            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => deleteNode()} aria-label="Delete" title="Delete">
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>

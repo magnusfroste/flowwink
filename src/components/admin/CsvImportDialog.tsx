@@ -139,7 +139,7 @@ export function CsvImportDialog({
                     setFile(null);
                     setResult(null);
                   }}
-                >
+                 aria-label="Remove" title="Remove">
                   <X className="h-4 w-4" />
                 </Button>
               </div>

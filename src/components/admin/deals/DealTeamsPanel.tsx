@@ -51,7 +51,7 @@ export function DealTeamsPanel() {
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       <Button variant="ghost" size="sm" onClick={() => setEditing(t)}>Edit</Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => del.mutate(t.id)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => del.mutate(t.id)} aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

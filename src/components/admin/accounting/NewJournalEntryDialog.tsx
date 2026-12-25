@@ -287,7 +287,7 @@ export function NewJournalEntryDialog({ open, onOpenChange }: Props) {
                   className="h-10 w-10"
                   onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                   disabled={lines.length <= 2}
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

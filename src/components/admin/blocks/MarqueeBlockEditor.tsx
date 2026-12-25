@@ -136,7 +136,7 @@ export function MarqueeBlockEditor({ data, onChange, isEditing }: MarqueeBlockEd
                   placeholder="Marquee text"
                   className="flex-1"
                 />
-                <Button variant="ghost" size="icon" onClick={() => deleteItem(index)}>
+                <Button variant="ghost" size="icon" onClick={() => deleteItem(index)} aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </div>

@@ -119,7 +119,7 @@ export function SavedResearchPicker({ onSelect, onClose }: SavedResearchPickerPr
                         e.stopPropagation();
                         setExpandedId(expandedId === research.id ? null : research.id);
                       }}
-                    >
+                     aria-label="Show less" title="Show less">
                       {expandedId === research.id ? (
                         <ChevronUp className="h-4 w-4" />
                       ) : (
@@ -134,7 +134,7 @@ export function SavedResearchPicker({ onSelect, onClose }: SavedResearchPickerPr
                         e.stopPropagation();
                         setDeleteId(research.id);
                       }}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

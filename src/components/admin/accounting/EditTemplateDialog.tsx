@@ -289,7 +289,7 @@ export function EditTemplateDialog({ open, onOpenChange, template, cloneFrom }: 
                       variant="ghost"
                       className="shrink-0 h-9 w-8"
                       onClick={() => setLines((p) => p.filter((_, idx) => idx !== i))}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

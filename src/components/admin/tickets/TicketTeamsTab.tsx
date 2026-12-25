@@ -78,7 +78,7 @@ export function TicketTeamsTab() {
                       size="icon"
                       variant="ghost"
                       onClick={(e) => { e.stopPropagation(); if (confirm(`Delete team ${t.name}?`)) deleteTeam.mutate(t.id); }}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>
@@ -144,7 +144,7 @@ function TeamMembersPanel({ teamId, teamName }: { teamId: string; teamName: stri
               <div className="font-mono text-xs">{m.user_id}</div>
               <div className="flex items-center gap-2">
                 {m.is_lead && <Badge variant="secondary" className="text-[10px]">Lead</Badge>}
-                <Button size="icon" variant="ghost" onClick={() => removeMember.mutate({ id: m.id, team_id: teamId })}>
+                <Button size="icon" variant="ghost" onClick={() => removeMember.mutate({ id: m.id, team_id: teamId })} aria-label="Remove" title="Remove">
                   <X className="h-3.5 w-3.5" />
                 </Button>
               </div>

@@ -90,7 +90,7 @@ export function TablesTab({ registerId, currentSaleId }: Props) {
                     )}
                     <Button size="icon" variant="ghost"
                       onClick={() => mut.mutate({ action: 'delete', table_id: t.id })}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-3 w-3 text-destructive" />
                     </Button>
                   </div>

@@ -148,7 +148,7 @@ export function ContractAppendicesPanel({ contractId }: { contractId: string }) 
                 <Badge variant="secondary" className="shrink-0">
                   {a.kind === 'file' ? 'File' : 'Document'}
                 </Badge>
-                <Button variant="ghost" size="icon" onClick={() => remove.mutate(a.id)}>
+                <Button variant="ghost" size="icon" onClick={() => remove.mutate(a.id)} aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </li>

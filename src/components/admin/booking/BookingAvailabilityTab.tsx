@@ -116,7 +116,7 @@ export default function BookingAvailabilityTab() {
                       slots.map((slot) => (
                         <div key={slot.id} className="flex items-center justify-between text-sm bg-muted/50 rounded px-2 py-1">
                           <span>{slot.start_time.slice(0, 5)} - {slot.end_time.slice(0, 5)}</span>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteAvailability.mutate(slot.id)}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteAvailability.mutate(slot.id)} aria-label="Delete" title="Delete">
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
@@ -154,7 +154,7 @@ export default function BookingAvailabilityTab() {
                       <p className="font-medium">{formatDate(blocked.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                       {blocked.reason && <p className="text-sm text-muted-foreground">{blocked.reason}</p>}
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => deleteBlockedDate.mutate(blocked.id)}>
+                    <Button variant="ghost" size="icon" onClick={() => deleteBlockedDate.mutate(blocked.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </CardContent>

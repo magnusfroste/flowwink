@@ -175,7 +175,7 @@ export function AddDocumentDialog({
                   variant="ghost"
                   className="h-7 w-7 shrink-0"
                   onClick={(e) => { e.stopPropagation(); setFile(null); }}
-                >
+                 aria-label="Remove" title="Remove">
                   <X className="h-4 w-4" />
                 </Button>
               </div>

@@ -130,7 +130,7 @@ export default function BlogPostsTab() {
                   <Badge className={statusColors[post.status]}>{STATUS_LABELS[post.status]}</Badge>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label="More actions" title="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => navigate(`/admin/blog/${post.id}`)}>

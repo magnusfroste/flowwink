@@ -212,7 +212,7 @@ export default function PageExperimentsTab() {
                   <FragmentWithKey key={e.id}>
                     <TableRow>
                       <TableCell>
-                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => toggle(e.id)}>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => toggle(e.id)} aria-label="Show more" title="Show more">
                           {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </Button>
                       </TableCell>

@@ -155,10 +155,10 @@ export function ProductCategoryManager() {
                 <p className="text-xs text-muted-foreground truncate">/{cat.slug}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(cat)}>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(cat)} aria-label="Edit" title="Edit">
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteTarget(cat)}>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteTarget(cat)} aria-label="Delete" title="Delete">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>

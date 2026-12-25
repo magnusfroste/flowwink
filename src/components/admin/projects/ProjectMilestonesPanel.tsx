@@ -170,7 +170,7 @@ export function ProjectMilestonesPanel({ projectId }: { projectId: string }) {
                           Mark reached
                         </Button>
                       )}
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(m)}>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(m)} aria-label="Edit" title="Edit">
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
@@ -179,7 +179,7 @@ export function ProjectMilestonesPanel({ projectId }: { projectId: string }) {
                         onClick={() => {
                           if (confirm(`Delete milestone "${m.name}"?`)) del.mutate({ p_milestone_id: m.id });
                         }}
-                      >
+                       aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>

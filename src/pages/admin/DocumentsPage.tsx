@@ -153,11 +153,11 @@ export default function DocumentsPage() {
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             <div className="flex gap-1">
                               {isDownloadableDocument(doc.file_url) && (
-                                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openFile(doc.file_url)}>
+                                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openFile(doc.file_url)} aria-label="Open in new tab" title="Open in new tab">
                                   <ExternalLink className="h-3.5 w-3.5" />
                                 </Button>
                               )}
-                              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteDoc.mutate(doc.id)}>
+                              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteDoc.mutate(doc.id)} aria-label="Delete" title="Delete">
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>

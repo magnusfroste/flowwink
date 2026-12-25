@@ -54,8 +54,8 @@ export default function QuoteTemplatesPage() {
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => open(t)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => confirm('Delete template?') && remove.mutate(t.id)}>
+                    <Button variant="ghost" size="icon" onClick={() => open(t)} aria-label="Edit" title="Edit"><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => confirm('Delete template?') && remove.mutate(t.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -107,7 +107,7 @@ export default function QuoteTemplatesPage() {
                       <div className="w-32">
                         <MoneyInput value={it.unit_price_cents} onChange={(c) => updateItem(i, 'unit_price_cents', c)} currency={editing.currency || undefined} placeholder="Price" />
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => setEditing({ ...editing, items: (editing.items || []).filter((_, idx) => idx !== i) })}>
+                      <Button variant="ghost" size="icon" onClick={() => setEditing({ ...editing, items: (editing.items || []).filter((_, idx) => idx !== i) })} aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

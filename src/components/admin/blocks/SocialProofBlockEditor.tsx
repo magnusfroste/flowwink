@@ -371,7 +371,7 @@ export function SocialProofBlockEditor({ data, onChange, isEditing }: SocialProo
                 size="icon"
                 className="text-destructive hover:text-destructive"
                 onClick={() => handleRemoveItem(index)}
-              >
+               aria-label="Delete" title="Delete">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>

@@ -421,7 +421,7 @@ export default function POSPage() {
                             />
                           </div>
                           <div className="col-span-2 flex justify-end">
-                            <Button size="icon" variant="ghost" onClick={() => removeLine(i)}>
+                            <Button size="icon" variant="ghost" onClick={() => removeLine(i)} aria-label="Delete" title="Delete">
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
@@ -465,7 +465,7 @@ export default function POSPage() {
                             value={(p.amount_cents / 100).toString()}
                             onChange={(e) => updatePayment(i, { amount_cents: Math.round(Number(e.target.value) * 100) })}
                           />
-                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => removePayment(i)}>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => removePayment(i)} aria-label="Remove" title="Remove">
                             <X className="h-3 w-3" />
                           </Button>
                         </div>

@@ -173,7 +173,7 @@ function PoliciesTab() {
                       variant="ghost" size="icon"
                       onClick={() => deletePolicy.mutate(p.id)}
                       className="h-8 w-8 text-destructive"
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>

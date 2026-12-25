@@ -106,7 +106,7 @@ export function AssignmentsTab() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="icon" variant="ghost" onClick={() => setEditing(a)}>
+                      <Button size="icon" variant="ghost" onClick={() => setEditing(a)} aria-label="Edit" title="Edit">
                         <Pencil className="h-3 w-3" />
                       </Button>
                       {a.status !== 'ended' && (

@@ -180,10 +180,10 @@ export default function BookingServicesTab() {
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(service)}>
+                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(service)} aria-label="Edit" title="Edit">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)}>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

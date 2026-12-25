@@ -98,7 +98,7 @@ function SortableImage({ image, index, onUpdate, onDelete, isEditing, onOpenMedi
           size="icon"
           className="h-7 w-7 text-destructive hover:bg-destructive/10"
           onClick={() => onDelete(index)}
-        >
+         aria-label="Delete" title="Delete">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>

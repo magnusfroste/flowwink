@@ -196,7 +196,7 @@ export function GmailIntegrationCard() {
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => setExpanded(!expanded)}
-                >
+                 aria-label="Show more" title="Show more">
                   <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                 </Button>
               </>
@@ -239,7 +239,7 @@ export function GmailIntegrationCard() {
                   size="icon"
                   className="h-7 w-7 shrink-0"
                   onClick={handleCopyUri}
-                >
+                 aria-label="Copy" title="Copy">
                   {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
                 </Button>
               </div>

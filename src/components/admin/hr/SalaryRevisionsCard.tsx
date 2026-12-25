@@ -217,7 +217,7 @@ function RevisionDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <CardHeader className="flex flex-row items-start justify-between space-y-0 gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onBack} aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Button>
             <CardTitle>{rev?.name ?? "Salary revision"}</CardTitle>
             {rev && <Badge variant={STATUS_VARIANT[rev.status]}>{codeInWords(rev.status)}</Badge>}
           </div>

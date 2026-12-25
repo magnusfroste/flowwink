@@ -195,7 +195,7 @@ export function ProgressBlockEditor({ data, onChange, isEditing }: ProgressBlock
                   size="icon"
                   onClick={() => removeItem(index)}
                   className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

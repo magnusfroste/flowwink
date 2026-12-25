@@ -140,7 +140,7 @@ export function CreateUserDialog() {
                 <code className="flex-1 bg-background px-3 py-2 rounded text-sm font-mono">
                   {createdPassword}
                 </code>
-                <Button variant="outline" size="icon" onClick={handleCopyPassword}>
+                <Button variant="outline" size="icon" onClick={handleCopyPassword} aria-label="Copy" title="Copy">
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
@@ -187,7 +187,7 @@ export function CreateUserDialog() {
                     minLength={8}
                     className="flex-1"
                   />
-                  <Button type="button" variant="outline" size="icon" onClick={handleGenerate}>
+                  <Button type="button" variant="outline" size="icon" onClick={handleGenerate} aria-label="Refresh" title="Refresh">
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                 </div>

@@ -83,7 +83,7 @@ export function SkillCard({ skill, onToggle, onEdit, onToggleMcp }: SkillCardPro
               size="icon"
               className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
               onClick={(e) => { e.stopPropagation(); onEdit(skill); }}
-            >
+             aria-label="More actions" title="More actions">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
             <Switch

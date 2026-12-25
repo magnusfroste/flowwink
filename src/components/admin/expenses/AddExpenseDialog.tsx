@@ -400,7 +400,7 @@ export function AddExpenseDialog({ open: controlledOpen, onOpenChange }: { open?
                     <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
                       <Input placeholder="Name" value={a.name} onChange={(e) => updateAttendee(i, 'name', e.target.value)} />
                       <Input placeholder="Company" value={a.company} onChange={(e) => updateAttendee(i, 'company', e.target.value)} />
-                      <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => removeAttendee(i)}>
+                      <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => removeAttendee(i)} aria-label="Delete" title="Delete">
                         <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                       </Button>
                     </div>

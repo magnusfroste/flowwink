@@ -208,7 +208,7 @@ export function BudgetsTab() {
                         <TableCell className="text-sm text-muted-foreground">{b.currency}</TableCell>
                         <TableCell>
                           <div className="flex gap-1 justify-end">
-                            <Button variant="ghost" size="icon" onClick={() => openEdit(b)}>
+                            <Button variant="ghost" size="icon" onClick={() => openEdit(b)} aria-label="Edit" title="Edit">
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button
@@ -223,7 +223,7 @@ export function BudgetsTab() {
                                   del.mutate(b.id);
                                 }
                               }}
-                            >
+                             aria-label="Delete" title="Delete">
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>

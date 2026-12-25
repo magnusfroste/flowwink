@@ -615,7 +615,7 @@ export default function ReconciliationPage() {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => setAccountEditor(a)}
-                            >
+                             aria-label="Settings" title="Settings">
                               <Settings2 className="h-4 w-4" />
                             </Button>
                             <Button
@@ -719,7 +719,7 @@ export default function ReconciliationPage() {
                           size="icon"
                           className="h-7 w-7"
                           onClick={() => removePreviewRow(i)}
-                        >
+                         aria-label="Delete" title="Delete">
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </TableCell>

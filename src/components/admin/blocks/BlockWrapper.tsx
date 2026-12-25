@@ -185,7 +185,7 @@ export function BlockWrapper({
                   className="h-7 w-7 bg-card"
                   onClick={onMoveUp}
                   disabled={!canMoveUp}
-                >
+                 aria-label="Move up" title="Move up">
                   <ArrowUp className="h-3.5 w-3.5" />
                 </Button>
               </TooltipTrigger>
@@ -201,7 +201,7 @@ export function BlockWrapper({
                   className="h-7 w-7 bg-card"
                   onClick={onMoveDown}
                   disabled={!canMoveDown}
-                >
+                 aria-label="Move down" title="Move down">
                   <ArrowDown className="h-3.5 w-3.5" />
                 </Button>
               </TooltipTrigger>
@@ -215,7 +215,7 @@ export function BlockWrapper({
                 size="icon"
                 className="h-7 w-7 bg-card"
                 onClick={onEdit}
-              >
+               aria-label="Settings" title="Settings">
                 <Settings className="h-3.5 w-3.5" />
               </Button>
             </TooltipTrigger>
@@ -229,7 +229,7 @@ export function BlockWrapper({
                   size="icon"
                   className="h-7 w-7 bg-card"
                   onClick={onCopy}
-                >
+                 aria-label="Copy" title="Copy">
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
               </TooltipTrigger>
@@ -275,7 +275,7 @@ export function BlockWrapper({
                   size="icon"
                   className={cn('h-7 w-7 bg-card', block.hidden && 'text-warning border-warning/50')}
                   onClick={() => onToggleHidden(!block.hidden)}
-                >
+                 aria-label="Hide" title="Hide">
                   {block.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </Button>
               </TooltipTrigger>
@@ -289,7 +289,7 @@ export function BlockWrapper({
                 size="icon"
                 className="h-7 w-7 bg-card hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"
                 onClick={onDelete}
-              >
+               aria-label="Delete" title="Delete">
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </TooltipTrigger>

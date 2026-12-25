@@ -92,7 +92,7 @@ function SortableStat({ stat, index, onUpdate, onDelete }: SortableStatProps) {
         size="icon"
         className="h-8 w-8 text-destructive hover:bg-destructive/10"
         onClick={() => onDelete(index)}
-      >
+       aria-label="Delete" title="Delete">
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>

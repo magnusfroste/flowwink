@@ -284,7 +284,7 @@ export function TestimonialsBlockEditor({ data, onChange, isEditing }: Testimoni
                   size="icon"
                   className="h-8 w-8 text-destructive hover:text-destructive"
                   onClick={() => removeTestimonial(testimonial.id)}
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

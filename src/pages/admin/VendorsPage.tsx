@@ -288,10 +288,10 @@ export default function VendorsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center">
-                      <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openEdit(v); }}>
+                      <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openEdit(v); }} aria-label="Edit" title="Edit">
                         <Edit2 className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteId(v.id); setDeleteName(v.name); }}>
+                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteId(v.id); setDeleteName(v.name); }} aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

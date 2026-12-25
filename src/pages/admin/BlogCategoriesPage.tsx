@@ -157,14 +157,14 @@ export default function BlogCategoriesPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => openEdit(category)}
-                    >
+                     aria-label="Edit" title="Edit">
                       <Edit2 className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setDeleteId(category.id)}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

@@ -86,7 +86,7 @@ export function EmployeeList({ employees }: { employees: Employee[] }) {
             <Fragment key={emp.id}>
               <TableRow className="cursor-pointer" onClick={() => setExpanded(isOpen ? null : emp.id)}>
                 <TableCell>
-                  <Button variant="ghost" size="icon" className="h-6 w-6">
+                  <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Show more" title="Show more">
                     {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                   </Button>
                 </TableCell>

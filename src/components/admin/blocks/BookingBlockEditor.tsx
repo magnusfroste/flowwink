@@ -315,7 +315,7 @@ export function BookingBlockEditor({ data, onChange, isEditing }: BookingBlockEd
                       size="icon"
                       onClick={() => removeService(service.id)}
                       className="text-destructive hover:text-destructive"
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

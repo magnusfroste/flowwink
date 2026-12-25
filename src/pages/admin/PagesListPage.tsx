@@ -201,7 +201,7 @@ function PageRow({ page, homepageSlug, isAdmin, onDuplicate, onDelete, onSetHome
             variant="ghost"
             size="icon"
             className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity"
-          >
+           aria-label="More actions" title="More actions">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

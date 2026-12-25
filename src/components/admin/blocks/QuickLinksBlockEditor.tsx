@@ -90,13 +90,13 @@ export function QuickLinksBlockEditor({ data, isEditing, onChange }: Props) {
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Link {idx + 1}</span>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" onClick={() => move(idx, -1)} disabled={idx === 0}>
+                <Button variant="ghost" size="icon" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Move up" title="Move up">
                   <ArrowUp className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => move(idx, 1)} disabled={idx === links.length - 1}>
+                <Button variant="ghost" size="icon" onClick={() => move(idx, 1)} disabled={idx === links.length - 1} aria-label="Move down" title="Move down">
                   <ArrowDown className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => remove(idx)} className="text-destructive">
+                <Button variant="ghost" size="icon" onClick={() => remove(idx)} className="text-destructive" aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

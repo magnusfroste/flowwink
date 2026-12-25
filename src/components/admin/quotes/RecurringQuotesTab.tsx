@@ -153,7 +153,7 @@ export function RecurringQuotesTab() {
                   />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => del.mutate(t.id)}>
+                  <Button variant="ghost" size="icon" onClick={() => del.mutate(t.id)} aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </TableCell>

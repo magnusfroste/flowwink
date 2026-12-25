@@ -95,7 +95,7 @@ export function ContentProposalPreview({ proposal, onClose, onRegenerate }: Cont
             </div>
           </div>
           
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Remove" title="Remove">
             <X className="h-5 w-5" />
           </Button>
         </div>

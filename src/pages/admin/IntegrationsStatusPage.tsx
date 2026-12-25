@@ -1296,7 +1296,7 @@ export function IntegrationConfigPanel({
                 navigator.clipboard.writeText(webhookUrl);
                 toast.success('Webhook URL copied');
               }}
-            >
+             aria-label="Copy" title="Copy">
               <Copy className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -1368,7 +1368,7 @@ export function IntegrationConfigPanel({
                 navigator.clipboard.writeText(webhookUrl);
                 toast.success('Webhook URL copied');
               }}
-            >
+             aria-label="Copy" title="Copy">
               <Copy className="h-3.5 w-3.5" />
             </Button>
           </div>

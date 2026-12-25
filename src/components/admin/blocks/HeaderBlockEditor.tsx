@@ -87,7 +87,7 @@ function SimpleNavItem({
         size="icon"
         onClick={onRemove}
         className="text-destructive hover:text-destructive"
-      >
+       aria-label="Delete" title="Delete">
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>
@@ -168,7 +168,7 @@ function SubItemEditor({
           size="icon"
           onClick={onRemove}
           className="text-destructive hover:text-destructive h-8 w-8"
-        >
+         aria-label="Delete" title="Delete">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -264,7 +264,7 @@ function MegaMenuParentItem({
           </div>
           
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Show more" title="Show more">
               {isOpen ? (
                 <ChevronDown className="h-4 w-4" />
               ) : (
@@ -310,7 +310,7 @@ function MegaMenuParentItem({
             size="icon"
             onClick={onRemove}
             className="text-destructive hover:text-destructive"
-          >
+           aria-label="Delete" title="Delete">
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

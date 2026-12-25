@@ -144,10 +144,10 @@ export function AgentMemoryBrowser() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(row)}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(row)} aria-label="Edit" title="Edit">
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(row.id)}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(row.id)} aria-label="Delete" title="Delete">
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
                 </div>

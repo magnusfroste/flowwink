@@ -117,7 +117,7 @@ export function ChainsSection() {
                     </Badge>
                   ))}
                 </div>
-                <Button size="icon" variant="ghost" onClick={() => remove.mutate(c.id)}>
+                <Button size="icon" variant="ghost" onClick={() => remove.mutate(c.id)} aria-label="Delete" title="Delete">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </CardContent>
@@ -215,7 +215,7 @@ function CreateChainForm() {
                   onChange={e => updateStep(i, { min_approvals: Number(e.target.value) || 1 })}
                   className="h-7 w-16 text-xs"
                 />
-                <Button size="icon" variant="ghost" onClick={() => setSteps(steps.filter((_, idx) => idx !== i))}>
+                <Button size="icon" variant="ghost" onClick={() => setSteps(steps.filter((_, idx) => idx !== i))} aria-label="Remove" title="Remove">
                   <X className="h-3.5 w-3.5" />
                 </Button>
               </div>

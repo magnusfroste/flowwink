@@ -199,7 +199,7 @@ export function ComparisonBlockEditor({ data, onChange, isEditing }: ComparisonB
                       size="icon"
                       className="h-8 w-8 text-destructive"
                       onClick={() => removeProduct(product.id)}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -307,7 +307,7 @@ export function ComparisonBlockEditor({ data, onChange, isEditing }: ComparisonB
                                 size="icon"
                                 className="h-7 w-7"
                                 onClick={() => updateFeatureValue(feature.id, idx, true)}
-                              >
+                               aria-label="Confirm" title="Confirm">
                                 <Check className="h-3 w-3" />
                               </Button>
                               <Button
@@ -315,7 +315,7 @@ export function ComparisonBlockEditor({ data, onChange, isEditing }: ComparisonB
                                 size="icon"
                                 className="h-7 w-7"
                                 onClick={() => updateFeatureValue(feature.id, idx, false)}
-                              >
+                               aria-label="Remove" title="Remove">
                                 <X className="h-3 w-3" />
                               </Button>
                               <Input
@@ -334,7 +334,7 @@ export function ComparisonBlockEditor({ data, onChange, isEditing }: ComparisonB
                       size="icon"
                       className="h-8 w-8 text-destructive"
                       onClick={() => removeFeature(feature.id)}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

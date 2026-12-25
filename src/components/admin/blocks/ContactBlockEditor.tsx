@@ -110,7 +110,7 @@ export function ContactBlockEditor({ data, onChange, isEditing }: ContactBlockEd
                 variant="ghost"
                 size="icon"
                 onClick={() => removeHours(index)}
-              >
+               aria-label="Remove" title="Remove">
                 <X className="h-4 w-4" />
               </Button>
             </div>

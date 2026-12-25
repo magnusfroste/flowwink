@@ -213,7 +213,7 @@ export function TableBlockEditor({ data, onChange, isEditing }: TableBlockEditor
                   size="icon"
                   onClick={() => removeColumn(index)}
                   className="text-destructive hover:text-destructive"
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -263,7 +263,7 @@ export function TableBlockEditor({ data, onChange, isEditing }: TableBlockEditor
                     size="icon"
                     onClick={() => removeRow(rowIndex)}
                     className="text-destructive hover:text-destructive mt-5"
-                  >
+                   aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

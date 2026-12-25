@@ -240,7 +240,7 @@ export default function PageEditorPage() {
         <div className="border-b bg-card p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" onClick={() => navigate('/admin/pages')}>
+              <Button variant="ghost" size="icon" onClick={() => navigate('/admin/pages')} aria-label="Back" title="Back">
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div>
@@ -408,7 +408,7 @@ export default function PageEditorPage() {
                         onClick={undo}
                         disabled={!canUndo}
                         className="h-8 w-8"
-                      >
+                       aria-label="Undo" title="Undo">
                         <Undo2 className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -422,7 +422,7 @@ export default function PageEditorPage() {
                         onClick={redo}
                         disabled={!canRedo}
                         className="h-8 w-8"
-                      >
+                       aria-label="Redo" title="Redo">
                         <Redo2 className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
