@@ -486,6 +486,7 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between">
           <AdminPageHeader 
             title={`Welcome, ${profile?.full_name?.split(' ')[0] || 'user'}`}
+            tabTitle="Dashboard"
             description={isEmpty ? "Let's get your site up and running" : "Here's what's happening"}
           />
           {!isEmpty && (

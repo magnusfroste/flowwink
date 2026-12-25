@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useModules } from '@/hooks/useModules';
 import {
   useRoleModuleAccess,
@@ -63,9 +62,6 @@ function RolePermissionsContent() {
 
   return (
     <div className="space-y-6">
-      <Helmet>
-        <title>Role permissions — Admin</title>
-      </Helmet>
 
       <div className="flex flex-wrap items-start gap-3">
         <div className="rounded-lg bg-primary/10 p-2">
