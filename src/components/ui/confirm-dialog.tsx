@@ -38,7 +38,7 @@ export function ConfirmHost() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => answer(false)}>
-            {/^cancel\b/i.test(pending?.confirmLabel ?? "") ? "Keep it" : "Cancel"}
+            {pending?.cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             className={cn(pending?.destructive && buttonVariants({ variant: "destructive" }))}

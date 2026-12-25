@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { confirmAction } from '@/lib/confirm-action';
 
 /**
  * /meet/<slug> — one link, no account. The guest sees their own camera, picks a
@@ -449,7 +450,13 @@ export default function MeetRoomPage() {
 
   const endForEveryone = async () => {
     if (!room || !access?.room.is_host) return;
-    if (!confirm(t('meet.endConfirm', 'End the meeting for everyone?'))) return;
+    const ok = await confirmAction({
+      title: t('meet.endConfirm', 'End the meeting for everyone?'),
+      confirmLabel: t('meet.endForAll', 'End for everyone'),
+      cancelLabel: t('common.cancel', 'Cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
     const { error } = await supabase.rpc('end_webmeet_room', { p_room_id: room.id });
     if (error) { toast({ title: t('meet.endFailed', 'Could not end the meeting'), description: error.message, variant: 'destructive' }); return; }
     await webmeet.leave();
