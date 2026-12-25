@@ -25,6 +25,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { confirmAction } from "@/lib/confirm-action";
 
 // ── CodeMirror theme (reused from CodeEditor) ────────────────────────────────
 
@@ -134,9 +135,9 @@ export function ConfigRawEditor() {
     setMode('raw');
   }, [json5Blob]);
 
-  const switchToForm = useCallback(() => {
+  const switchToForm = useCallback(async () => {
     if (isDirty) {
-      const ok = window.confirm('You have unsaved changes. Discard?');
+      const ok = await confirmAction('Discard your unsaved changes?');
       if (!ok) return;
     }
     setMode('form');

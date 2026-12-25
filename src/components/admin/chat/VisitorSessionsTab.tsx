@@ -19,6 +19,7 @@ import { MessageSquare, Trash2, RefreshCw, Search, User, Globe, Clock } from 'lu
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface VisitorSession {
   id: string;
@@ -96,7 +97,7 @@ export function VisitorSessionsTab() {
 
   const deleteSession = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm('Delete this session and all its messages?')) return;
+    if (!(await confirmAction('Delete this session and all its messages?'))) return;
     await Promise.all([
       supabase.from('chat_messages').delete().eq('conversation_id', id),
       supabase.from('chat_feedback').delete().eq('conversation_id', id),

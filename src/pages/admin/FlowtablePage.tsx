@@ -55,6 +55,7 @@ import {
 } from '@dnd-kit/core';
 import { FieldsMenu } from '@/components/admin/flowtable/FieldsMenu';
 import { telHref } from '@/lib/tel-href';
+import { confirmAction } from "@/lib/confirm-action";
 
 
 // Row height ("fit to text") — a reading preference, not data. `auto` lets a
@@ -781,8 +782,8 @@ export default function FlowtablePage() {
                     {activeTable && (
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onClick={() => {
-                          if (confirm(`Delete table "${activeTable.name}" and all its records?`)) {
+                        onClick={async () => {
+                          if (await confirmAction(`Delete table "${activeTable.name}" and all its records?`)) {
                             deleteTable.mutate({ id: activeTable.id, base_id: activeBase.id });
                           }
                         }}
@@ -792,8 +793,8 @@ export default function FlowtablePage() {
                     )}
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
-                      onClick={() => {
-                        if (confirm(`Delete base "${activeBase.name}" and all its tables?`)) {
+                      onClick={async () => {
+                        if (await confirmAction(`Delete base "${activeBase.name}" and all its tables?`)) {
                           deleteBase.mutate(activeBase.id);
                           navigate('/admin/flowtable');
                         }
@@ -1258,7 +1259,7 @@ function GridView(props: {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-destructive"
-                        onClick={() => confirm(`Delete column "${f.name}"?`) && props.onDeleteField(f.id)}
+                        onClick={async () => (await confirmAction(`Delete column "${f.name}"?`)) && props.onDeleteField(f.id)}
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete field
                       </DropdownMenuItem>

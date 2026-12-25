@@ -19,6 +19,7 @@ import { downloadCSV } from '@/lib/csv-utils';
 import { toast } from 'sonner';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 const TRIGGERS = ['manual', 'order.delivered', 'order.paid', 'ticket.resolved', 'ticket.closed', 'contract.renewed', 'booking.completed', 'deal.won'];
 
@@ -235,7 +236,7 @@ export default function SurveysPage() {
                       </div>
                       <div className="flex gap-1">
                         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setTemplateEdit(t)} aria-label="Edit" title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => { if (confirm(`Delete template "${t.name}"?`)) deleteTemplate.mutate(t.id); }} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={async () => { if (await confirmAction(`Delete template "${t.name}"?`)) deleteTemplate.mutate(t.id); }} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </div>
                   </CardHeader>

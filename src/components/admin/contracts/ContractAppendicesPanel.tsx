@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Trash2, Plus, Paperclip, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Appendix {
   id: string;
@@ -148,7 +149,7 @@ export function ContractAppendicesPanel({ contractId }: { contractId: string }) 
                 <Badge variant="secondary" className="shrink-0">
                   {a.kind === 'file' ? 'File' : 'Document'}
                 </Badge>
-                <Button variant="ghost" size="icon" onClick={() => remove.mutate(a.id)} aria-label="Delete" title="Delete">
+                <Button variant="ghost" size="icon" onClick={async () => { if (await confirmAction('Remove this appendix?')) remove.mutate(a.id); }} aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </li>

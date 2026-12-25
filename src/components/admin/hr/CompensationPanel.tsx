@@ -16,6 +16,7 @@ import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { SalaryRevisionsCard } from "@/components/admin/hr/SalaryRevisionsCard";
 import { SalaryHistoryCard } from "@/components/admin/hr/SalaryHistoryCard";
+import { confirmAction } from "@/lib/confirm-action";
 
 type Grade = {
   id: string;
@@ -223,7 +224,7 @@ export function CompensationPanel() {
                         variant="ghost"
                         className="h-7 w-7 text-destructive"
                         onClick={async () => {
-                          if (!confirm(`Delete grade ${g.code}?`)) return;
+                          if (!(await confirmAction(`Delete grade ${g.code}?`))) return;
                           try {
                             await deleteMut.mutateAsync({ p_action: "delete", p_grade_id: g.id });
                             toast.success("Deleted");

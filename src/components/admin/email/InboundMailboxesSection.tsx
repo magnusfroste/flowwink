@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { logger } from "@/lib/logger";
 import { normalizeDomain, isPublicMailDomain } from "../../../../supabase/functions/_shared/email/sender-identity";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 /**
  * Inbound mailbox registry.
@@ -263,7 +264,7 @@ export function InboundMailboxesSection({ emphasis = "crm", isGmailConnected }: 
   };
 
   const handleRemove = async (accountId: string, emailAddress: string) => {
-    if (!confirm(`Remove inbound mailbox "${emailAddress}"? Routing rules for this address will be lost.`)) return;
+    if (!(await confirmAction(`Remove inbound mailbox "${emailAddress}"? Routing rules for this address will be lost.`))) return;
     const { error } = await supabase.from("inbound_email_accounts").delete().eq("id", accountId);
     if (error) {
       toast.error(error.message);

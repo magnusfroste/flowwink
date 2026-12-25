@@ -29,6 +29,7 @@ import { NewsletterEditor } from "@/components/admin/NewsletterEditor";
 import { businessToday } from '@/lib/platform-fallbacks';
 import { NEWSLETTER_FLOW_PRESETS, newsletterFlowConstraints, isNewsletterFlowKey, type NewsletterFlowKey } from '@/lib/newsletter-flows';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Subscriber {
   id: string;
@@ -1440,7 +1441,7 @@ function FlowsTab() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => deleteFlow.mutate(f.id)}
+                      onClick={async () => { if (await confirmAction('Delete this flow?')) deleteFlow.mutate(f.id); }}
                      aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>

@@ -41,6 +41,7 @@ import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Plus, FileText, Trash2, Copy, Ban, DoorOpen, Users, History, Pencil, ListChecks, Eye } from "lucide-react";
+import { confirmAction } from "@/lib/confirm-action";
 
 function formatSize(bytes: number | null) {
   if (!bytes) return "—";
@@ -220,8 +221,8 @@ function RoomDetail({ roomId, onDeleted }: { roomId: string; onDeleted: () => vo
             </Button>
             <Button
               variant="ghost" size="icon" className="text-destructive" aria-label="Delete room"
-              onClick={() => {
-                if (confirm(`Delete the room "${room.name}"? The documents are untouched; every member link stops working.`)) {
+              onClick={async () => {
+                if (await confirmAction(`Delete the room "${room.name}"? The documents are untouched; every member link stops working.`)) {
                   manage.mutate({ action: "delete", room_id: roomId }, { onSuccess: onDeleted });
                 }
               }}

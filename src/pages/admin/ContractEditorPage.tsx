@@ -47,6 +47,7 @@ import { useDeleteContract, useUpdateContract } from '@/hooks/useContracts';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 /** Below this window width one panel is open at a time. */
 const BOTH_FIT = 1600;
@@ -120,8 +121,8 @@ export default function ContractEditorPage() {
     if (detailsPanel.open && window.innerWidth < BOTH_FIT) detailsPanel.setOpen(false);
     panel.show(section);
   };
-  const handleDelete = () => {
-    if (!confirm(`Delete the draft "${contract.title}"?`)) return;
+  const handleDelete = async () => {
+    if (!(await confirmAction(`Delete the draft "${contract.title}"?`))) return;
     remove.mutate(contract.id, { onSuccess: () => navigate('/admin/contracts') });
   };
 

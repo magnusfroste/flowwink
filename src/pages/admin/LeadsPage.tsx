@@ -43,6 +43,7 @@ import { useOpenOnQueryParam } from '@/hooks/useOpenOnQueryParam';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadDemoDataButton } from '@/components/admin/LoadDemoDataButton';
 import { useTabParam } from '@/hooks/useTabParam';
+import { confirmAction } from "@/lib/confirm-action";
 
 export default function LeadsPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -529,8 +530,8 @@ export default function LeadsPage() {
                   variant="destructive"
                   size="sm"
                   disabled={bulkDelete.isPending}
-                  onClick={() => {
-                    if (confirm(`Delete ${selectedIds.size} contact(s)? This cannot be undone.`)) {
+                  onClick={async () => {
+                    if (await confirmAction(`Delete ${selectedIds.size} contact(s)? This cannot be undone.`)) {
                       bulkDelete.mutate();
                     }
                   }}
@@ -572,8 +573,8 @@ export default function LeadsPage() {
                           selected={selectedIds.has(lead.id)}
                           onToggleSelect={() => toggleId(lead.id)}
                           onClick={() => navigate(`/admin/contacts/${lead.id}`)}
-                          onDelete={() => {
-                            if (confirm(`Delete ${lead.name || lead.email}? This cannot be undone.`)) {
+                          onDelete={async () => {
+                            if (await confirmAction(`Delete ${lead.name || lead.email}? This cannot be undone.`)) {
                               deleteLead.mutate(lead.id);
                             }
                           }}
@@ -602,8 +603,8 @@ export default function LeadsPage() {
                     variant="destructive"
                     size="sm"
                     disabled={deleteAllProspects.isPending}
-                    onClick={() => {
-                      if (confirm(`Delete all ${prospects.length} prospects? This cannot be undone.`)) {
+                    onClick={async () => {
+                      if (await confirmAction(`Delete all ${prospects.length} prospects? This cannot be undone.`)) {
                         deleteAllProspects.mutate();
                       }
                     }}
@@ -626,8 +627,8 @@ export default function LeadsPage() {
                       onClick={() => navigate(`/admin/contacts/${lead.id}`)}
                       onPromote={() => promoteProspect.mutate(lead.id)}
                       promoteLabel={promoteTarget.name}
-                      onDelete={() => {
-                        if (confirm(`Delete ${lead.name || lead.email}? This cannot be undone.`)) {
+                      onDelete={async () => {
+                        if (await confirmAction(`Delete ${lead.name || lead.email}? This cannot be undone.`)) {
                           deleteLead.mutate(lead.id);
                         }
                       }}
