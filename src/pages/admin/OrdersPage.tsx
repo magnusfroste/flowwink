@@ -296,9 +296,9 @@ export default function OrdersPage() {
       {/* Filters */}
       <Card className="mb-6">
         <CardContent className="py-4">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-48 shrink-0">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>

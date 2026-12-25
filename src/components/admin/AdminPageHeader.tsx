@@ -73,8 +73,9 @@ export function AdminPageHeader({
             <p className="text-sm text-muted-foreground mt-1 max-w-2xl">{description}</p>
           )}
         </div>
+        {/* On a phone the actions wrap onto a second line instead of running off the screen. */}
         {(children || secondaryActions) && (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap [&>div]:flex-wrap sm:[&>div]:flex-nowrap">
             {children}
             {secondaryActions && (
               <DropdownMenu>

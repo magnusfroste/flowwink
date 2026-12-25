@@ -87,14 +87,14 @@ export default function CalendarPage() {
       </Helmet>
 
       <div className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-serif text-2xl font-bold text-foreground">Calendar</h1>
             <p className="text-sm text-muted-foreground">
               Unified view of bookings, tasks, leave and contract renewals.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <NewCalendarEventDialog />
             <TooltipProvider>
               <Tooltip>

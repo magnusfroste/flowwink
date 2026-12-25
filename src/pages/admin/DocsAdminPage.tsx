@@ -22,7 +22,7 @@ export default function DocsAdminPage() {
   return (
     <AdminLayout>
       <div className="space-y-4">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <BookOpen className="h-6 w-6 text-primary" />
             <div>
@@ -33,7 +33,7 @@ export default function DocsAdminPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild>
               <a href="/docs" target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
