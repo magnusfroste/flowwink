@@ -209,7 +209,7 @@ export function ExpenseAdvancesTab() {
                 <span className="font-medium">{formatCurrency(detail.data.advance.amount_cents, detail.data.advance.currency, { maximumFractionDigits: 0 })}</span>
                 {detail.data.advance.purpose && <> · {detail.data.advance.purpose}</>}
                 {' '}· granted {formatDate(detail.data.advance.granted_at)}
-                {detail.data.advance.method && <> via {detail.data.advance.method}</>}
+                {detail.data.advance.method && <> via {codeInWords(detail.data.advance.method)}</>}
               </p>
               {detail.data.settlements.length === 0 ? (
                 <p className="text-muted-foreground">No expense report has been settled against it yet.</p>

@@ -43,6 +43,7 @@ import {
 } from '@/hooks/useFieldService';
 import { serviceOrderHistory } from '@/lib/service-order-record';
 import { cn } from '@/lib/utils';
+import { codeInWords } from '@/lib/code-in-words';
 
 /*
  * A service order is a record, like a contact (docs/contributing/admin-surfaces.md):
@@ -377,7 +378,7 @@ export default function ServiceOrderDetailPage() {
                     <li key={l.id} className="flex items-center justify-between gap-4 py-2">
                       <span className="min-w-0">
                         {l.description}
-                        <span className="ml-2 text-[13px] text-muted-foreground">{l.kind} · {l.quantity} × {formatCurrency(Math.round(Number(l.unit_price) * 100), order.currency)}</span>
+                        <span className="ml-2 text-[13px] text-muted-foreground">{codeInWords(l.kind)} · {l.quantity} × {formatCurrency(Math.round(Number(l.unit_price) * 100), order.currency)}</span>
                       </span>
                       <span className="shrink-0 tabular-nums">{formatCurrency(Math.round(Number(l.total) * 100), order.currency)}</span>
                     </li>

@@ -17,6 +17,7 @@ import { useEntityNames } from "@/hooks/useEntityNames";
 import { LinkCommunicationDialog } from "@/components/admin/communications/LinkCommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_META: Record<string, { label: string; variant: any; icon: any }> = {
   sent:      { label: "Sent",      variant: "default",     icon: CheckCircle2 },
@@ -184,7 +185,7 @@ export function MessageLogTab() {
                         <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                           {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}
                         </TableCell>
-                        <TableCell><Badge variant="outline">{r.channel}</Badge></TableCell>
+                        <TableCell><Badge variant="outline">{codeInWords(r.channel)}</Badge></TableCell>
                         <TableCell>
                           <Badge variant={meta.variant} className="gap-1">
                             <Icon className="h-3 w-3" />{meta.label}

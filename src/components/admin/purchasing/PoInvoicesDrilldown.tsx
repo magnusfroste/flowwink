@@ -22,6 +22,7 @@ import {
 } from '@/hooks/useVendorInvoices';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { formatTotals, sumByCurrency } from '@/lib/currency-totals';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Props {
   purchaseOrderId: string;
@@ -336,7 +337,7 @@ function InvoiceRow({
                           </span>
                         )}
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {formatDateTime(ev.created_at)} · {ev.source}
+                          {formatDateTime(ev.created_at)} · {codeInWords(ev.source)}
                         </span>
                       </div>
                     </li>

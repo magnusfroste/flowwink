@@ -65,6 +65,7 @@ import {
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
 import { ProvenanceLine } from '@/components/ui/provenance-line';
+import { codeInWords } from '@/lib/code-in-words';
 
 /** Wide enough for the record and both panels side by side. */
 const BOTH_FIT = 1600;
@@ -460,7 +461,7 @@ export default function LeadDetailPage() {
       content: (
         <div className="text-[13px]">
           <section className="space-y-1.5">
-            <p>{lead.source}{lead.source_id ? <span className="text-muted-foreground"> · ID: {lead.source_id}</span> : null}</p>
+            <p>{codeInWords(lead.source)}{lead.source_id ? <span className="text-muted-foreground"> · ID: {lead.source_id}</span> : null}</p>
           </section>
         </div>
       ),

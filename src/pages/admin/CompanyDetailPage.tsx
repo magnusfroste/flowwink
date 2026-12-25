@@ -57,6 +57,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { codeInWords } from '@/lib/code-in-words';
 
 /*
  * Two panels, as a contact (docs/contributing/admin-surfaces.md): Activity —
@@ -579,7 +580,7 @@ export default function CompanyDetailPage() {
                             </span>
                             <span className="shrink-0 text-right text-[13px] text-muted-foreground">
                               {getLeadStatusInfo(lead.status).label}
-                              <span className="block text-xs">{lead.source} · {day(lead.created_at)}</span>
+                              <span className="block text-xs">{codeInWords(lead.source)} · {day(lead.created_at)}</span>
                             </span>
                           </Link>
                         </li>

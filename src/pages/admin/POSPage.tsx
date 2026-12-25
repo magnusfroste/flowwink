@@ -30,6 +30,7 @@ import { TablesTab } from '@/components/admin/pos/TablesTab';
 import { RefundDialog } from '@/components/admin/pos/RefundDialog';
 import { ReceiptDialog } from '@/components/admin/pos/ReceiptDialog';
 import { logger } from '@/lib/logger';
+import { codeInWords } from '@/lib/code-in-words';
 
 
 
@@ -579,7 +580,7 @@ export default function POSPage() {
                                   {fmtMoney(s.total_cents, s.currency)} + tip {fmtMoney(tip, s.currency)}
                                 </div>
                               )}
-                              <Badge variant="outline" className="text-xs mt-1">{s.payment_method}</Badge>
+                              <Badge variant="outline" className="text-xs mt-1">{codeInWords(s.payment_method)}</Badge>
                             </div>
                             <div className="flex flex-col gap-1">
                               <Button size="sm" variant="outline" onClick={() => setReceiptSaleId(s.id)}>

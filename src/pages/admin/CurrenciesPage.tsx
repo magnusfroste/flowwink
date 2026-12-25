@@ -29,6 +29,7 @@ import {
 import { toast } from 'sonner';
 import { RefreshCw, Plus, Calculator } from 'lucide-react';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Currency {
   code: string;
@@ -162,7 +163,7 @@ export default function CurrenciesPage() {
                           {Number(r.rate).toFixed(6)}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">{r.source}</Badge>
+                          <Badge variant="outline">{codeInWords(r.source)}</Badge>
                         </TableCell>
                       </TableRow>
                     ))}

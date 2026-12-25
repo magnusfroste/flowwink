@@ -9,6 +9,7 @@ import { AccountingTabHeader } from './AccountingTabHeader';
 import { useFiscalYear } from './FiscalYearContext';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { ArchiveIntegrityCard } from './ArchiveIntegrityCard';
+import { codeInWords } from '@/lib/code-in-words';
 
 export function VoucherIntegrityTab() {
   const { formatDateTime } = usePlatformFormat();
@@ -132,7 +133,7 @@ export function VoucherIntegrityTab() {
                 <div className="space-y-2 max-h-96 overflow-auto">
                   {explainGap.audit_clues.map((c: any, i: number) => (
                     <div key={i} className="p-2 rounded bg-muted/50 text-xs font-mono">
-                      <div className="font-semibold">{c.action} · {formatDateTime(c.created_at)}</div>
+                      <div className="font-semibold">{codeInWords(c.action)} · {formatDateTime(c.created_at)}</div>
                       <pre className="whitespace-pre-wrap mt-1">{JSON.stringify(c.metadata, null, 2)}</pre>
                     </div>
                   ))}
