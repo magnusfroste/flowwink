@@ -30,6 +30,9 @@ interface DealSectionProps {
 export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
   // Admin view: the business's format and its decimals setting.
   const { formatCurrency: formatPrice } = usePlatformFormat();
+  // A deal's sums drop a trailing ",00", as on the deal page; the site's
+  // amount_decimals setting still caps them (whole kronor) when it says so.
+  const DEAL_DIGITS = { minimumFractionDigits: 0 };
   const isDealsEnabled = useIsModuleEnabled('deals');
   const { data: deals = [], isLoading } = useDeals(leadId);
   // The amount in the pipeline's basis, with what it is beside it.
@@ -79,9 +82,9 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              {activeDeals.length > 0 && <>{activeDeals.length} open · {formatTotals(pipelineValue, formatPrice)} · ~{formatTotals(weightedValue, formatPrice)} weighted</>}
+              {activeDeals.length > 0 && <>{activeDeals.length} open · {formatTotals(pipelineValue, formatPrice, DEAL_DIGITS)} · ~{formatTotals(weightedValue, formatPrice, DEAL_DIGITS)} weighted</>}
               {activeDeals.length > 0 && wonDeals.length > 0 && <br />}
-              {wonDeals.length > 0 && <>{wonDeals.length} won · {formatTotals(wonValue, formatPrice)}</>}
+              {wonDeals.length > 0 && <>{wonDeals.length} won · {formatTotals(wonValue, formatPrice, DEAL_DIGITS)}</>}
             </p>
             <ul className="-mx-2 space-y-0.5">
               {deals.map((d) => {
@@ -150,13 +153,13 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
                     {activeDeals.length > 0 && (
                       <span className="flex items-center gap-1">
                         <TrendingUp className="h-3 w-3" />
-                        {activeDeals.length} open · {formatTotals(pipelineValue, formatPrice)}
+                        {activeDeals.length} open · {formatTotals(pipelineValue, formatPrice, DEAL_DIGITS)}
                       </span>
                     )}
                     {wonDeals.length > 0 && (
                       <span className="flex items-center gap-1 text-success">
                         <Trophy className="h-3 w-3" />
-                        {wonDeals.length} won · {formatTotals(wonValue, formatPrice)}
+                        {wonDeals.length} won · {formatTotals(wonValue, formatPrice, DEAL_DIGITS)}
                       </span>
                     )}
                   </div>
@@ -167,7 +170,7 @@ export function DealSection({ leadId, variant = 'card' }: DealSectionProps) {
             <div className="flex items-center gap-2">
               {activeDeals.length > 0 && (
                 <Badge variant="secondary" className="font-mono text-xs">
-                  ~{formatTotals(weightedValue, formatPrice)} weighted
+                  ~{formatTotals(weightedValue, formatPrice, DEAL_DIGITS)} weighted
                 </Badge>
               )}
               <Button size="sm" variant="outline" onClick={() => setDialogOpen(true)}>
