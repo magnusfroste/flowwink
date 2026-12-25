@@ -44,7 +44,7 @@ const DEALS_SKILLS: SkillSeed[] = [
             },
             line_items: {
               type: 'array',
-              description: 'What is being sold, the WHOLE list (an update replaces it). Each line: { description, qty, unit_price_cents, recurrence, product_id?, discount_pct? }. unit_price_cents is the price of one unit per period, excl. VAT, in minor units. [] turns the deal back into a plain estimate.',
+              description: 'What is being sold, the WHOLE list (an update replaces it). Each line: { description, qty, unit_price_cents, recurrence, product_id?, variant_id?, discount_pct? }. unit_price_cents is the price of one unit per period, excl. VAT, in minor units. [] turns the deal back into a plain estimate.',
               items: {
                 type: 'object',
                 properties: {
@@ -53,6 +53,7 @@ const DEALS_SKILLS: SkillSeed[] = [
                   unit_price_cents: { type: 'number', description: 'Price of one unit per period, excl. VAT, minor units.' },
                   recurrence: { type: 'string', enum: ['one_time', 'month', 'year'], description: 'Paid once, every month or every year (default one_time).' },
                   product_id: { type: 'string', description: 'The product\'s UUID, when the line is a catalogue product.' },
+                  variant_id: { type: 'string', description: 'The product\'s variant that is sold (manage_variant list shows them; needs product_id). It travels with the line to the quote, the agreement and the service.' },
                   discount_pct: { type: 'number', description: 'Line discount, 0–100.' },
                 },
                 required: ['unit_price_cents'],
@@ -146,7 +147,7 @@ Read it before proposing a step; never chase a customer the chain is not waiting
 - **action**: Required. list, get, create, update, move_stage.
 - **lead_id**: Required for create.
 - **stage**: Deal stage KEY (for create/update/move_stage): lead ("New"), prospecting, qualified, proposal, negotiation, closed_won, closed_lost. Omit on create to start at the first open stage of the configured pipeline. Friendly words (new, won, lost, quote, …) are normalised to the keys.
-- **line_items** + **term_months**: What is being sold and for how long. Prefer these over a bare value: \`line_items: [{ description: "Internet", qty: 1, unit_price_cents: 2400000, recurrence: "month", product_id }, { description: "Installation", qty: 1, unit_price_cents: 500000, recurrence: "one_time" }], term_months: 36\`. An update sends the whole list.
+- **line_items** + **term_months**: What is being sold and for how long. Prefer these over a bare value: \`line_items: [{ description: "Internet", qty: 1, unit_price_cents: 2400000, recurrence: "month", product_id }, { description: "Installation", qty: 1, unit_price_cents: 500000, recurrence: "one_time" }], term_months: 36\`. An update sends the whole list. A product sold in variants (a level, a tier, a flavour of the service) names the one sold with \`variant_id\` (manage_variant list); its price is the product's plus the variant's \`price_delta_cents\`. Without it the quote, the agreement and the service know the variant only as text.
 - **value_cents**: Minor units, excl. VAT. Only for a deal without lines (the estimated order value), or on create together with product_id, where it is that product's price per PERIOD and becomes the deal's one line.
 ### What the value is
 Every answer carries \`value_cents\` = the ORDER VALUE (one-time lines once + recurring lines × term_months; twelve months where no term is stated) and \`value\`: { one_time_cents, monthly_cents, term_months, order_value_cents, term_assumed }. A monthly price is never the deal's value: 24 000 kr a month for 36 months is 864 000 kr.

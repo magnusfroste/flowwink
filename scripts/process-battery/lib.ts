@@ -171,10 +171,15 @@ export class Scenario {
   /** A step the process must REFUSE (over-refund, over-return, closed period …). */
   async mustRefuse(step: string, name: string, args: Record<string, unknown>, because: RegExp): Promise<void> {
     const out = await this.skill(name, args);
-    if (out.ok) {
+    // A refusal ({ status: 'refused', code, hint }, no `error`) is a "no" too: the
+    // envelope a skill answers when it works and the request does not hold.
+    const data = (out.data ?? {}) as { status?: unknown; code?: unknown; hint?: unknown };
+    const refused = data.status === 'refused';
+    const reason = refused ? `${String(data.code ?? '')}: ${String(data.hint ?? '')}` : out.error;
+    if (out.ok && !refused) {
       this.checks.push({ name: step, status: 'fail', detail: `${name} was accepted: ${JSON.stringify(out.data).slice(0, 300)}` });
-    } else if (!because.test(out.error)) {
-      this.checks.push({ name: step, status: 'fail', detail: `${name} refused, but for another reason: ${out.error.slice(0, 300)}` });
+    } else if (!because.test(reason)) {
+      this.checks.push({ name: step, status: 'fail', detail: `${name} refused, but for another reason: ${reason.slice(0, 300)}` });
     } else {
       this.checks.push({ name: step, status: 'pass' });
     }
