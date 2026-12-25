@@ -264,8 +264,8 @@ export function ContractBillingPanel({ contract }: { contract: ContractLike }) {
                   <div>
                     <div className="font-medium">{inv.invoice_number}</div>
                     <div className="text-xs text-muted-foreground">
-                      Issued {inv.issue_date ?? '—'}
-                      {inv.due_date && ` · Due ${inv.due_date}`}
+                      Issued {inv.issue_date ? formatDate(inv.issue_date) : '—'}
+                      {inv.due_date && ` · Due ${formatDate(inv.due_date)}`}
                       {inv.emailed_at ? ` · E-mailed ${formatDateTime(inv.emailed_at)}` : ' · Not e-mailed'}
                     </div>
                   </div>

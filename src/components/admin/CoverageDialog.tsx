@@ -22,8 +22,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CalendarClock, Trash2 } from 'lucide-react';
+import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 export function CoverageDialog() {
+  const { formatDate } = usePlatformFormat();
   const { user, isAdmin } = useAuth();
   const { data: team } = useTeamProfiles();
   const { data: delegations } = useActiveDelegations();
@@ -96,7 +98,7 @@ export function CoverageDialog() {
                   <span className="font-medium">{name(d.to_user)}</span>
                   {' covers '}
                   <span className="font-medium">{name(d.from_user)}</span>
-                  <span className="text-muted-foreground"> · {d.starts_on} → {d.ends_on}</span>
+                  <span className="text-muted-foreground"> · {formatDate(d.starts_on)} → {formatDate(d.ends_on)}</span>
                 </span>
                 {(d.from_user === user?.id || isAdmin) && (
                   <Button

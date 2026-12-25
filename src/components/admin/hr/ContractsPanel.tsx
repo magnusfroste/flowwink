@@ -210,7 +210,7 @@ function ContractDetail({ c, employees }: { c: EmploymentContract; employees: an
   const [open, setOpen] = useState(false);
   const update = useUpdateEmploymentContract();
   const sign = useSignEmploymentContract();
-  const { formatDateTime, formatCurrency } = usePlatformFormat();
+  const { formatDate, formatDateTime, formatCurrency } = usePlatformFormat();
   const emp = employees.find((e) => e.id === c.employee_id);
 
   return (
@@ -227,7 +227,7 @@ function ContractDetail({ c, employees }: { c: EmploymentContract; employees: an
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3 text-sm">
             <div><span className="text-muted-foreground">Type:</span> {c.employment_type}</div>
-            <div><span className="text-muted-foreground">Start:</span> {c.start_date}</div>
+            <div><span className="text-muted-foreground">Start:</span> {formatDate(c.start_date)}</div>
             <div><span className="text-muted-foreground">Probation end:</span> {c.probation_end_date ?? "—"}</div>
             <div><span className="text-muted-foreground">Salary:</span> {c.monthly_salary_cents ? formatCurrency(c.monthly_salary_cents, c.currency) : "—"}</div>
             <div><span className="text-muted-foreground">Hours/wk:</span> {c.weekly_hours}</div>
@@ -275,7 +275,7 @@ function ContractDetail({ c, employees }: { c: EmploymentContract; employees: an
 }
 
 export function ContractsPanel() {
-  const { formatCurrency } = usePlatformFormat();
+  const { formatDate, formatCurrency } = usePlatformFormat();
   const { data: contracts, isLoading } = useEmploymentContracts();
   const { data: templates } = useContractTemplatesEmp();
   const { data: onbTemplates } = useOnboardingTemplates();
@@ -317,7 +317,7 @@ export function ContractsPanel() {
                           {emp?.name ?? "—"} {statusBadge(c.status)}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          {c.title} · {c.employment_type} · starts {c.start_date}
+                          {c.title} · {c.employment_type} · starts {formatDate(c.start_date)}
                           {c.monthly_salary_cents ? ` · ${formatCurrency(c.monthly_salary_cents, c.currency)}/mo` : ""}
                         </div>
                       </div>

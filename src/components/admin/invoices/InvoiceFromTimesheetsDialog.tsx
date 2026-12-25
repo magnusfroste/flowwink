@@ -25,7 +25,7 @@ export function InvoiceFromTimesheetsDialog({ open, onOpenChange }: Props) {
   const [dueDays, setDueDays] = useState(30);
   const createInvoice = useCreateInvoice();
   const queryClient = useQueryClient();
-  const { formatCurrency } = usePlatformFormat();
+  const { formatCurrency, formatDate } = usePlatformFormat();
 
   // Fetch projects
   const { data: projects = [] } = useQuery({
@@ -89,7 +89,7 @@ export function InvoiceFromTimesheetsDialog({ open, onOpenChange }: Props) {
 
     // Create line items from time entries
     const lineItems: InvoiceLineItem[] = entries.map(e => ({
-      description: `${e.entry_date}: ${e.description || 'Consulting'}`,
+      description: `${formatDate(e.entry_date)}: ${e.description || 'Consulting'}`,
       qty: e.hours || 0,
       unit_price_cents: rateCents,
     }));

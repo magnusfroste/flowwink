@@ -21,6 +21,7 @@ import {
   useTimeEntries, useCreateTimeEntry, useProjects,
   type ApprovalStatus, type TimeCategory, type TimeEntry,
 } from '@/hooks/useTimesheets';
+import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 const APPROVAL_VARIANTS: Record<ApprovalStatus, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
   draft: { label: 'Draft', variant: 'outline' },
@@ -48,6 +49,7 @@ function daysAgoISO(n: number) {
 }
 
 export function EntriesTab() {
+  const { formatDate } = usePlatformFormat();
   const qc = useQueryClient();
   const [rangeStart, setRangeStart] = useState(daysAgoISO(13));
   const [rangeEnd, setRangeEnd] = useState(todayISO());
@@ -218,7 +220,7 @@ export function EntriesTab() {
                 const ot = Number(e.overtime_hours ?? 0);
                 return (
                   <TableRow key={e.id}>
-                    <TableCell className="text-sm">{e.entry_date}</TableCell>
+                    <TableCell className="text-sm">{formatDate(e.entry_date)}</TableCell>
                     <TableCell className="text-sm">
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: e.projects?.color || '#6366f1' }} />
@@ -253,6 +255,7 @@ export function EntriesTab() {
 }
 
 function SplitDialog({ entry, projects }: { entry: TimeEntry; projects: { id: string; name: string }[] }) {
+  const { formatDate } = usePlatformFormat();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<{ project_id: string; hours: string; description: string }[]>([
@@ -289,7 +292,7 @@ function SplitDialog({ entry, projects }: { entry: TimeEntry; projects: { id: st
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Split entry — {orig}h on {entry.entry_date}</DialogTitle>
+          <DialogTitle>Split entry — {orig}h on {formatDate(entry.entry_date)}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2">
           {rows.map((r, i) => (

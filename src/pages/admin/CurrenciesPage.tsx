@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { RefreshCw, Plus, Calculator } from 'lucide-react';
+import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 interface Currency {
   code: string;
@@ -48,6 +49,7 @@ interface ExchangeRate {
 }
 
 export default function CurrenciesPage() {
+  const { formatDate } = usePlatformFormat();
   const [tab, setTab] = useState('rates');
   const qc = useQueryClient();
 
@@ -153,7 +155,7 @@ export default function CurrenciesPage() {
                   <TableBody>
                     {(rates ?? []).map((r) => (
                       <TableRow key={r.id}>
-                        <TableCell>{r.rate_date}</TableCell>
+                        <TableCell>{formatDate(r.rate_date)}</TableCell>
                         <TableCell>{r.base_currency}</TableCell>
                         <TableCell>{r.quote_currency}</TableCell>
                         <TableCell className="text-right font-mono">
