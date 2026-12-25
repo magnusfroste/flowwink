@@ -227,7 +227,7 @@ export function ShippingRatesPanel() {
                             </TableCell>
                             <TableCell>
                               <div className="flex gap-1 justify-end">
-                                <Button variant="ghost" size="icon" onClick={() => openEdit(r)}>
+                                <Button variant="ghost" size="icon" onClick={() => openEdit(r)} aria-label="Edit" title="Edit">
                                   <Pencil className="h-4 w-4" />
                                 </Button>
                                 <Button
@@ -236,7 +236,7 @@ export function ShippingRatesPanel() {
                                   onClick={() => {
                                     if (confirm(`Delete rate "${r.name}"?`)) del.mutate(r.id);
                                   }}
-                                >
+                                 aria-label="Delete" title="Delete">
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </div>

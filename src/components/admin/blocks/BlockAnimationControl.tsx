@@ -60,7 +60,7 @@ export function BlockAnimationControl({ animation, onChange }: BlockAnimationCon
           variant="outline"
           size="icon"
           className={`h-7 w-7 bg-card ${hasAnimation ? 'border-primary text-primary' : ''}`}
-        >
+         aria-label="Ask AI" title="Ask AI">
           <Sparkles className="h-3.5 w-3.5" />
         </Button>
       </PopoverTrigger>

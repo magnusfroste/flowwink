@@ -188,7 +188,7 @@ export function ActivityTable() {
                             variant="ghost"
                             className="h-7 w-7"
                             onClick={() => approve.mutate({ id: a.id, approved: true })}
-                          >
+                           aria-label="Approve" title="Approve">
                             <Check className="h-4 w-4 text-primary" />
                           </Button>
                           <Button
@@ -196,7 +196,7 @@ export function ActivityTable() {
                             variant="ghost"
                             className="h-7 w-7"
                             onClick={() => approve.mutate({ id: a.id, approved: false })}
-                          >
+                           aria-label="Reject" title="Reject">
                             <X className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>

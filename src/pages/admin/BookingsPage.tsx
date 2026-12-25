@@ -216,7 +216,7 @@ export default function BookingsPage() {
             variant="outline"
             size="icon"
             onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-          >
+           aria-label="Previous" title="Previous">
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <h2 className="text-lg font-semibold min-w-[160px] text-center">
@@ -226,7 +226,7 @@ export default function BookingsPage() {
             variant="outline"
             size="icon"
             onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-          >
+           aria-label="Next" title="Next">
             <ChevronRight className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="sm" onClick={() => setCurrentMonth(new Date())}>
@@ -254,6 +254,8 @@ export default function BookingsPage() {
               variant={viewMode === 'calendar' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('calendar')}
+              aria-label="Calendar view"
+              title="Calendar view"
             >
               <LayoutGrid className="h-4 w-4" />
             </Button>
@@ -261,6 +263,8 @@ export default function BookingsPage() {
               variant={viewMode === 'list' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('list')}
+              aria-label="List view"
+              title="List view"
             >
               <List className="h-4 w-4" />
             </Button>
@@ -404,7 +408,7 @@ export default function BookingsPage() {
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" aria-label="More actions" title="More actions">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>

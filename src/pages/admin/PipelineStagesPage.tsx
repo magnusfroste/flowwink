@@ -188,7 +188,7 @@ function StageRow({
       <label className="flex items-center gap-1 text-xs"><Switch checked={stage.is_won} onCheckedChange={v => onUpdate({ id: stage.id, is_won: v })} /> Won</label>
       <label className="flex items-center gap-1 text-xs"><Switch checked={stage.is_lost} onCheckedChange={v => onUpdate({ id: stage.id, is_lost: v })} /> Lost</label>
       <label className="flex items-center gap-1 text-xs"><Switch checked={stage.fold} onCheckedChange={v => onUpdate({ id: stage.id, fold: v })} /> Fold</label>
-      <Button size="icon" variant="ghost" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /></Button>
+      <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
     </div>
   );
 }

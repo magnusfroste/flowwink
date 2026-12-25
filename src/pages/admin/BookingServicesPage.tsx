@@ -170,14 +170,14 @@ export default function BookingServicesPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => openEditDialog(service)}
-                    >
+                     aria-label="Edit" title="Edit">
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDelete(service.id)}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

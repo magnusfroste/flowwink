@@ -140,7 +140,7 @@ function SortableFeatureItem({
                     onChange={(e) => onUpdate({ ...feature, url: e.target.value })}
                     placeholder="/page or https://..."
                   />
-                  <Button variant="ghost" size="icon" className="shrink-0" disabled={!feature.url}>
+                  <Button variant="ghost" size="icon" className="shrink-0" disabled={!feature.url} aria-label="Open in new tab" title="Open in new tab">
                     <ExternalLink className="h-4 w-4" />
                   </Button>
                 </div>
@@ -152,7 +152,7 @@ function SortableFeatureItem({
             size="icon"
             className="text-destructive hover:text-destructive"
             onClick={onRemove}
-          >
+           aria-label="Delete" title="Delete">
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

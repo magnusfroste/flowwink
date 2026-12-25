@@ -152,7 +152,7 @@ function CreateRfqDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                     onChange={e => setLines(prev => prev.map((x, idx) => idx === i ? { ...x, quantity: parseInt(e.target.value) || 1 } : x))}
                     className="w-24"
                   />
-                  <Button variant="ghost" size="icon" onClick={() => setLines(prev => prev.filter((_, idx) => idx !== i))} disabled={lines.length === 1}>
+                  <Button variant="ghost" size="icon" onClick={() => setLines(prev => prev.filter((_, idx) => idx !== i))} disabled={lines.length === 1} aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

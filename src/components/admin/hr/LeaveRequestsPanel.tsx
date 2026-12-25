@@ -67,10 +67,10 @@ export function LeaveRequestsPanel({ requests }: { requests: LeaveRequest[] }) {
             <TableCell>
               {req.status === "pending" && (
                 <div className="flex gap-1">
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => update.mutate({ id: req.id, status: "approved", reviewed_at: new Date().toISOString() })}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => update.mutate({ id: req.id, status: "approved", reviewed_at: new Date().toISOString() })} aria-label="Approve" title="Approve">
                     <Check className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" onClick={() => update.mutate({ id: req.id, status: "rejected", reviewed_at: new Date().toISOString() })}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" onClick={() => update.mutate({ id: req.id, status: "rejected", reviewed_at: new Date().toISOString() })} aria-label="Reject" title="Reject">
                     <X className="h-4 w-4" />
                   </Button>
                 </div>

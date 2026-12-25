@@ -221,7 +221,7 @@ export function LogosBlockEditor({ data, onChange, isEditing }: LogosBlockEditor
                       e.stopPropagation();
                       removeLogo(logo.id);
                     }}
-                  >
+                   aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

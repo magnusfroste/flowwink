@@ -208,13 +208,13 @@ export default function WebinarsPage() {
                   <XCircle className="h-4 w-4" />
                 </Button>
               )}
-              <Button variant="ghost" size="icon" onClick={() => setDetailWebinar(webinar)}>
+              <Button variant="ghost" size="icon" onClick={() => setDetailWebinar(webinar)} aria-label="View" title="View">
                 <Eye className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => openEditDialog(webinar)}>
+              <Button variant="ghost" size="icon" onClick={() => openEditDialog(webinar)} aria-label="Edit" title="Edit">
                 <Pencil className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => handleDelete(webinar)}>
+              <Button variant="ghost" size="icon" onClick={() => handleDelete(webinar)} aria-label="Delete" title="Delete">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>

@@ -153,7 +153,7 @@ function CategoryCard({ category, uoms, onDelete }: { category: Category; uoms: 
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-base">{category.name}</CardTitle>
-        <Button size="icon" variant="ghost" onClick={onDelete}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
       </CardHeader>
       <CardContent className="space-y-2">
         {uoms.map(u => (
@@ -165,7 +165,7 @@ function CategoryCard({ category, uoms, onDelete }: { category: Category; uoms: 
             <label className="flex items-center gap-1 text-xs">
               <Switch checked={u.is_active} onCheckedChange={v => update.mutate({ id: u.id, patch: { is_active: v } })} /> Active
             </label>
-            <Button size="icon" variant="ghost" onClick={() => remove.mutate(u.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            <Button size="icon" variant="ghost" onClick={() => remove.mutate(u.id)} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
           </div>
         ))}
 

@@ -149,7 +149,7 @@ export default function BlogTagsPage() {
                   size="icon"
                   className="h-7 w-7"
                   onClick={() => handleEdit(tag)}
-                >
+                 aria-label="Edit" title="Edit">
                   <Edit2 className="h-3.5 w-3.5" />
                 </Button>
                 <Button
@@ -157,7 +157,7 @@ export default function BlogTagsPage() {
                   size="icon"
                   className="h-7 w-7"
                   onClick={() => setDeleteId(tag.id)}
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </Card>

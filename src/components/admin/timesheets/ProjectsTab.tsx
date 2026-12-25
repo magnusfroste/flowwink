@@ -89,7 +89,7 @@ function MembersDialog({ project, open, onClose }: { project: Project; open: boo
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => removeMember.mutate({ id: m.id, project_id: project.id })}
-                  >
+                   aria-label="Remove" title="Remove">
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </div>

@@ -51,7 +51,7 @@ const AuthorBlockComponent = ({ node, updateAttributes, deleteNode, selected }: 
           <div className="absolute -top-8 right-0 flex gap-1 bg-background border rounded-md shadow-sm p-1">
             <Popover open={isEditing} onOpenChange={setIsEditing}>
               <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
+                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Settings" title="Settings">
                   <Settings className="h-3 w-3" />
                 </Button>
               </PopoverTrigger>
@@ -109,7 +109,7 @@ const AuthorBlockComponent = ({ node, updateAttributes, deleteNode, selected }: 
                 </div>
               </PopoverContent>
             </Popover>
-            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => deleteNode()}>
+            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => deleteNode()} aria-label="Delete" title="Delete">
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>

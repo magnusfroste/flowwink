@@ -90,14 +90,14 @@ export function CampaignsDashboard() {
             variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
             size="icon"
             onClick={() => setViewMode('grid')}
-          >
+           aria-label="Grid view" title="Grid view">
             <LayoutGrid className="h-4 w-4" />
           </Button>
           <Button
             variant={viewMode === 'list' ? 'secondary' : 'ghost'}
             size="icon"
             onClick={() => setViewMode('list')}
-          >
+           aria-label="List view" title="List view">
             <List className="h-4 w-4" />
           </Button>
         </div>

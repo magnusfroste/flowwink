@@ -257,7 +257,7 @@ export function GiftCardsTab() {
                     <code className="font-mono text-lg font-semibold flex-1 break-all">
                       {issuedCard.code}
                     </code>
-                    <Button size="icon" variant="ghost" onClick={() => copyCode(issuedCard.code)}>
+                    <Button size="icon" variant="ghost" onClick={() => copyCode(issuedCard.code)} aria-label="Copy" title="Copy">
                       {copied ? (
                         <Check className="h-4 w-4 text-emerald-600" />
                       ) : (

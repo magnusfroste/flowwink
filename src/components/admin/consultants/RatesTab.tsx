@@ -80,7 +80,7 @@ export function RatesTab() {
                                 action: 'delete',
                                 consultant_id: r.consultant_id, skill: sk,
                               })}
-                            >
+                             aria-label="Delete" title="Delete">
                               <Trash2 className="h-3 w-3 text-destructive" />
                             </Button>
                           )}
@@ -93,7 +93,7 @@ export function RatesTab() {
                           consultant_id: r.consultant_id, consultant_name: r.consultant_name,
                           skill: '', level: 'mid', hourly_rate_cents: 0, currency: homeCurrency(),
                         })}
-                      ><Plus className="h-3 w-3" /></Button>
+                       aria-label="Add" title="Add"><Plus className="h-3 w-3" /></Button>
                     </TableCell>
                   </TableRow>
                 ))}

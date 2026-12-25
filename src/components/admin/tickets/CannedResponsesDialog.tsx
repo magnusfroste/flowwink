@@ -126,7 +126,7 @@ export function CannedResponsesDialog() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => startEdit(r)} aria-label="Edit" title="Edit">
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Switch checked={r.is_active} onCheckedChange={() => toggleActive(r)} />

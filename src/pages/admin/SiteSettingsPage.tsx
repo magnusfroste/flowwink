@@ -107,7 +107,7 @@ function EnvironmentInfoCard() {
                 size="icon"
                 className="h-8 w-8 shrink-0"
                 onClick={() => handleCopy(key, value)}
-              >
+               aria-label="Copy" title="Copy">
                 {copied === key ? (
                   <Check className="h-4 w-4 text-green-600" />
                 ) : (
@@ -139,7 +139,7 @@ function OgImagePicker({ value, onChange }: { value: string; onChange: (url: str
             size="icon"
             className="absolute top-2 right-2 h-6 w-6"
             onClick={() => onChange('')}
-          >
+           aria-label="Clear" title="Clear">
             <X className="h-3 w-3" />
           </Button>
         </div>

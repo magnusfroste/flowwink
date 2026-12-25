@@ -631,7 +631,7 @@ export default function NewsletterPage() {
                                   }
                                 >
                                   <DialogTrigger asChild>
-                                    <Button variant="ghost" size="icon">
+                                    <Button variant="ghost" size="icon" aria-label="Edit" title="Edit">
                                       <Edit2 className="h-4 w-4" />
                                     </Button>
                                   </DialogTrigger>
@@ -764,7 +764,7 @@ export default function NewsletterPage() {
                             {newsletter.status !== "sent" && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                  <Button variant="ghost" size="icon">
+                                  <Button variant="ghost" size="icon" aria-label="Delete" title="Delete">
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
                                 </AlertDialogTrigger>
@@ -899,7 +899,7 @@ export default function NewsletterPage() {
                         <TableCell className="text-right">
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon">
+                              <Button variant="ghost" size="icon" aria-label="Delete" title="Delete">
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -1441,7 +1441,7 @@ function FlowsTab() {
                       variant="ghost"
                       size="icon"
                       onClick={() => deleteFlow.mutate(f.id)}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>

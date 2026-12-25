@@ -234,8 +234,8 @@ export default function SurveysPage() {
                         <CardDescription>{t.description}</CardDescription>
                       </div>
                       <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setTemplateEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => { if (confirm(`Delete template "${t.name}"?`)) deleteTemplate.mutate(t.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setTemplateEdit(t)} aria-label="Edit" title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => { if (confirm(`Delete template "${t.name}"?`)) deleteTemplate.mutate(t.id); }} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </div>
                   </CardHeader>
@@ -341,7 +341,7 @@ export default function SurveysPage() {
                         <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => {
                           const next = (templateEdit.questions ?? []).filter((_, j) => j !== i);
                           setTemplateEdit({ ...templateEdit, questions: next });
-                        }}><X className="h-3.5 w-3.5" /></Button>
+                        }} aria-label="Remove" title="Remove"><X className="h-3.5 w-3.5" /></Button>
                       </div>
                     ))}
                     {!templateEdit.questions?.length && <p className="text-xs text-muted-foreground italic">No questions yet — click "Add question" above.</p>}

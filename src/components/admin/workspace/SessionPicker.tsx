@@ -85,7 +85,7 @@ export function SessionPicker({ sessions, activeId, onSelect, onNew, onRename, o
                     setRenameTarget(s);
                     setRenameValue(s.title);
                   }}
-                >
+                 aria-label="Edit" title="Edit">
                   <Pencil className="h-3 w-3" />
                 </Button>
                 <Button
@@ -96,7 +96,7 @@ export function SessionPicker({ sessions, activeId, onSelect, onNew, onRename, o
                     e.stopPropagation();
                     if (confirm(`Delete "${s.title}"?`)) onDelete(s.id);
                   }}
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-3 w-3" />
                 </Button>
               </div>

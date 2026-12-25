@@ -89,7 +89,7 @@ export function QuickCreateMenu() {
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              <Button id="quick-create-trigger" size="icon" variant="ghost" className="h-7 w-7 shrink-0">
+              <Button id="quick-create-trigger" size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label="Add" title="Add">
                 <Plus className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

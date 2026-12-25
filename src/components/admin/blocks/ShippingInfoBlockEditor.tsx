@@ -112,7 +112,7 @@ export function ShippingInfoBlockEditor({ data, onChange, isEditing }: ShippingI
                 placeholder="Title"
                 className="flex-1"
               />
-              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => removeItem(i)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => removeItem(i)} aria-label="Delete" title="Delete">
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>

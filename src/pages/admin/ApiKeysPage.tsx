@@ -135,7 +135,7 @@ export function ApiKeysContent() {
                     <code className="flex-1 text-xs bg-muted p-3 rounded-md font-mono break-all select-all">
                       {createdKey}
                     </code>
-                    <Button variant="outline" size="icon" onClick={handleCopy}>
+                    <Button variant="outline" size="icon" onClick={handleCopy} aria-label="Copy" title="Copy">
                       <Copy className="h-4 w-4" />
                     </Button>
                   </div>

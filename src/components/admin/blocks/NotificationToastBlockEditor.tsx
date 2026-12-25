@@ -345,7 +345,7 @@ export function NotificationToastBlockEditor({ data, onChange, isEditing }: Noti
                 size="icon"
                 className="text-destructive hover:text-destructive"
                 onClick={() => handleRemoveNotification(index)}
-              >
+               aria-label="Delete" title="Delete">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>

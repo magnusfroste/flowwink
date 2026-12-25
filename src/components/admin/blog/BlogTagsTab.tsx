@@ -75,8 +75,8 @@ export default function BlogTagsTab() {
             <Card key={tag.id} className="p-3 flex items-center gap-3">
               <Badge variant="secondary" className="text-sm">{tag.name}</Badge>
               <span className="text-xs text-muted-foreground">/{tag.slug}</span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(tag)}><Edit2 className="h-3.5 w-3.5" /></Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setDeleteId(tag.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(tag)} aria-label="Edit" title="Edit"><Edit2 className="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setDeleteId(tag.id)} aria-label="Delete" title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
             </Card>
           ))}
         </div>

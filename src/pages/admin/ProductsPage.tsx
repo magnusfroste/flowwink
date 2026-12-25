@@ -218,10 +218,10 @@ export default function ProductsPage() {
                       checked={product.is_active}
                       onCheckedChange={() => toggleActive(product)}
                     />
-                    <Button variant="ghost" size="icon" onClick={() => handleEdit(product)}>
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(product)} aria-label="Edit" title="Edit">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(product)}>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(product)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

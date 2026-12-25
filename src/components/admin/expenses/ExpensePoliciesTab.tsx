@@ -159,7 +159,7 @@ export function ExpensePoliciesTab() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1 justify-end">
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(p)} aria-label="Edit" title="Edit">
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <Button
@@ -169,7 +169,7 @@ export function ExpensePoliciesTab() {
                               const label = p.category === '*' ? 'baseline policy' : `policy "${p.category}"`;
                               if (confirm(`Delete ${label}?`)) del.mutate(p.id);
                             }}
-                          >
+                           aria-label="Delete" title="Delete">
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>

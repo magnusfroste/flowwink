@@ -63,7 +63,7 @@ export function DocumentsPanel({ entityType, entityId, defaultCategory, title }:
               </div>
               <Badge variant="outline" className="capitalize text-xs">{d.category}</Badge>
               {isDownloadableDocument(d.file_url) && (
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => open(d.file_url)}>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => open(d.file_url)} aria-label="Open in new tab" title="Open in new tab">
                   <ExternalLink className="h-3.5 w-3.5" />
                 </Button>
               )}
@@ -72,7 +72,7 @@ export function DocumentsPanel({ entityType, entityId, defaultCategory, title }:
                 variant="ghost"
                 className="h-7 w-7 text-destructive"
                 onClick={() => deleteDoc.mutate(d.id)}
-              >
+               aria-label="Delete" title="Delete">
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </li>

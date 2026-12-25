@@ -203,7 +203,7 @@ export function AiAssistantBlockEditor({ data, onChange, isEditing }: AiAssistan
               onChange={(e) => handlePromptChange(index, e.target.value)}
               placeholder={`Prompt ${index + 1}`}
             />
-            <Button type="button" variant="ghost" size="icon" onClick={() => removePrompt(index)}>
+            <Button type="button" variant="ghost" size="icon" onClick={() => removePrompt(index)} aria-label="Remove" title="Remove">
               <X className="h-4 w-4" />
             </Button>
           </div>

@@ -167,7 +167,7 @@ export default function RedirectsTab() {
                     <Switch checked={r.is_active} onCheckedChange={() => toggleActive(r)} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)}>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)} aria-label="Edit" title="Edit">
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
@@ -183,7 +183,7 @@ export default function RedirectsTab() {
                           /* handled */
                         }
                       }}
-                    >
+                     aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </TableCell>

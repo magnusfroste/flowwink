@@ -96,7 +96,7 @@ export function TrustBarBlockEditor({ data, onChange, isEditing }: TrustBarBlock
               placeholder="Text..."
               className="flex-1"
             />
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeItem(i)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeItem(i)} aria-label="Delete" title="Delete">
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>

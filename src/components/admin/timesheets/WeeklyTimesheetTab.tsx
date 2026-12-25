@@ -61,13 +61,13 @@ export function WeeklyTimesheetTab() {
           Week of {formatDate(weekStart, { month: 'short', day: 'numeric' })} – {formatDate(weekEnd, { year: 'numeric', month: 'short', day: 'numeric' })}
         </CardTitle>
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" onClick={() => setWeekOffset((p) => p - 1)}>
+          <Button variant="outline" size="icon" onClick={() => setWeekOffset((p) => p - 1)} aria-label="Previous" title="Previous">
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>
             Today
           </Button>
-          <Button variant="outline" size="icon" onClick={() => setWeekOffset((p) => p + 1)}>
+          <Button variant="outline" size="icon" onClick={() => setWeekOffset((p) => p + 1)} aria-label="Next" title="Next">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>

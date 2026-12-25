@@ -158,7 +158,7 @@ function EnvironmentInfoCard() {
                 size="icon"
                 className="h-8 w-8 shrink-0"
                 onClick={() => handleCopy(key, value)}
-              >
+               aria-label="Copy" title="Copy">
                 {copied === key ? (
                   <Check className="h-4 w-4 text-green-600" />
                 ) : (

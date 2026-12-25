@@ -162,7 +162,7 @@ function PackageDialog({ open, pkg, onClose }: { open: boolean; pkg: ServicePack
                     onChange={(e) => updateLine(i, { unit_price: Number(e.target.value) })} />
                 </div>
                 <div className="col-span-1 flex justify-end">
-                  <Button size="icon" variant="ghost" onClick={() => removeLine(i)}>
+                  <Button size="icon" variant="ghost" onClick={() => removeLine(i)} aria-label="Delete" title="Delete">
                     <Trash2 className="h-3 w-3 text-destructive" />
                   </Button>
                 </div>

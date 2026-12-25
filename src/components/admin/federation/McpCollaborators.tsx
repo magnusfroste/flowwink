@@ -126,7 +126,7 @@ export function McpCollaborators() {
                               navigator.clipboard.writeText(key.key_prefix);
                               toast.info('Key prefix copied — full key is only available at creation time');
                             }}
-                          >
+                           aria-label="Copy" title="Copy">
                             <Copy className="h-3 w-3" />
                           </Button>
                         </span>

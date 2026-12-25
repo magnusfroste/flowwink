@@ -215,7 +215,7 @@ export function CompensationPanel() {
                     <TableCell>{formatCurrency(g.max_cents, g.currency, { maximumFractionDigits: 0 })}</TableCell>
                     <TableCell>{g.employee_count}</TableCell>
                     <TableCell className="text-right">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(g)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(g)} aria-label="Edit" title="Edit">
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
@@ -229,7 +229,7 @@ export function CompensationPanel() {
                             toast.success("Deleted");
                           } catch { /* handled */ }
                         }}
-                      >
+                       aria-label="Delete" title="Delete">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </TableCell>

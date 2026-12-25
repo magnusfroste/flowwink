@@ -205,7 +205,7 @@ export function MessageLogTab() {
                           <ProviderBadge provider={r.provider} simulated={r.simulated} />
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setSelected(r); }}>
+                          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setSelected(r); }} aria-label="View" title="View">
                             <Eye className="h-4 w-4" />
                           </Button>
                         </TableCell>

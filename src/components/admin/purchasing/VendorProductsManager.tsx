@@ -189,12 +189,12 @@ export function VendorProductsManager() {
                       variant="ghost"
                       size="icon"
                       onClick={() => togglePreferred.mutate({ id: vp.id, productId: vp.product_id, current: vp.is_preferred })}
-                    >
+                     aria-label="Favourite" title="Favourite">
                       <Star className={`h-4 w-4 ${vp.is_preferred ? 'fill-yellow-400 text-yellow-500' : 'text-muted-foreground'}`} />
                     </Button>
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(vp.id)}>
+                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(vp.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </TableCell>

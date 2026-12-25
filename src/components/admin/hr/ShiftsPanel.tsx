@@ -93,11 +93,11 @@ export function ShiftsPanel() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-2">
-            <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+            <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Previous" title="Previous">
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <CardTitle className="text-base">Week of {formatDate(weekStart, { year: "numeric", month: "short", day: "numeric" })}</CardTitle>
-            <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+            <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Next" title="Next">
               <ChevronRight className="h-4 w-4" />
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setWeekStart(mondayOf(new Date()))}>Today</Button>

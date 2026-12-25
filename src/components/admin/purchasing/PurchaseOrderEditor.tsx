@@ -185,7 +185,7 @@ export function PurchaseOrderEditor({ poId, onClose }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={onClose}><ArrowLeft className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Button>
         <h2 className="text-lg font-semibold">{poId ? `Edit Purchase Order` : 'New Purchase Order'}</h2>
         {poId && <span className="text-muted-foreground text-sm">Status: {status}</span>}
       </div>
@@ -287,7 +287,7 @@ export function PurchaseOrderEditor({ poId, onClose }: Props) {
                   </TableCell>
                   <TableCell>
                     {lines.length > 1 && (
-                      <Button variant="ghost" size="icon" onClick={() => removeLine(idx)}>
+                      <Button variant="ghost" size="icon" onClick={() => removeLine(idx)} aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}

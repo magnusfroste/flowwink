@@ -412,14 +412,14 @@ export default function FormSubmissionsPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => setSelectedSubmission(submission)}
-                        >
+                         aria-label="View" title="View">
                           <Eye className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => setDeleteId(submission.id)}
-                        >
+                         aria-label="Delete" title="Delete">
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>

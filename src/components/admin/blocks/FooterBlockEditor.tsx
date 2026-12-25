@@ -542,7 +542,7 @@ export function FooterBlockEditor({ data, onChange }: FooterBlockEditorProps) {
                     variant="ghost"
                     size="icon"
                     onClick={() => removeArrayItem('legalLinks', index)}
-                  >
+                   aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>

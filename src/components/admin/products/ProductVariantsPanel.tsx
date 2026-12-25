@@ -150,7 +150,7 @@ export function ProductVariantsPanel({ productId }: Props) {
                     size="icon"
                     variant="ghost"
                     onClick={() => setDrafts(drafts.filter((_, idx) => idx !== i))}
-                  >
+                   aria-label="Remove" title="Remove">
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 )}
@@ -298,7 +298,7 @@ function VariantRow({
         Save
       </Button>
       {variant.is_active && (
-        <Button type="button" size="icon" variant="ghost" onClick={onDeactivate}>
+        <Button type="button" size="icon" variant="ghost" onClick={onDeactivate} aria-label="Delete" title="Delete">
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       )}

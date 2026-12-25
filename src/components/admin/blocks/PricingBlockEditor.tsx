@@ -315,7 +315,7 @@ export function PricingBlockEditor({ data, onChange, isEditing }: PricingBlockEd
                   size="icon"
                   className="h-8 w-8 text-destructive hover:text-destructive"
                   onClick={() => removeTier(tier.id)}
-                >
+                 aria-label="Delete" title="Delete">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -390,7 +390,7 @@ export function PricingBlockEditor({ data, onChange, isEditing }: PricingBlockEd
                             size="icon"
                             className="h-8 w-8 shrink-0"
                             onClick={() => removeFeature(tier.id, fIndex)}
-                          >
+                           aria-label="Remove" title="Remove">
                             <X className="h-4 w-4" />
                           </Button>
                         </div>
