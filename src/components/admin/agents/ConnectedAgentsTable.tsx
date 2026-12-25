@@ -13,6 +13,7 @@ import { agentClient } from '@/lib/agent-clients';
 import { idleDays } from '@/lib/agent-idle';
 import { AgentDaySheet } from '@/components/admin/agents/AgentDaySheet';
 import { useState } from 'react';
+import { codeInWords } from '@/lib/code-in-words';
 
 function lastActive(a: ConnectedAgent): string {
   const t = a.last_used_at ?? a.last_seen_at;
@@ -117,7 +118,7 @@ export function ConnectedAgentsTable({ mine = false }: { mine?: boolean }) {
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{lastActive(a)}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        <Badge variant={a.status === 'active' ? 'default' : a.status === 'paused' ? 'secondary' : 'destructive'}>{a.status}</Badge>
+                        <Badge variant={a.status === 'active' ? 'default' : a.status === 'paused' ? 'secondary' : 'destructive'}>{codeInWords(a.status)}</Badge>
                         {idleDays(a) !== null && <Badge variant="outline" title={`No call for ${idleDays(a)} days — revoke it if nobody misses it`}>idle {idleDays(a)} d</Badge>}
                       </div>
                     </TableCell>

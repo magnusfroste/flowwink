@@ -14,6 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Plus, Target, Calendar, MessageSquare, Star } from "lucide-react";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { useBusinessClock } from '@/hooks/useBusinessClock';
+import { codeInWords } from '@/lib/code-in-words';
 
 export function PerformancePanel() {
   const { data: employees = [] } = useEmployees();
@@ -105,7 +106,7 @@ function GoalsTab({ employeeId }: { employeeId: string }) {
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Badge variant="outline">{g.category}</Badge>
-                    <Badge variant={g.status === "completed" ? "default" : "secondary"}>{g.status}</Badge>
+                    <Badge variant={g.status === "completed" ? "default" : "secondary"}>{codeInWords(g.status)}</Badge>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -172,7 +173,7 @@ function OneOnOnesTab({ employeeId, employees }: { employeeId: string; employees
               <div key={m.id} className="border rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div className="font-medium">{formatDateTime(m.scheduled_at, { weekday: "short", year: undefined, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
-                  <Badge variant={m.status === "completed" ? "default" : "secondary"}>{m.status}</Badge>
+                  <Badge variant={m.status === "completed" ? "default" : "secondary"}>{codeInWords(m.status)}</Badge>
                 </div>
                 {m.agenda && <p className="text-sm text-muted-foreground mt-1">{m.agenda}</p>}
                 {m.notes && <p className="text-sm mt-2 border-t pt-2">{m.notes}</p>}
@@ -267,7 +268,7 @@ function ReviewsTab({ employeeId, employees }: { employeeId: string; employees: 
                   </div>
                   <div className="flex items-center gap-2">
                     {r.overall_rating && <div className="flex items-center gap-0.5">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-4 w-4 ${i < r.overall_rating! ? "fill-primary text-primary" : "text-muted-foreground"}`} />)}</div>}
-                    <Badge variant={r.status === "acknowledged" ? "default" : "secondary"}>{r.status}</Badge>
+                    <Badge variant={r.status === "acknowledged" ? "default" : "secondary"}>{codeInWords(r.status)}</Badge>
                   </div>
                 </div>
                 {r.achievements && <p className="text-sm mt-2"><strong>Achievements:</strong> {r.achievements}</p>}

@@ -605,3 +605,12 @@ html[data-scroll-animations="off"] *::after {
     padding-right: 0 !important;
   }
 }
+
+/* The calendar's own toolbar wraps on a phone instead of running off the screen. */
+.fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
+
+/* A strip that scrolls sideways without drawing a scrollbar (tab rows on a phone). */
+@layer utilities {
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}

@@ -26,6 +26,7 @@ import { ScheduleVisitDialog } from '@/components/admin/field-service/ScheduleVi
 import { useSlaBreaches } from '@/hooks/useFieldServiceRpc';
 import { liveFormat } from '@/lib/live-format';
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 
 const STATUS_VARIANT: Record<ServiceOrderStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
@@ -186,8 +187,8 @@ function ServiceOrderRow({ order, breached, onSchedule, onOpen }: {
             <span className="font-mono text-xs text-muted-foreground">{order.order_number}</span>
             {/* The order has a page of its own (ServiceOrderDetailPage). */}
             <Link to={`/admin/field-service/${order.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold truncate hover:underline">{order.title}</Link>
-            <Badge variant={STATUS_VARIANT[order.status]}>{order.status}</Badge>
-            <span className={`text-xs uppercase ${PRIORITY_COLOR[order.priority]}`}>{order.priority}</span>
+            <Badge variant={STATUS_VARIANT[order.status]}>{codeInWords(order.status)}</Badge>
+            <span className={`text-xs uppercase ${PRIORITY_COLOR[order.priority]}`}>{codeInWords(order.priority)}</span>
             {(order as any).parent_order_id && (
               <Badge variant="secondary" className="text-[10px]">Recurring</Badge>
             )}

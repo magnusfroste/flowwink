@@ -16,6 +16,7 @@ import {
   usePurchaseAgreements, usePurchaseAgreement, useCreatePurchaseAgreement,
   useAgreementTransition, useCallOffAgreement, type AgreementStatus, type NewAgreementLine,
 } from '@/hooks/usePurchaseAgreements';
+import { codeInWords } from '@/lib/code-in-words';
 
 /**
  * Blanket purchase agreements: agreed quantity and price per line over a
@@ -74,7 +75,7 @@ export function PurchaseAgreementsPanel() {
                   <TableRow key={a.id} className="cursor-pointer" onClick={() => setSelectedId(a.id)}>
                     <TableCell className="font-mono text-xs">{a.agreement_number}</TableCell>
                     <TableCell>{a.vendor_name ?? '—'}</TableCell>
-                    <TableCell><Badge variant={statusVariant[a.status]}>{a.status}</Badge></TableCell>
+                    <TableCell><Badge variant={statusVariant[a.status]}>{codeInWords(a.status)}</Badge></TableCell>
                     <TableCell className="text-sm">{formatDate(a.start_date)} – {a.end_date ? formatDate(a.end_date) : 'open'}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -211,7 +212,7 @@ function AgreementDetailDialog({ id, onClose }: { id: string | null; onClose: ()
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {a?.agreement_number ?? 'Agreement'}
-            {a && <Badge variant={statusVariant[a.status]}>{a.status}</Badge>}
+            {a && <Badge variant={statusVariant[a.status]}>{codeInWords(a.status)}</Badge>}
           </DialogTitle>
         </DialogHeader>
         {a && data && (
@@ -259,7 +260,7 @@ function AgreementDetailDialog({ id, onClose }: { id: string | null; onClose: ()
                   {data.call_offs.map((c) => (
                     <li key={c.id} className="flex gap-3">
                       <span className="font-mono text-xs">{c.po_number}</span>
-                      <Badge variant="outline">{c.status}</Badge>
+                      <Badge variant="outline">{codeInWords(c.status)}</Badge>
                       <span className="text-muted-foreground">{formatDate(c.order_date)}</span>
                       <span className="ml-auto tabular-nums">{formatCurrency(c.total_cents, a.currency)}</span>
                     </li>

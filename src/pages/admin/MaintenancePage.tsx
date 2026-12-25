@@ -21,6 +21,7 @@ import { Wrench, Plus, Play, CalendarClock, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 // ---------- Types ----------
 interface Equipment {
@@ -650,9 +651,9 @@ function RequestsTab({ equipment }: { equipment: Equipment[] }) {
                     {r.description && <div className="text-xs text-muted-foreground truncate">{r.description}</div>}
                   </TableCell>
                   <TableCell className="text-sm">{equipName(r.equipment_id)}</TableCell>
-                  <TableCell><Badge variant="outline">{r.kind}</Badge></TableCell>
-                  <TableCell><Badge variant={PRIORITY_VARIANT[r.priority]}>{r.priority}</Badge></TableCell>
-                  <TableCell><Badge variant={REQUEST_STATUS_VARIANT[r.status]}>{r.status}</Badge></TableCell>
+                  <TableCell><Badge variant="outline">{codeInWords(r.kind)}</Badge></TableCell>
+                  <TableCell><Badge variant={PRIORITY_VARIANT[r.priority]}>{codeInWords(r.priority)}</Badge></TableCell>
+                  <TableCell><Badge variant={REQUEST_STATUS_VARIANT[r.status]}>{codeInWords(r.status)}</Badge></TableCell>
                   <TableCell className="text-sm">{r.due_date ?? '—'}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}

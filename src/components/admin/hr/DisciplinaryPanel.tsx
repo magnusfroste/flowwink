@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useEmployees } from "@/hooks/useEmployees";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { useHrQuery, useHrMutation } from "@/hooks/useHrOps";
+import { codeInWords } from '@/lib/code-in-words';
 
 type Record_ = {
   id: string;
@@ -170,11 +171,11 @@ export function DisciplinaryPanel() {
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">{r.employee}</TableCell>
                     <TableCell>{r.action_type.replace(/_/g, " ")}</TableCell>
-                    <TableCell>{r.severity}</TableCell>
+                    <TableCell>{codeInWords(r.severity)}</TableCell>
                     <TableCell className="max-w-xs truncate">{r.reason}</TableCell>
                     <TableCell className="text-xs">{formatDateTime(r.issued_at, { year: "numeric", month: "short", day: "numeric", hour: undefined, minute: undefined })}</TableCell>
                     <TableCell className="text-xs">{r.follow_up_date ? formatDate(r.follow_up_date, { year: undefined, month: "short", day: "numeric" }) : "—"}</TableCell>
-                    <TableCell><Badge variant={STATUS_VARIANT[r.status]}>{r.status}</Badge></TableCell>
+                    <TableCell><Badge variant={STATUS_VARIANT[r.status]}>{codeInWords(r.status)}</Badge></TableCell>
                     <TableCell className="text-right space-x-1">
                       {r.status === "open" && (
                         <Button size="sm" variant="ghost" onClick={async () => {

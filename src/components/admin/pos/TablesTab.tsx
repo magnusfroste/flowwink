@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Plus, Users, Trash2 } from 'lucide-react';
 import { usePosTables, usePosTableMutation, type PosTable } from '@/hooks/usePosTables';
 import { logger } from '@/lib/logger';
+import { codeInWords } from '@/lib/code-in-words';
 
 function statusColor(s: string) {
   if (s === 'occupied') return 'bg-red-500';
@@ -67,7 +68,7 @@ export function TablesTab({ registerId, currentSaleId }: Props) {
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Users className="h-3 w-3" /> {t.seats ?? '—'} seats
-                    <Badge variant="outline" className="ml-auto capitalize">{t.status}</Badge>
+                    <Badge variant="outline" className="ml-auto capitalize">{codeInWords(t.status)}</Badge>
                   </div>
                   {t.current_sale_id && (
                     <div className="text-[10px] font-mono text-muted-foreground truncate">

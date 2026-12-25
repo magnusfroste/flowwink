@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertTriangle, FileMinus, Plus, CheckCircle2 } from 'lucide-react';
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_COLOR: Record<DisputeStatus, string> = {
   open: 'bg-amber-100 text-amber-800',
@@ -226,7 +227,7 @@ export function VendorDisputesPanel() {
                     <TableCell>{d.vendor_invoices?.vendors?.name ?? '—'}</TableCell>
                     <TableCell className="max-w-[280px] truncate">{d.reason}</TableCell>
                     <TableCell className="text-right font-mono">{formatCurrency(d.disputed_amount_cents, d.vendor_invoices?.currency)}</TableCell>
-                    <TableCell><Badge className={STATUS_COLOR[d.status as DisputeStatus]}>{d.status}</Badge></TableCell>
+                    <TableCell><Badge className={STATUS_COLOR[d.status as DisputeStatus]}>{codeInWords(d.status)}</Badge></TableCell>
                     <TableCell className="text-xs">{formatDateTime(d.opened_at, { hour: undefined, minute: undefined })}</TableCell>
                     <TableCell className="text-right">
                       {d.status === 'open' && (

@@ -42,6 +42,7 @@ import { useOwnershipLens } from '@/hooks/useOwnershipLens';
 import { applyLens } from '@/lib/ownership';
 import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useTabParam } from '@/hooks/useTabParam';
+import { TechnicalDetails } from '@/components/admin/side-panel/TechnicalDetails';
 import { useAuth } from '@/hooks/useAuth';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
@@ -184,8 +185,8 @@ export default function ProjectDetailPage() {
           <section className="space-y-1 text-xs text-muted-foreground">
             <p>Created {formatDateTime(project.created_at)}</p>
             <p>Updated {formatDateTime(project.updated_at)}</p>
-            <p className="break-all font-mono">{project.id}</p>
           </section>
+          <TechnicalDetails items={[['Project id', project.id]]} />
           {isWriter && (
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
               <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit project

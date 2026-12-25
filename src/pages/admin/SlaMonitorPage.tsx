@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useEntityNames, nameOf } from '@/hooks/useEntityNames';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,7 +25,7 @@ import {
   useCreateSlaPolicy, useUpdateSlaPolicy, useDeleteSlaPolicy, useResolveSlaViolation,
   type SlaPolicy, type CreatePolicyInput,
 } from '@/hooks/useSla';
-import { entityLink } from '@/lib/entity-link';
+import { codeInWords } from '@/lib/code-in-words';
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ function PoliciesTab() {
                   </TableCell>
                   <TableCell className="capitalize">{p.metric.replace('_', ' ')}</TableCell>
                   <TableCell>{formatMinutes(p.threshold_minutes)}</TableCell>
-                  <TableCell className="capitalize">{p.priority}</TableCell>
+                  <TableCell className="capitalize">{codeInWords(p.priority)}</TableCell>
                   <TableCell>
                     <Switch
                       checked={p.enabled}
@@ -301,6 +302,7 @@ function ViolationsTab() {
     resolved: filter === 'open' ? false : filter === 'resolved' ? true : undefined,
   });
   const resolveViolation = useResolveSlaViolation();
+  const { data: breached } = useEntityNames(violations.map((v) => ({ type: v.entity_type, id: v.entity_id })));
 
   return (
     <div className="space-y-4">
@@ -354,17 +356,12 @@ function ViolationsTab() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {entityLink(v.entity_type, v.entity_id) ? (
-                      <Link to={entityLink(v.entity_type, v.entity_id)!} className="hover:underline">
-                        <span className="capitalize">{v.entity_type}</span>
-                        <span className="text-muted-foreground text-xs ml-1">#{v.entity_id.slice(0, 8)}</span>
-                      </Link>
-                    ) : (
-                      <>
-                        <span className="capitalize">{v.entity_type}</span>
-                        <span className="text-muted-foreground text-xs ml-1">#{v.entity_id.slice(0, 8)}</span>
-                      </>
-                    )}
+                    {(() => {
+                      const ref = nameOf(breached, v.entity_type, v.entity_id);
+                      return ref.href
+                        ? <Link to={ref.href} className="hover:underline">{ref.label}</Link>
+                        : <span>{ref.label}</span>;
+                    })()}
                   </TableCell>
                   <TableCell className="capitalize">{v.metric.replace('_', ' ')}</TableCell>
                   <TableCell>{formatMinutes(v.threshold_minutes)}</TableCell>

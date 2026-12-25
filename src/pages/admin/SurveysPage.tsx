@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { downloadCSV } from '@/lib/csv-utils';
 import { toast } from 'sonner';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { codeInWords } from '@/lib/code-in-words';
 
 const TRIGGERS = ['manual', 'order.delivered', 'order.paid', 'ticket.resolved', 'ticket.closed', 'contract.renewed', 'booking.completed', 'deal.won'];
 
@@ -104,7 +105,7 @@ export default function SurveysPage() {
                     return (
                       <TableRow key={c.id}>
                         <TableCell className="font-medium">{c.name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{c.survey_templates?.name} <Badge variant="outline" className="ml-1 uppercase text-[10px]">{c.survey_templates?.kind}</Badge></TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{c.survey_templates?.name} <Badge variant="outline" className="ml-1 uppercase text-[10px]">{codeInWords(c.survey_templates?.kind)}</Badge></TableCell>
                         <TableCell><Badge variant="secondary" className="font-mono text-xs">{c.trigger}</Badge></TableCell>
                         <TableCell className="font-mono">{s?.nps_score ?? '—'}</TableCell>
                         <TableCell className="text-muted-foreground">{s?.total_responses ?? 0}</TableCell>
@@ -229,7 +230,7 @@ export default function SurveysPage() {
                   <CardHeader>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <CardTitle className="text-base flex items-center gap-2">{t.name}<Badge variant="outline" className="uppercase text-[10px]">{t.kind}</Badge></CardTitle>
+                        <CardTitle className="text-base flex items-center gap-2">{t.name}<Badge variant="outline" className="uppercase text-[10px]">{codeInWords(t.kind)}</Badge></CardTitle>
                         <CardDescription>{t.description}</CardDescription>
                       </div>
                       <div className="flex gap-1">

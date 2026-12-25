@@ -23,6 +23,7 @@ import { useProjects } from '@/hooks/useProjects';
 import { useDeals } from '@/hooks/useDeals';
 import { VisitProofDialog } from './VisitProofDialog';
 import { logger } from '@/lib/logger';
+import { codeInWords } from '@/lib/code-in-words';
 
 const RULES = ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'] as const;
 
@@ -53,7 +54,7 @@ export function VisitsSection({ visits }: { visits: ServiceVisit[] }) {
                   <div className="font-medium">
                     {formatDateTime(v.scheduled_start)} – {formatDateTime(v.scheduled_end, timeOnly)}
                   </div>
-                  <div className="text-xs text-muted-foreground capitalize">{v.status}</div>
+                  <div className="text-xs text-muted-foreground capitalize">{codeInWords(v.status)}</div>
                 </div>
                 <div className="flex gap-1">
                   {!v.actual_start ? (

@@ -30,6 +30,7 @@ import { ChatSidePanel } from '@/components/admin/chat/ChatSidePanel';
 import { useChatPanels } from '@/components/admin/chat/useChatPanels';
 import { supabase } from '@/integrations/supabase/client';
 import type { WorkspaceSession } from '@/hooks/useWorkspaceSessions';
+import { codeInWords } from '@/lib/code-in-words';
 
 export default function FlowChatPage() {
   // ?prompt= from the skill catalog's "Try in FlowChat": pre-filled, never auto-sent.
@@ -183,7 +184,7 @@ export default function FlowChatPage() {
                     {lastSteps.map((sr, i) => (
                       <li key={i} className="flex items-center justify-between gap-2">
                         <span className="truncate">{sr.skill.replace(/_/g, ' ')}</span>
-                        <span className={String(sr.status) === 'failed' || sr.status === 'error' ? 'text-destructive shrink-0' : 'text-muted-foreground shrink-0'}>{sr.status}</span>
+                        <span className={String(sr.status) === 'failed' || sr.status === 'error' ? 'text-destructive shrink-0' : 'text-muted-foreground shrink-0'}>{codeInWords(sr.status)}</span>
                       </li>
                     ))}
                     <li className="pt-1"><Link to="/admin/flowpilot?tab=log" className="text-primary hover:underline">Why — the run in the Log →</Link></li>

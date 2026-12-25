@@ -16,6 +16,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useUnifiedTimeline, type TimelineEvent } from '@/hooks/useUnifiedTimeline';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   Phone, Mail, Users, MessageSquare, FileText, MailOpen,
@@ -179,7 +180,7 @@ function TimelineList({ events, isLoading }: { events: TimelineEvent[]; isLoadin
                   </Badge>
                 )}
                 {event.status && event.type === 'email' && (
-                  <Badge variant="secondary" className="text-[10px] h-5">{event.status}</Badge>
+                  <Badge variant="secondary" className="text-[10px] h-5">{codeInWords(event.status)}</Badge>
                 )}
                 {event.points && event.points > 0 && (
                   <Badge variant="outline" className="text-xs">+{event.points}p</Badge>

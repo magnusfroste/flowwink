@@ -13,7 +13,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CommunicationDetailDialog, type Comm } from "@/components/admin/communications/CommunicationDetailDialog";
 import { Mail, AlertCircle, CheckCircle2, FlaskConical, Eye, Settings, ArrowDownLeft, ArrowUpRight, Link2, UserX, PenLine } from "lucide-react";
-import { useCommEntityNames } from "@/hooks/useCommEntityNames";
+import { useEntityNames } from "@/hooks/useEntityNames";
 import { LinkCommunicationDialog } from "@/components/admin/communications/LinkCommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
@@ -61,7 +61,7 @@ export function MessageLogTab() {
     linkage === "all" ? true : linkage === "linked" ? isBound(r) : !isBound(r),
   );
 
-  const entityNames = useCommEntityNames(
+  const entityNames = useEntityNames(
     allRows
       .filter((r) => r.related_entity_type && r.related_entity_id)
       .map((r) => ({ type: r.related_entity_type as string, id: r.related_entity_id as string })),

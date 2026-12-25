@@ -5,9 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { skillInWords } from '@/lib/approval-subject';
 
 export function SelfHealingAlert() {
   const queryClient = useQueryClient();
+  // Only an admin can turn a skill back on (agent_skills is the admin's to
+  // write), so only an admin is told (2026-12-22).
+  const { isAdmin } = useAuth();
 
   // What the platform quarantined — read from the row itself
   // (quarantined_at, 20261105100000), not re-derived from activity streaks:
@@ -26,6 +31,7 @@ export function SelfHealingAlert() {
       return data ?? [];
     },
     refetchInterval: 60_000,
+    enabled: isAdmin,
   });
 
   const reEnableSkill = useMutation({
@@ -45,26 +51,29 @@ export function SelfHealingAlert() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['self-healed-skills'] });
       queryClient.invalidateQueries({ queryKey: ['agent-skills'] });
-      toast.success('Skill re-enabled');
+      toast.success('Turned back on');
     },
-    onError: (e: Error) => toast.error('Failed to re-enable', { description: e.message }),
+    onError: (e: Error) => toast.error('Could not turn it back on', { description: e.message }),
   });
 
-  if (disabledSkills.length === 0) return null;
+  if (!isAdmin || disabledSkills.length === 0) return null;
 
   return (
     <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
       <ShieldAlert className="h-4 w-4" />
-      <AlertTitle className="text-sm font-semibold">Self-Healing Alert</AlertTitle>
+      <AlertTitle className="text-sm font-semibold">
+        {disabledSkills.length === 1 ? 'Something the agents do was paused' : `${disabledSkills.length} things the agents do were paused`}
+      </AlertTitle>
       <AlertDescription className="mt-1 space-y-2">
         <p className="text-xs">
-          {disabledSkills.length} skill{disabledSkills.length > 1 ? 's are' : ' is'} quarantined — out of FlowPilot and the MCP catalog until re-enabled:
+          It kept failing, or an agent found it broken, so it was stopped. No agent uses it until you turn it back on —
+          do that once the cause is fixed.
         </p>
         <div className="flex flex-wrap gap-2">
           {disabledSkills.map((s: any) => (
             <span key={s.id} className="inline-flex items-center gap-1.5">
               <Badge variant="outline" className="text-xs border-destructive/30" title={s.quarantine_reason ?? undefined}>
-                {s.name.replace(/_/g, ' ')}
+                {skillInWords(s.name)}
               </Badge>
               <Button
                 variant="ghost"
@@ -73,7 +82,7 @@ export function SelfHealingAlert() {
                 onClick={() => reEnableSkill.mutate(s.name)}
                 disabled={reEnableSkill.isPending}
               >
-                <RotateCcw className="h-3 w-3" /> Re-enable
+                <RotateCcw className="h-3 w-3" /> Turn back on
               </Button>
             </span>
           ))}

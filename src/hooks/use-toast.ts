@@ -2,6 +2,7 @@ import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
 import { toastSilencer } from "@/lib/toast-silencer";
+import { toastTextInWords } from '@/lib/error-in-words';
 
 const TOAST_LIMIT = 1;
 const TOAST_REMOVE_DELAY = 1000000;
@@ -135,10 +136,14 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">;
 
-function toast({ ...props }: Toast) {
+function toast({ ...incoming }: Toast) {
   if (toastSilencer.silent) {
     return { id: '', dismiss: () => {}, update: () => {} };
   }
+  // An error toast reads in words, not as the database said it (src/lib/error-in-words.ts).
+  const props: Toast = incoming.variant === 'destructive'
+    ? { ...incoming, title: toastTextInWords(incoming.title), description: toastTextInWords(incoming.description) }
+    : incoming;
 
   const id = genId();
 

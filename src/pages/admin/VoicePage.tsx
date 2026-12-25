@@ -34,6 +34,7 @@ import {
 import { AgentVoiceConfigCard } from '@/components/admin/voice/AgentVoiceConfigCard';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useBusinessClock } from '@/hooks/useBusinessClock';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_VARIANT: Record<VoiceCallStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
   ringing: 'outline',
@@ -131,7 +132,7 @@ function CallActionDialog({ call, open, onOpenChange }: { call: VoiceCallRow | n
           <DialogTitle>Call from {call.from_number}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 text-sm">
-          <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span>{call.status}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Status</span><span>{codeInWords(call.status)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Started</span><span>{formatDateTime(call.started_at)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Duration</span><span>{formatDuration(call.duration_seconds)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Provider</span><span className="capitalize">{call.provider}</span></div>
