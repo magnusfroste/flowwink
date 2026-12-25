@@ -9,6 +9,14 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **Things are named, not shown as the start of their id.**
+  - A restaurant table read "sale 3fa8b2c1". It now says "Sale open".
+  - The manufacturing feed showed who did a step as "9c1e0d42…", in the list and in the user filter. It now shows the person's name.
+  - Shipping and Returns printed the order as eight bare characters. They now show the order number the order pages use (`#…`).
+  - The depreciation table's "JE" column showed half an id. It now says "Booked" or "Not booked".
+  - An advance without an employee name now reads "A former employee".
+
+  The shared name lookup knows people (`person` → profiles), and a ratchet keeps new id fragments out of the admin.
 - **A date reads as a date.** Fifteen places in the admin printed a stored date as the database keeps it, beside screens that write "31 dec. 2026". Examples: "Issued 2026-12-01 · Due 2026-12-31" on an agreement's invoices, "starts 2027-01-15" on an employment contract, a task's due day, a time entry, a received delivery, an expiring lot, a credit note, a fixed asset, an exchange rate. They now read in the site's own format. A timesheet invoice's lines date each entry the same way. The books keep their ISO dates on purpose (a verification is printed the way it is filed). A guard keeps raw dates out of the admin.
 - **A deal's figures read alike.** The deal page, the board and the pipeline card showed a deal's value as "48 000 kr". The deals page's tiles and a contact's Deals card showed the same figure as "48 000,00 kr · ~38 400,00 kr weighted". They now all drop the trailing ",00". The site's decimals setting (whole kronor) still decides where it says so.
 - **A visitor is asked in the site's own dialog, in their language.** The last two questions in the browser's grey box were on pages a visitor or a customer opens: deleting your newsletter data and ending a meeting for everyone. They now open the site's dialog. Its buttons say what will happen, in the visitor's language: "Radera alla mina uppgifter" / "Avbryt", "Avsluta för alla" / "Avbryt". Nothing on the site uses the browser's box any more, and a guard keeps it that way.
