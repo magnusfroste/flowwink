@@ -12,6 +12,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useQuoteTemplates, useUpsertQuoteTemplate, useDeleteQuoteTemplate, type QuoteTemplate, type QuoteTemplateItem } from '@/hooks/useQuoteTemplates';
+import { confirmAction } from "@/lib/confirm-action";
 
 export default function QuoteTemplatesPage() {
   const { data: templates = [], isLoading } = useQuoteTemplates();
@@ -55,7 +56,7 @@ export default function QuoteTemplatesPage() {
                   </div>
                   <div className="flex gap-2">
                     <Button variant="ghost" size="icon" onClick={() => open(t)} aria-label="Edit" title="Edit"><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => confirm('Delete template?') && remove.mutate(t.id)} aria-label="Delete" title="Delete">
+                    <Button variant="ghost" size="icon" onClick={async () => (await confirmAction('Delete template?')) && remove.mutate(t.id)} aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

@@ -28,6 +28,7 @@ import {
   type ProjectMilestone,
 } from '@/hooks/useProjectMilestones';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Draft {
   id?: string;
@@ -176,8 +177,8 @@ export function ProjectMilestonesPanel({ projectId }: { projectId: string }) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => {
-                          if (confirm(`Delete milestone "${m.name}"?`)) del.mutate({ p_milestone_id: m.id });
+                        onClick={async () => {
+                          if (await confirmAction(`Delete milestone "${m.name}"?`)) del.mutate({ p_milestone_id: m.id });
                         }}
                        aria-label="Delete" title="Delete">
                         <Trash2 className="h-4 w-4 text-destructive" />

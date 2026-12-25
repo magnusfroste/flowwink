@@ -58,6 +58,10 @@ type ViewMode = 'kanban' | 'table';
 type DealGroupBy = 'none' | 'owner' | 'stage' | 'team' | 'company';
 const DEAL_GROUP_BY: DealGroupBy[] = ['none', 'owner', 'stage', 'team', 'company'];
 
+/** A deal's sums drop a trailing ",00", as on the deal page; the site's
+ * amount_decimals setting still caps them (whole kronor) when it says so. */
+const DEAL_DIGITS = { minimumFractionDigits: 0 };
+
 export default function DealsPage() {
   const { formatDate, formatDateTime, formatCurrency } = usePlatformFormat();
   const { data: rawDeals = [], isLoading } = useDeals();
@@ -79,7 +83,7 @@ export default function DealsPage() {
     const context = dealValueContext(h, (cents) => formatCurrency(cents, deal.currency, { minimumFractionDigits: 0 }));
     return (
       <>
-        {formatCurrency(h.cents, deal.currency)}
+        {formatCurrency(h.cents, deal.currency, { minimumFractionDigits: 0 })}
         {h.suffix && <span className="text-xs text-muted-foreground font-normal ml-1">{h.suffix}</span>}
         {context && <div className="text-xs text-muted-foreground font-normal">{context}</div>}
       </>
@@ -221,17 +225,17 @@ export default function DealsPage() {
         <div className="grid gap-4 md:grid-cols-4">
           <StatCard
             label="Pipeline Value"
-            value={stats ? formatCurrency(stats.totalPipeline) : null}
+            value={stats ? formatCurrency(stats.totalPipeline, null, DEAL_DIGITS) : null}
             icon={TrendingUp}
             variant="default"
             isLoading={!stats}
             subtext={stats && stats.quotedPipeline > 0
-              ? `${formatCurrency(stats.quotedPipeline)} sent to customers · ${formatCurrency(stats.estimatedPipeline)} estimated`
+              ? `${formatCurrency(stats.quotedPipeline, null, DEAL_DIGITS)} sent to customers · ${formatCurrency(stats.estimatedPipeline, null, DEAL_DIGITS)} estimated`
               : 'All open deals'}
           />
           <StatCard
             label="Weighted Forecast"
-            value={stats ? formatCurrency(Math.round(stats.weightedForecast)) : null}
+            value={stats ? formatCurrency(Math.round(stats.weightedForecast), null, DEAL_DIGITS) : null}
             icon={Target}
             variant="primary"
             isLoading={!stats}
@@ -239,7 +243,7 @@ export default function DealsPage() {
           />
           <StatCard
             label="Won This Month"
-            value={stats ? formatCurrency(stats.wonThisMonth) : null}
+            value={stats ? formatCurrency(stats.wonThisMonth, null, DEAL_DIGITS) : null}
             icon={Trophy}
             variant="success"
             isLoading={!stats}
@@ -251,7 +255,7 @@ export default function DealsPage() {
             icon={Calendar}
             variant="warning"
             isLoading={!stats}
-            subtext={stats ? formatCurrency(stats.negotiation.value) : ''}
+            subtext={stats ? formatCurrency(stats.negotiation.value, null, DEAL_DIGITS) : ''}
           />
         </div>
 
@@ -367,7 +371,7 @@ export default function DealsPage() {
                           {groupBy !== 'none' && (
                             <TableRow className="bg-muted/40 hover:bg-muted/40">
                               <TableCell colSpan={5} className="py-1.5 text-xs font-medium text-muted-foreground">
-                                {g.label} · {g.rows.length} · {formatCurrency(groupTotal(g.rows), baseCurrency)}
+                                {g.label} · {g.rows.length} · {formatCurrency(groupTotal(g.rows), baseCurrency, DEAL_DIGITS)}
                               </TableCell>
                             </TableRow>
                           )}
@@ -394,7 +398,7 @@ export default function DealsPage() {
                               const converted = convertAmount(h.cents, deal.currency, baseCurrency, rates);
                               return converted != null ? (
                                 <div className="text-xs text-muted-foreground font-normal">
-                                  ≈ {formatCurrency(converted, baseCurrency)}{h.suffix ? ` ${h.suffix}` : ''}
+                                  ≈ {formatCurrency(converted, baseCurrency, DEAL_DIGITS)}{h.suffix ? ` ${h.suffix}` : ''}
                                 </div>
                               ) : null;
                             })()}

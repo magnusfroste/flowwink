@@ -13,6 +13,7 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { usePagesRpcQuery, usePagesRpcMutation } from "@/hooks/usePagesRpc";
+import { confirmAction } from "@/lib/confirm-action";
 
 type Redirect = {
   id: string;
@@ -175,7 +176,7 @@ export default function RedirectsTab() {
                       variant="ghost"
                       className="h-7 w-7 text-destructive"
                       onClick={async () => {
-                        if (!confirm(`Delete redirect ${r.from_path}?`)) return;
+                        if (!(await confirmAction(`Delete redirect ${r.from_path}?`))) return;
                         try {
                           await deleteMut.mutateAsync({ p_action: "delete", p_redirect_id: r.id });
                           toast.success("Deleted");

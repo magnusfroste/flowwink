@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -82,9 +81,6 @@ export default function CalendarPage() {
 
   return (
     <AdminLayout>
-      <Helmet>
-        <title>Calendar — Admin</title>
-      </Helmet>
 
       <div className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

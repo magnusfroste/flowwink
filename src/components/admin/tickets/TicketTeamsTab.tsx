@@ -13,6 +13,7 @@ import {
   useTicketTeams, useCreateTicketTeam, useUpdateTicketTeam, useDeleteTicketTeam,
   useTicketTeamMembers, useAddTeamMember, useRemoveTeamMember,
 } from "@/hooks/useTicketTeams";
+import { confirmAction } from "@/lib/confirm-action";
 
 export function TicketTeamsTab() {
   const { data: teams = [] } = useTicketTeams();
@@ -77,7 +78,7 @@ export function TicketTeamsTab() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={(e) => { e.stopPropagation(); if (confirm(`Delete team ${t.name}?`)) deleteTeam.mutate(t.id); }}
+                      onClick={async (e) => { e.stopPropagation(); if (await confirmAction(`Delete team ${t.name}?`)) deleteTeam.mutate(t.id); }}
                      aria-label="Delete" title="Delete">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

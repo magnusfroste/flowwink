@@ -2741,6 +2741,11 @@
       "fallback": "Loading comments..."
     },
     {
+      "key": "common.cancel",
+      "group": "common",
+      "fallback": "Cancel"
+    },
+    {
       "key": "common.close",
       "group": "common",
       "fallback": "Close"

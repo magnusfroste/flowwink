@@ -13,6 +13,7 @@ import {
   useAddBusinessHoliday,
   useRemoveBusinessHoliday,
 } from '@/hooks/useBusinessHours';
+import { confirmAction } from "@/lib/confirm-action";
 
 // 0 = Sunday … 6 = Saturday. Display Mon → Sun.
 const WEEKDAYS: { value: number; label: string }[] = [
@@ -229,8 +230,8 @@ export function BusinessHoursTab() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => {
-                        if (confirm(`Remove holiday ${h.holiday}?`)) removeHoliday.mutate(h.holiday);
+                      onClick={async () => {
+                        if (await confirmAction(`Remove holiday ${h.holiday}?`)) removeHoliday.mutate(h.holiday);
                       }}
                      aria-label="Delete" title="Delete">
                       <Trash2 className="h-4 w-4 text-destructive" />

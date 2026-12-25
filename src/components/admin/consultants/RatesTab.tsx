@@ -11,6 +11,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useRateMatrix, useRateMutation, type RateMatrixRow } from '@/hooks/useConsultantOps';
 import { logger } from '@/lib/logger';
 import { liveFormat } from '@/lib/live-format';
+import { confirmAction } from "@/lib/confirm-action";
 
 const LEVELS = ['junior', 'mid', 'senior', 'expert'] as const;
 
@@ -76,10 +77,10 @@ export function RatesTab() {
                           </button>
                           {rate && (
                             <Button size="icon" variant="ghost" className="h-5 w-5 ml-1"
-                              onClick={() => mut.mutate({
+                              onClick={async () => { if (await confirmAction('Delete this rate?')) mut.mutate({
                                 action: 'delete',
                                 consultant_id: r.consultant_id, skill: sk,
-                              })}
+                              }); }}
                              aria-label="Delete" title="Delete">
                               <Trash2 className="h-3 w-3 text-destructive" />
                             </Button>

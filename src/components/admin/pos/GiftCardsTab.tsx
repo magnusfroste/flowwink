@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency } from '@/lib/platform-fallbacks';
 import { codeInWords } from '@/lib/code-in-words';
+import { confirmAction } from "@/lib/confirm-action";
 
 const toCents = (s: string): number => {
   const n = Number(s.trim().replace(',', '.'));
@@ -217,8 +218,8 @@ export function GiftCardsTab() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
-                                  if (confirm(`Deactivate gift card ${c.code}? This cannot be undone.`)) {
+                                onClick={async () => {
+                                  if (await confirmAction(`Deactivate gift card ${c.code}? This cannot be undone.`)) {
                                     deactivate.mutate(c.code);
                                   }
                                 }}

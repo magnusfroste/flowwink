@@ -27,6 +27,7 @@ import {
 import { useQuotes } from '@/hooks/useQuotes';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 export function RecurringQuotesTab() {
   const { formatDate } = usePlatformFormat();
@@ -153,7 +154,7 @@ export function RecurringQuotesTab() {
                   />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => del.mutate(t.id)} aria-label="Delete" title="Delete">
+                  <Button variant="ghost" size="icon" onClick={async () => { if (await confirmAction('Delete this recurring quote?')) del.mutate(t.id); }} aria-label="Delete" title="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </TableCell>

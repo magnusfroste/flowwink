@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { confirmAction } from "@/lib/confirm-action";
 
 export default function BookingServicesTab() {
   const { data: services, isLoading } = useBookingServices();
@@ -106,7 +107,7 @@ export default function BookingServicesTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this service?')) {
+    if (await confirmAction('Delete this service?')) {
       await deleteService.mutateAsync(id);
     }
   };

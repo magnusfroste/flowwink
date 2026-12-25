@@ -16,6 +16,7 @@ import { FileText, Trash2, ExternalLink, FolderOpen, Plus, DoorOpen } from "luci
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { AddDocumentDialog } from "@/components/admin/documents/AddDocumentDialog";
 import { DocumentTagsCell } from "@/components/admin/documents/DocumentTagsCell";
+import { confirmAction } from "@/lib/confirm-action";
 
 const CATEGORIES = ["all", "general", "contract", "hr", "finance", "project"];
 
@@ -157,7 +158,7 @@ export default function DocumentsPage() {
                                   <ExternalLink className="h-3.5 w-3.5" />
                                 </Button>
                               )}
-                              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteDoc.mutate(doc.id)} aria-label="Delete" title="Delete">
+                              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={async () => { if (await confirmAction('Delete this document? This cannot be undone.')) deleteDoc.mutate(doc.id); }} aria-label="Delete" title="Delete">
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>

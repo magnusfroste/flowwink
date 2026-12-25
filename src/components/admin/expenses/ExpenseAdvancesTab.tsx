@@ -159,7 +159,7 @@ export function ExpenseAdvancesTab() {
               <TableBody>
                 {data.advances.map((a) => (
                   <TableRow key={a.id} className="cursor-pointer" onClick={() => setDetailId(a.id)}>
-                    <TableCell className="font-medium">{a.employee_name ?? a.user_id.slice(0, 8) + '…'}</TableCell>
+                    <TableCell className="font-medium">{a.employee_name ?? 'A former employee'}</TableCell>
                     <TableCell className="text-muted-foreground whitespace-nowrap">{formatDate(a.granted_at)}</TableCell>
                     <TableCell className="max-w-[220px] truncate">{a.purpose ?? '—'}</TableCell>
                     <TableCell className="text-right">{formatCurrency(a.amount_cents, a.currency, { maximumFractionDigits: 0 })}</TableCell>

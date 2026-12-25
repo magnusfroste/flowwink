@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import {
   useServiceOrders,
   useCreateServiceOrder,
@@ -75,9 +74,6 @@ export default function FieldServicePage() {
   return (
     <AdminLayout>
     <div className="space-y-6">
-      <Helmet>
-        <title>Field Service · FlowWink</title>
-      </Helmet>
 
       <div className="flex items-center justify-between">
         <div>

@@ -27,7 +27,7 @@ function fmtValue(field: string, v: string | null): string {
   if (v == null) return '—';
   if (field === 'value_cents') {
     const cents = Number(v);
-    if (Number.isFinite(cents)) return liveFormat().formatCurrency(cents);
+    if (Number.isFinite(cents)) return liveFormat().formatCurrency(cents, null, { minimumFractionDigits: 0 });
   }
   if (v.length > 60) return v.slice(0, 60) + '…';
   return v;

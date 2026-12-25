@@ -31,6 +31,8 @@ interface AdminPageHeaderProps {
   secondaryActions?: ReactNode;
   backAction?: BackAction;
   className?: string;
+  /** The browser tab's name when the heading is a greeting ("Welcome, Anna" → "Dashboard"). */
+  tabTitle?: string;
 }
 
 /**
@@ -48,6 +50,7 @@ export function AdminPageHeader({
   children,
   secondaryActions,
   backAction,
+  tabTitle,
   className,
 }: AdminPageHeaderProps) {
   return (
@@ -65,7 +68,7 @@ export function AdminPageHeader({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-serif text-2xl font-bold text-foreground flex items-center gap-2">
+          <h1 data-tab-title={tabTitle} className="font-serif text-2xl font-bold text-foreground flex items-center gap-2">
             {Icon && <Icon className="h-6 w-6 shrink-0 text-muted-foreground" />}
             <span className="truncate">{title}</span>
           </h1>

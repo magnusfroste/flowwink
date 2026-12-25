@@ -10,6 +10,7 @@ import {
   useDeleteTicketTimeEntry,
   useTicketTimeEntries,
 } from "@/hooks/useTicketTimeEntries";
+import { confirmAction } from "@/lib/confirm-action";
 
 interface Props { ticketId: string }
 
@@ -122,7 +123,7 @@ export function TicketTimeEntriesPanel({ ticketId }: Props) {
               </div>
               {e.note && <div className="text-xs text-muted-foreground mt-0.5 whitespace-pre-wrap">{e.note}</div>}
             </div>
-            <Button size="icon" variant="ghost" onClick={() => delEntry.mutate({ id: e.id, ticket_id: ticketId })} aria-label="Delete" title="Delete">
+            <Button size="icon" variant="ghost" onClick={async () => { if (await confirmAction('Delete this time entry?')) delEntry.mutate({ id: e.id, ticket_id: ticketId }); }} aria-label="Delete" title="Delete">
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>

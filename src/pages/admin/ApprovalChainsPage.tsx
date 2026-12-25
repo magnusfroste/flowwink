@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ASSIGNABLE_WORK_ROLES, ROLE_LABELS } from '@/types/cms';
+import { confirmAction } from "@/lib/confirm-action";
 
 interface ChainStep {
   sort_order: number;
@@ -117,7 +118,7 @@ export function ChainsSection() {
                     </Badge>
                   ))}
                 </div>
-                <Button size="icon" variant="ghost" onClick={() => remove.mutate(c.id)} aria-label="Delete" title="Delete">
+                <Button size="icon" variant="ghost" onClick={async () => { if (await confirmAction(`Delete the chain "${c.name}"?`)) remove.mutate(c.id); }} aria-label="Delete" title="Delete">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </CardContent>

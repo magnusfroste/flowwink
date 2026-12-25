@@ -47,6 +47,7 @@ const SOURCES: Record<string, { table: string; columns: string; label: (r: Row) 
     label: (r) => join(r.contact_email, (r.companies as { name?: string } | null)?.name),
     href: (r) => (s(r.company_id) ? `/admin/companies/${r.company_id}` : undefined),
   },
+  person: { table: 'profiles', columns: 'id, full_name, email', label: (r) => s(r.full_name) ?? s(r.email) ?? 'A former user' },
   lead_email_blast: { table: 'lead_email_blasts', columns: 'id, subject', label: (r) => s(r.subject) ?? 'Email blast' },
 };
 // Aliases the platform writes for the same kinds.
