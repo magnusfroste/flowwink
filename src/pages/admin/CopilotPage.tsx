@@ -168,6 +168,8 @@ export default function CopilotPage() {
 
   return (
     <AdminLayout>
+      {/* The browser tab's name; the page's own heading is a question. */}
+      <span hidden data-tab-title="FlowPilot" />
       <AdminSearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
 
       <div className="flex min-h-0 flex-1 gap-4">

@@ -18,6 +18,7 @@ import { AccessDenied } from './AccessDenied';
 import { Loader2 } from 'lucide-react';
 import { ResizableSidebarProvider } from './ResizableSidebarProvider';
 import { useFlowPilotBootstrap } from '@/hooks/useFlowPilotBootstrap';
+import { useAdminTabTitle } from '@/hooks/useAdminTabTitle';
 import { useLocalePackBootstrap } from '@/hooks/useTenantLocalePack';
 import { IncomingCallToaster } from './voice/IncomingCallToaster';
 import Softphone from './voice/Softphone';
@@ -54,6 +55,8 @@ export function AdminLayout({ children, bare = false }: AdminLayoutProps) {
   // The "Switch account" door on a deny: the colleague who is signed in to the
   // wrong account. The auth effect below sends a signed-out user to /auth.
   const switchAccount = async () => { await signOut(); navigate('/auth'); };
+  // The tab reads the page's heading: "Erik Lund · Nordbrygg", not "Website".
+  useAdminTabTitle();
   const { data: voiceSettings } = useVoiceSettings();
   // Opt-out, not opt-in: agents whose provider supports WebRTC keep the widget
   // unless an admin explicitly turns it off (existing site_settings rows have no
