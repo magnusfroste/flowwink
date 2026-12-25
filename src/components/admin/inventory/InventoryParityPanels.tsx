@@ -312,6 +312,7 @@ export function NewReceiptButton() {
 // Expiring Lots (FEFO)
 // ============================================================
 export function ExpiringLotsPanel() {
+  const { formatDate } = usePlatformFormat();
   const [days, setDays] = useState(60);
   const { data: lots = [], isLoading } = useExpiringLots(days);
 
@@ -347,7 +348,7 @@ export function ExpiringLotsPanel() {
               <TableRow key={l.lot_id}>
                 <TableCell className="font-medium">{l.product_name}</TableCell>
                 <TableCell className="font-mono text-xs">{l.lot_number}</TableCell>
-                <TableCell>{l.expiry_date}</TableCell>
+                <TableCell>{formatDate(l.expiry_date)}</TableCell>
                 <TableCell className="text-right">
                   <Badge variant={l.days_until_expiry < 0 ? 'destructive' : l.days_until_expiry <= 7 ? 'destructive' : l.days_until_expiry <= 30 ? 'secondary' : 'outline'}>
                     {l.days_until_expiry < 0 ? 'Expired' : `${l.days_until_expiry}d`}

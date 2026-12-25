@@ -55,7 +55,7 @@ export function VendorDisputesPanel() {
   const [resolving, setResolving] = useState<any | null>(null);
   const [resolution, setResolution] = useState('');
 
-  const { formatCurrency, formatDateTime } = usePlatformFormat();
+  const { formatDate, formatCurrency, formatDateTime } = usePlatformFormat();
   const invoicesById = useMemo(() => Object.fromEntries(invoices.map(i => [i.id, i])), [invoices]);
 
   return (
@@ -263,7 +263,7 @@ export function VendorDisputesPanel() {
                     <TableCell className="font-mono">{c.credit_number}</TableCell>
                     <TableCell>{c.vendors?.name ?? '—'}</TableCell>
                     <TableCell className="font-mono text-sm">{c.vendor_invoices?.invoice_number ?? '—'}</TableCell>
-                    <TableCell className="text-xs">{c.credit_date}</TableCell>
+                    <TableCell className="text-xs">{formatDate(c.credit_date)}</TableCell>
                     <TableCell className="text-right font-mono">{formatCurrency(c.amount_cents, c.currency)}</TableCell>
                     <TableCell>
                       <Badge className={c.status === 'applied' ? 'bg-emerald-100 text-emerald-800' : c.status === 'cancelled' ? 'bg-muted text-muted-foreground' : 'bg-amber-100 text-amber-800'}>

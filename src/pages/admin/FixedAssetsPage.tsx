@@ -68,7 +68,7 @@ const METHOD_LABELS: Record<DepMethod, string> = {
 };
 
 export default function FixedAssetsPage() {
-  const { formatCurrency } = usePlatformFormat();
+  const { formatDate, formatCurrency } = usePlatformFormat();
   const [tab, setTab] = useState('register');
   const qc = useQueryClient();
 
@@ -194,7 +194,7 @@ export default function FixedAssetsPage() {
                           <TableCell>
                             <div className="font-medium">{a.name}</div>
                             <div className="text-xs text-muted-foreground">
-                              {a.purchase_date} · {a.useful_life_months} mo
+                              {formatDate(a.purchase_date)} · {a.useful_life_months} mo
                             </div>
                             {parent && (
                               <div className="text-xs text-muted-foreground italic">component of {parent.name}</div>
@@ -263,7 +263,7 @@ export default function FixedAssetsPage() {
                       const asset = assets?.find((a) => a.id === e.asset_id);
                       return (
                         <TableRow key={e.id}>
-                          <TableCell>{e.period_date}</TableCell>
+                          <TableCell>{formatDate(e.period_date)}</TableCell>
                           <TableCell>{asset?.name ?? e.asset_id.slice(0, 8)}</TableCell>
                           <TableCell className="text-right font-mono">{formatCurrency(e.amount_cents)}</TableCell>
                           <TableCell className="font-mono text-xs text-muted-foreground">

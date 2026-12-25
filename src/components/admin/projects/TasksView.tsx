@@ -11,6 +11,7 @@ import { AlertTriangle, CalendarDays, Flame, PanelRightClose, PanelRightOpen } f
 import { isLate, localDay } from "@/lib/task-card";
 import { useAllProjectTasks, type Project } from "@/hooks/useProjects";
 import { TaskDetail, TaskEditDialog } from "@/components/admin/projects/TaskEditDialog";
+import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 /**
  * Aktiviteter över ALLA projekt — projektledarens dagliga ingång.
@@ -57,6 +58,7 @@ export function TasksView({
   projects: Project[];
   onOpenProject: (projectId: string) => void;
 }) {
+  const { formatDate } = usePlatformFormat();
   // The shared CRM lens, not a toggle of its own: narrowing contacts and
   // narrowing activities is the same act of focus, and two toggles that mean
   // the same thing are two truths waiting to disagree.
@@ -192,7 +194,7 @@ export function TasksView({
                   <span className={cn("flex shrink-0 items-center gap-1 text-xs", overdue ? "text-destructive font-medium" : "text-muted-foreground")}>
                     {overdue && <AlertTriangle className="h-3 w-3" />}
                     <CalendarDays className="h-3 w-3" />
-                    {t.due_date}
+                    {formatDate(t.due_date)}
                   </span>
                 )}
               </button>

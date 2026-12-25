@@ -140,7 +140,7 @@ function ReceiveDialog({ poId, onClose }: { poId: string; onClose: () => void })
 }
 
 export function ReceivingPanel() {
-  const { formatCurrency } = usePlatformFormat();
+  const { formatDate, formatCurrency } = usePlatformFormat();
   useReceivingRealtime();
   const { data: openPos, isLoading } = useOpenPurchaseOrders();
   const { data: receipts } = useRecentGoodsReceipts(15);
@@ -232,7 +232,7 @@ export function ReceivingPanel() {
                   const units = (r.goods_receipt_lines ?? []).reduce((s, l) => s + l.quantity_received, 0);
                   return (
                     <TableRow key={r.id}>
-                      <TableCell>{r.received_date}</TableCell>
+                      <TableCell>{formatDate(r.received_date)}</TableCell>
                       <TableCell className="font-mono text-sm">{r.purchase_orders?.po_number ?? '—'}</TableCell>
                       <TableCell>{r.purchase_orders?.vendors?.name ?? '—'}</TableCell>
                       <TableCell className="text-right">{units}</TableCell>
