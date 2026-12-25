@@ -559,6 +559,7 @@ export const UI_TEXT_SV: Record<string, string> = {
   "comments.empty": "Bli först med att kommentera.",
   "comments.leave": "Skriv en kommentar",
   "comments.loading": "Laddar kommentarer...",
+  "common.cancel": "Avbryt",
   "common.close": "Stäng",
   "common.goHome": "Till startsidan",
   "common.loading": "Laddar…",

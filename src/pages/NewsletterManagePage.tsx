@@ -14,6 +14,7 @@ import { Shield, Download, Trash2, Mail, CheckCircle, AlertTriangle, Loader2 } f
 import { useCustomerFormat } from "@/hooks/useCustomerFormat";
 import { businessToday } from '@/lib/platform-fallbacks';
 import { useUiText, useUiTextLanguage } from '@/lib/ui-text';
+import { confirmAction } from '@/lib/confirm-action';
 
 interface SubscriberData {
   email: string;
@@ -162,9 +163,13 @@ export default function NewsletterManagePage() {
   const handleDeleteData = async () => {
     if (!token || !email) return;
 
-    if (!confirm(t('newsletter.manage.confirmDelete', 'Are you sure you want to permanently delete all your data? This cannot be undone.'))) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: t('newsletter.manage.confirmDelete', 'Are you sure you want to permanently delete all your data? This cannot be undone.'),
+      confirmLabel: t('newsletter.manage.delete', 'Delete all my data'),
+      cancelLabel: t('common.cancel', 'Cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
 
     setIsLoading(true);
     try {

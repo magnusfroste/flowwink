@@ -20,6 +20,11 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   /** Drawn red. Read from the label when left out. */
   destructive?: boolean;
+  /**
+   * The way back. "Cancel" when left out ("Keep it" when the action is itself
+   * a cancellation). A page a visitor reads passes its own words, `t(...)`.
+   */
+  cancelLabel?: string;
 }
 
 export interface PendingConfirm extends Required<Omit<ConfirmOptions, "description">> {
@@ -52,6 +57,7 @@ export function confirmOptionsFrom(input: string | ConfirmOptions): Omit<Pending
     description,
     confirmLabel: label,
     destructive: o.destructive ?? TAKES_AWAY.test(label),
+    cancelLabel: o.cancelLabel ?? (/^cancel\b/i.test(label) ? "Keep it" : "Cancel"),
   };
 }
 

@@ -19,8 +19,9 @@ function walk(dir: string): string[] {
 }
 
 describe('ask in the site’s own dialog', () => {
-  it('the admin never asks with the browser’s confirm()', () => {
-    const offenders = [...walk(join(root, 'src/pages/admin')), ...walk(join(root, 'src/components/admin'))]
+  it('nothing on the site asks with the browser’s confirm() — the admin nor a visitor’s page', () => {
+    const offenders = walk(join(root, 'src'))
+      .filter((f) => !f.endsWith(join('lib', 'confirm-action.ts')))
       .filter((f) => /(^|[^\w.])(window\.)?confirm\(/m.test(readFileSync(f, 'utf8')))
       .map((f) => f.slice(root.length + 1));
     expect(offenders).toEqual([]);
@@ -32,12 +33,17 @@ describe('ask in the site’s own dialog', () => {
       description: 'This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
+      cancelLabel: 'Cancel',
     });
     expect(confirmOptionsFrom('Send invoice INV-1 to a@b.se?')).toMatchObject({ confirmLabel: 'Send', destructive: false });
     expect(confirmOptionsFrom('Proceed with the import?')).toMatchObject({ confirmLabel: 'Continue' });
     expect(confirmOptionsFrom({ title: 'Cancel early?', confirmLabel: 'Cancel early', destructive: true })).toMatchObject({
       confirmLabel: 'Cancel early',
       destructive: true,
+      cancelLabel: 'Keep it',
     });
+    // A visitor's page brings both buttons in its own language.
+    expect(confirmOptionsFrom({ title: 'Avsluta mötet för alla?', confirmLabel: 'Avsluta för alla', cancelLabel: 'Avbryt', destructive: true }))
+      .toMatchObject({ confirmLabel: 'Avsluta för alla', cancelLabel: 'Avbryt' });
   });
 });
