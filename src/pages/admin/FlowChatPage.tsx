@@ -125,6 +125,8 @@ export default function FlowChatPage() {
 
   return (
     <AdminLayout>
+      {/* The browser tab's name; the page's own heading is a question. */}
+      <span hidden data-tab-title="FlowChat" />
       <ChatShell
         icon={<Terminal className="h-4 w-4 text-primary" />}
         title="FlowChat"

@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Helmet } from 'react-helmet-async';
 import { format } from 'date-fns';
 import { Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Voicemail, PhoneCall, Settings as SettingsIcon, Headphones, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
@@ -641,7 +640,6 @@ export default function VoicePage() {
 
   return (
     <AdminLayout>
-      <Helmet><title>Voice · Admin</title></Helmet>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
