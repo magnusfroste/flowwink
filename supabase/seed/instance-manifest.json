@@ -3399,9 +3399,9 @@
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:eb148879fc8c697831503f95c8ef62b8f97fa0d3c43bec1bfa7399474e3bc5ad",
+      "shared_hash": "sha256:e9b9fc5e5141d62444f22cd29ebce600aa10fefd0a90865de5edf5f176c5ebd4",
       "functions": {
-        "agent-execute": "sha256:ef420c71e7eeab64c6e43c707b45589fc227c49ee749af3535188a1e5e7a5c98",
+        "agent-execute": "sha256:6f2bfc6d3ee831b094d3ebf3ae7d37e989e1c98e364871c8848c1ff0f825d0e5",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
