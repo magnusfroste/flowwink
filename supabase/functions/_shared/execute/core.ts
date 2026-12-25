@@ -1912,24 +1912,44 @@ async function executeModuleAction(
         return { error: 'email is required for add_lead' };
       }
       // Check if lead already exists
+      // The company the contact belongs to. The skill declared company_id and the insert
+      // left it out: a contact made for a company had none, and the agreement drafted for
+      // it printed the person's name as the customer company (Optic, 2026-12-24).
+      const rawCompany = (args as { company_id?: unknown }).company_id;
+      const companyId = typeof rawCompany === 'string' && rawCompany.trim() ? rawCompany.trim().toLowerCase() : null;
+      if (companyId) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(companyId)) {
+          return { error: 'company_id must be a company\'s id (a UUID) — find or create it with manage_company first.', code: 'INVALID_INPUT' };
+        }
+        const { data: company, error: companyErr } = await supabase.from('companies').select('id').eq('id', companyId).maybeSingle();
+        if (companyErr) throw new Error(`Company lookup failed: ${companyErr.message}`);
+        if (!company) return { error: `No company with id ${companyId} — find or create it with manage_company first.`, code: 'NOT_FOUND' };
+      }
       const { data: existing, error: existingErr } = await supabase.from('leads')
-        .select('id, email, status, name').eq('email', email).maybeSingle();
+        .select('id, email, status, name, company_id').eq('email', email).maybeSingle();
       if (existingErr) throw new Error(`Lead lookup failed: ${existingErr.message}`);
       if (existing) {
-        // Update existing lead with any new info
+        // Update existing lead with any new info. A company it already has is kept:
+        // moving a contact to another company is manage_leads update, a decision.
         const updates: Record<string, unknown> = {};
         if (name && name !== existing.name) updates.name = name;
         if (phone) updates.phone = phone;
+        if (companyId && !existing.company_id) updates.company_id = companyId;
         if (Object.keys(updates).length > 0) {
           await supabase.from('leads').update(updates).eq('id', existing.id);
         }
-        return { lead_id: existing.id, email: existing.email, status: existing.status, existing: true };
+        return {
+          lead_id: existing.id, email: existing.email, status: existing.status, existing: true,
+          company_id: (updates.company_id as string | undefined) ?? existing.company_id ?? null,
+          ...(companyId && existing.company_id && existing.company_id !== companyId
+            ? { note: 'The contact already belongs to another company, which was kept. Move it with manage_leads update company_id.' } : {}),
+        };
       }
       const { data, error } = await supabase.from('leads').insert({
-        email, name, source, phone,
+        email, name, source, phone, ...(companyId ? { company_id: companyId } : {}),
       }).select().single();
       if (error) throw new Error(`Lead insert failed: ${error.message}`);
-      return { lead_id: data.id, email: data.email, status: data.status, existing: false };
+      return { lead_id: data.id, email: data.email, status: data.status, existing: false, company_id: data.company_id ?? null };
     }
 
     case 'booking': {
@@ -8670,7 +8690,7 @@ function readGivenDealLines(args: Record<string, unknown>):
     if ('error' in read) {
       return { refusal: {
         error: read.error, code: 'INVALID_INPUT', retryable: true,
-        hint: 'A line: { description, qty, unit_price_cents, recurrence: one_time|month|year, product_id?, discount_pct? }. unit_price_cents is the price of ONE unit per period, excl. VAT, in minor units.',
+        hint: 'A line: { description, qty, unit_price_cents, recurrence: one_time|month|year, product_id?, variant_id?, discount_pct? }. unit_price_cents is the price of ONE unit per period, excl. VAT, in minor units.',
       } };
     }
     out.lines = read.lines;
@@ -15086,7 +15106,12 @@ async function executeDbAction(
         const publicUrl = origin ? `${origin}/quote/${data.accept_token}` : null;
         let emailSent = false;
         let emailError: string | undefined;
-        if (!publicUrl) {
+        // `email: false` issues the link and mails nobody — as manage_invoice send and
+        // send_contract_for_signature do. The quote ignored it and mailed the customer
+        // (Optic, 2026-12-24, while the process was being tested and nothing was to go out).
+        if ((a as { email?: unknown }).email === false) {
+          emailError = 'email: false was passed — no e-mail was sent.';
+        } else if (!publicUrl) {
           emailError = 'Public Site URL is not configured (Admin → Site Settings → General), so no link could be built and no e-mail was sent.';
         } else {
           try {
@@ -16266,8 +16291,14 @@ async function executeDbAction(
         if (readiness && readiness.ready === false) {
           const unresolved = (Array.isArray(readiness.blocking) ? readiness.blocking : [])
             .map((b: { part?: string; items?: string[] }) => `${b.part}: ${(b.items ?? []).join(', ')}`).join('; ');
+          // A refusal, not a failure: the skill works and the text is unfinished. As an
+          // `error` it was HANDLER_ERROR, and three unfinished agreements in a row would
+          // have quarantined the skill that sends every agreement (Optic, 2026-12-24).
           return {
-            error: `Contract ${readiness.contract_number ?? contract.id} is not ready to send for signature — unresolved: ${unresolved}. Fill them in (manage_contract update body_markdown / manage_contract_appendix update), attach what is missing (manage_contract_appendix create), then send again.`,
+            status: 'refused',
+            code: 'CONTRACT_NOT_READY',
+            retryable: false,
+            hint: `Contract ${readiness.contract_number ?? contract.id} is not ready to send for signature — unresolved: ${unresolved}. Fill them in (manage_contract update body_markdown / manage_contract_appendix update), attach what is missing (manage_contract_appendix create), then send again. A value that is the same for every customer belongs in the template (manage_contract_template update), not in each agreement.`,
             blocking: readiness.blocking,
             warnings: readiness.warnings,
           };
