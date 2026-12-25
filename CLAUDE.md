@@ -880,6 +880,16 @@ beside its payload, so an operator branches instead of guessing:
   an English id (`ip_address`); its label and choices are the product's text,
   translated with it (units `product.delivery_field.<key>[.option.<n>]`), and
   the portal shows them in the customer's language (`customerFactsInLanguage`).
+  **What is known at the order goes with the line (2026-12-25).** A field with
+  `known_at: order` is asked for on the deal line (`facts: {key: value}`, checked
+  by the row, `_delivery_fact_checked` — the one value rule), reaches the quote's
+  lines whole and, for a quote of table rows, is taken from the deal line of the
+  same product. The agreement keeps them per agreed line (`contracts.line_facts`,
+  `_agreed_line_facts`; `manage_contract create` takes `line_facts` and answers
+  `order_facts` with what is `missing`); the text prints `{{service.<key>}}` /
+  `{{line.<key>}}` and `{{service.details}}`, a required empty one as `[Label]`
+  (which holds the send); the service born from the line starts with them
+  (trigger `service_takes_its_line_facts`).
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

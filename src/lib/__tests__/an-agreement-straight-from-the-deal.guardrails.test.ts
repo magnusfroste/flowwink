@@ -97,7 +97,7 @@ describe('the deal follows its agreement', () => {
 
 describe('every way in', () => {
   it('an agent passes deal_id, and a deal that says nothing is refused in words', () => {
-    expect(core).toContain("'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'billing_interval', 'billing_interval_count']");
+    expect(core).toContain("'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'line_facts', 'billing_interval', 'billing_interval_count']");
     expect(core).toContain("[...CONTRACT_BILLING_FIELDS, 'quote_id', 'deal_id']");
     expect(core).toMatch(/This deal has no lines: there is nothing for the agreement to price, bill or deliver\.',\s+code: 'INVALID_INPUT'/);
     expect(read('src/lib/modules/contracts-module.ts')).toMatch(/deal_id: \{ type: 'string', description: 'On create: UUID of the deal this agreement is drafted straight from/);

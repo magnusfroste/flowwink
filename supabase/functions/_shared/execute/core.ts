@@ -16531,7 +16531,7 @@ async function executeDbAction(
           // deal_id without quote_id drafts the agreement straight from the deal: its lines are
           // the price table, the recurring fee and the services (2026-12-17).
           // billing_interval(_count) is said in the text too ({{billing_interval}}): it wins over the quote there as it does on the row.
-          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'billing_interval', 'billing_interval_count']) {
+          for (const k of ['title', 'start_date', 'end_date', 'value_cents', 'currency', 'quote_id', 'deal_id', 'company_id', 'org_number', 'counterparty_address', 'line_facts', 'billing_interval', 'billing_interval_count']) {
             if (a[k] !== undefined) overrides[k] = a[k];
           }
           if (a.deal_id && !a.quote_id) {
@@ -16573,6 +16573,10 @@ async function executeDbAction(
           const { data: ready, error: readyErr } = await supabase.rpc('_contract_signing_readiness', { p_contract_id: row?.contract_id });
           if (readyErr) console.warn(`[manage_contract] readiness of the new agreement was not read: ${readyErr.message}`);
           const undecided = [...new Set(((ready?.blocking ?? []) as Array<{ items?: string[] }>).flatMap((b) => b.items ?? []))];
+          // What each line's product says is known at the order, and what is still
+          // missing of it (2026-12-25): asked now, printed in the text, carried into the service.
+          const { data: orderFacts } = await supabase.rpc('contract_order_facts', { p_contract_id: row?.contract_id });
+          const factLines = Array.isArray(orderFacts?.lines) ? orderFacts.lines as Array<{ missing?: string[] }> : [];
           return {
             created: true, from_template: a.template_id, contract_id: row?.contract_id, title: row?.title, status: row?.status,
             // The agreement exists: a retry would make a second one.
@@ -16582,6 +16586,12 @@ async function executeDbAction(
             ...(undecided.length > 0 ? {
               undecided,
               undecided_hint: 'The text has open values and is not sent until they are decided. Ask the person; never guess one. Write them into the text with action update (body_markdown) on this contract_id; do not create the agreement again. Next time, pass the customer\'s org_number and counterparty_address on create: they go into the text and are kept on the company.',
+            } : {}),
+            ...(factLines.length > 0 ? {
+              order_facts: factLines,
+              ...(factLines.some((l) => (l.missing ?? []).length > 0) ? {
+                order_facts_hint: 'A line\'s product has fields known at the order that are still empty (missing). Ask the person; never guess one. Next time pass them on the deal line (facts: {key: value}) or on create (line_facts: {"<line number>": {key: value}}); they are printed in the text and the service starts with them.',
+              } : {}),
             } : {}),
           };
         }

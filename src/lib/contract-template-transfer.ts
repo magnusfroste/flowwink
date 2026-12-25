@@ -53,8 +53,8 @@ export const KNOWN_TOKENS = [
   'supplier.name', 'supplier.org_number', 'supplier.address', 'supplier.phone',
   'supplier.email', 'supplier.signatory', 'supplier.contact', 'supplier.contact_email',
   'terms_url', 'site_url', 'quote.lines',
-  'line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee',
-  'service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee',
+  'line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee', 'line.details',
+  'service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee', 'service.details',
 ] as const;
 
 type Token = (typeof KNOWN_TOKENS)[number];
@@ -66,9 +66,10 @@ export const TOKEN_GROUPS: { label: string; hint?: string; tokens: Token[] }[] =
     tokens: ['supplier.name', 'supplier.org_number', 'supplier.address', 'supplier.email', 'supplier.phone', 'supplier.signatory', 'supplier.contact', 'supplier.contact_email'] },
   { label: 'The agreement', tokens: ['contract.number', 'title', 'today', 'start_date', 'end_date', 'term', 'value', 'currency', 'billing_interval', 'terms_url', 'site_url'] },
   { label: 'A finished price table', hint: 'Every agreed line, with sums.', tokens: ['quote.lines'] },
-  { label: 'Your own table, one row per agreed line', hint: 'Write the row once; it is repeated for each line.',
-    tokens: ['line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee'] },
-  { label: 'The same, for recurring services only', tokens: ['service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee'] },
+  { label: 'Your own table, one row per agreed line',
+    hint: 'Write the row once; it is repeated for each line. Details prints the line\'s order fields ("Label: value"); one field is {{line.<its key>}}, the key as the product names it.',
+    tokens: ['line.number', 'line.name', 'line.quantity', 'line.one_time_fee', 'line.recurring_fee', 'line.details'] },
+  { label: 'The same, for recurring services only', tokens: ['service.number', 'service.name', 'service.quantity', 'service.one_time_fee', 'service.recurring_fee', 'service.details'] },
 ];
 
 export function buildBundle(templates: TransferableTemplate[]): TemplateBundle {
