@@ -11,6 +11,7 @@ import { ShippingRatesPanel } from '@/components/admin/shipping/ShippingRatesPan
 import { EmptyState } from '@/components/ui/empty-state';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { codeInWords } from '@/lib/code-in-words';
+import { orderNumber } from '@/lib/order-labels';
 
 interface Carrier { id: string; code: string; name: string; tracking_url_template: string | null; is_active: boolean; }
 interface Shipment { id: string; order_id: string; carrier_code: string | null; tracking_number: string | null; status: string; shipped_at: string | null; }
@@ -108,7 +109,7 @@ export default function ShippingPage() {
                     <TableRow key={s.id}>
                       <TableCell>
                         <Button asChild variant="link" size="sm" className="h-auto p-0 font-mono text-xs">
-                          <Link to={`/admin/orders/${s.order_id}`}>{s.order_id.slice(0, 8)}</Link>
+                          <Link to={`/admin/orders/${s.order_id}`}>{orderNumber(s.order_id)}</Link>
                         </Button>
                       </TableCell>
                       <TableCell>{s.carrier_code ?? '—'}</TableCell>

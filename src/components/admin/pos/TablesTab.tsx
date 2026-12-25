@@ -72,8 +72,8 @@ export function TablesTab({ registerId, currentSaleId }: Props) {
                     <Badge variant="outline" className="ml-auto capitalize">{codeInWords(t.status)}</Badge>
                   </div>
                   {t.current_sale_id && (
-                    <div className="text-[10px] font-mono text-muted-foreground truncate">
-                      sale {t.current_sale_id.slice(0, 8)}
+                    <div className="text-[10px] text-muted-foreground truncate">
+                      Sale open
                     </div>
                   )}
                   <div className="flex gap-1 pt-1">

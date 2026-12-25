@@ -255,7 +255,7 @@ export default function FixedAssetsPage() {
                       <TableHead>Period</TableHead>
                       <TableHead>Asset</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>JE</TableHead>
+                      <TableHead>Books</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -264,10 +264,10 @@ export default function FixedAssetsPage() {
                       return (
                         <TableRow key={e.id}>
                           <TableCell>{formatDate(e.period_date)}</TableCell>
-                          <TableCell>{asset?.name ?? e.asset_id.slice(0, 8)}</TableCell>
+                          <TableCell>{asset?.name ?? 'Asset'}</TableCell>
                           <TableCell className="text-right font-mono">{formatCurrency(e.amount_cents)}</TableCell>
-                          <TableCell className="font-mono text-xs text-muted-foreground">
-                            {e.journal_entry_id?.slice(0, 8) ?? '—'}
+                          <TableCell className="text-xs text-muted-foreground">
+                            {e.journal_entry_id ? 'Booked' : 'Not booked'}
                           </TableCell>
                         </TableRow>
                       );

@@ -19,6 +19,7 @@ import { InspectDialog, RefundDialog, type ReturnRow } from '@/components/admin/
 import { useReturnSteps } from '@/hooks/useReturnSteps';
 import { REASON_CODES, RETURN_STATUS_LABELS, canRefund, reasonLabel } from '@/lib/return-labels';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { orderNumber } from '@/lib/order-labels';
 
 const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   requested: 'outline', approved: 'secondary', received: 'secondary',
@@ -217,7 +218,7 @@ export default function ReturnsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">{r.orders?.customer_name || r.orders?.customer_email || '—'}</div>
-                        <div className="text-xs font-mono text-muted-foreground">{r.order_id.slice(0, 8)}</div>
+                        <div className="text-xs font-mono text-muted-foreground">{orderNumber(r.order_id)}</div>
                       </TableCell>
                       <TableCell className="max-w-xs">
                         <div className="space-y-0.5">
