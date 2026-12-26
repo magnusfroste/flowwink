@@ -56,6 +56,7 @@ import {
 } from '@/lib/cowork-attachments';
 import { supabase } from '@/integrations/supabase/client';
 import { StartVideoCallButton } from '@/components/meet/StartVideoCallButton';
+import { countOf } from '@/lib/count-words';
 
 const MAX_ATTACHMENTS = 5;
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -892,8 +893,8 @@ function CoworkComposer({
           >
             <Layers className="h-3 w-3" />
             {sources.length === ALL_WORKSPACE_SOURCES.length
-              ? `${ALL_WORKSPACE_SOURCES.length} sources`
-              : `${sources.length} of ${ALL_WORKSPACE_SOURCES.length} sources`}
+              ? `${countOf(ALL_WORKSPACE_SOURCES.length, 'source')}`
+              : `${sources.length} of ${countOf(ALL_WORKSPACE_SOURCES.length, 'source')}`}
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-60 p-2">

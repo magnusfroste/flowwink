@@ -31,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, FilePlus, ListChecks, CheckCircle2, Clock } from "lucide-react";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { addMonthsYmd } from '@/lib/calendar-date';
+import { countOf } from '@/lib/count-words';
 
 function statusBadge(s: EmploymentContract["status"]) {
   const map: Record<string, string> = {
@@ -185,7 +186,7 @@ function ApplyOnboardingButton({ employees }: { employees: any[] }) {
               <SelectTrigger><SelectValue placeholder="Select template" /></SelectTrigger>
               <SelectContent>
                 {templates?.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>{t.name} ({t.items.length} items)</SelectItem>
+                  <SelectItem key={t.id} value={t.id}>{t.name} ({countOf(t.items.length, 'item')})</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -363,7 +364,7 @@ export function ContractsPanel() {
                   {t.employment_type && <Badge variant="outline">{t.employment_type}</Badge>}
                 </div>
                 {t.description && <div className="text-xs text-muted-foreground mt-1">{t.description}</div>}
-                <div className="text-xs text-muted-foreground mt-1">{t.items.length} items</div>
+                <div className="text-xs text-muted-foreground mt-1">{countOf(t.items.length, 'item')}</div>
               </div>
             ))}
             {!onbTemplates?.length && <div className="text-sm text-muted-foreground">No templates</div>}

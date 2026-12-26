@@ -17,6 +17,7 @@ import { ImageCropper } from './ImageCropper';
 import { UnsplashConfigHint } from './UnsplashConfigHint';
 
 import { useToast } from '@/hooks/use-toast';
+import { countOf } from '@/lib/count-words';
 
 interface StorageFile {
   name: string;
@@ -253,7 +254,7 @@ export function MediaLibraryPicker({ open, onOpenChange, onSelect }: MediaLibrar
       onSelect(lastUploadedUrl);
       handleClose();
     } else {
-      toast({ title: 'Upload complete', description: `${imageFiles.length} images added to library` });
+      toast({ title: 'Upload complete', description: `${countOf(imageFiles.length, 'image')} added to library` });
       setActiveTab('library');
       setUploadingFiles([]);
       setUploadProgress({});

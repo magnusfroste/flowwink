@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { useUnifiedTimeline, type TimelineEvent } from '@/hooks/useUnifiedTimeline';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { codeInWords } from '@/lib/code-in-words';
+import { countOf } from '@/lib/count-words';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   Phone, Mail, Users, MessageSquare, FileText, MailOpen,
@@ -97,7 +98,7 @@ export function UnifiedTimeline({ leadId, email, bare = false }: UnifiedTimeline
       <CardHeader>
         <CardTitle className="text-base">Activity Timeline</CardTitle>
         <CardDescription>
-          All interactions across channels ({events.length} events)
+          All interactions across channels ({countOf(events.length, 'event')})
         </CardDescription>
       </CardHeader>
       <CardContent>{timeline}</CardContent>

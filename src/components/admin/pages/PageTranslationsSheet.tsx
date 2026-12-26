@@ -13,6 +13,7 @@ import { usePageOverlayRows, useTranslationSkill } from '@/hooks/usePageTranslat
 import { collectUnits, diffOverlay, type TranslationUnit } from '../../../../supabase/functions/_shared/i18n/translation-units';
 import type { ContentBlock, PageMeta } from '@/types/cms';
 import { cn } from '@/lib/utils';
+import { countOf } from '@/lib/count-words';
 
 interface PageTranslationsSheetProps {
   page: { id: string; slug: string; locale?: string | null; status: string };
@@ -112,7 +113,7 @@ export function PageTranslationsSheet({ page, title, meta, blocks, initialLocale
                 </Badge>
               </span>
               <span className="text-muted-foreground">
-                {diff.fresh.length} of {units.length} units fresh
+                {diff.fresh.length} of {countOf(units.length, 'unit')} fresh
                 {diff.stale.length ? ` · ${diff.stale.length} stale` : ''}
                 {diff.missing.length ? ` · ${diff.missing.length} missing` : ''}
               </span>

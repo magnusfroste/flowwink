@@ -46,6 +46,7 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useToast } from '@/hooks/use-toast';
 import { WebhookStats } from '@/components/admin/WebhookStats';
 import { confirmAction } from "@/lib/confirm-action";
+import { countOf } from '@/lib/count-words';
 
 export function WebhooksContent() {
   const { formatDateTime } = usePlatformFormat();
@@ -232,7 +233,7 @@ export function WebhooksContent() {
                         )}
                         {webhook.failure_count > 0 && (
                           <Badge variant="destructive" className="text-xs">
-                            {webhook.failure_count} errors
+                            {countOf(webhook.failure_count, 'error')}
                           </Badge>
                         )}
                         {webhook.secret && (

@@ -18,6 +18,7 @@ import {
   useInterviewAction, useInterviewInvitations, useInterviews, useInviteToInterview, useScheduleInterview,
   type InterviewRow,
 } from '@/hooks/useRecruitment';
+import { countOf } from '@/lib/count-words';
 
 const KINDS = [
   ['interview', 'Interview'], ['phone_screen', 'Phone screen'], ['technical', 'Technical'],
@@ -64,7 +65,7 @@ export function CandidateInterviewsCard({ applicationId, closed }: { application
         {openInvite && (
           <div className="flex items-center justify-between rounded-md border border-dashed border-border px-3 py-2">
             <span className="text-muted-foreground">
-              Waiting for the candidate to pick one of {openInvite.slots.length} times{openInvite.sent_at ? '' : ' (mail not sent)'}
+              Waiting for the candidate to pick one of {countOf(openInvite.slots.length, 'time')}{openInvite.sent_at ? '' : ' (mail not sent)'}
             </span>
             <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={() => copyInvite(openInvite.token)}><Copy className="h-3.5 w-3.5" /> Link</Button>
           </div>

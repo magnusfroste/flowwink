@@ -32,6 +32,7 @@ import { StarterTemplate } from '@/data/templates';
 import { importTemplateFromFile, parseTemplateJson, modifyTemplate, generateTemplateId, ImportResult } from '@/lib/template-importer';
 import { importTemplateFromZip, ZipExportProgress, ZipImportResult } from '@/lib/template-zip';
 import { cn } from '@/lib/utils';
+import { countOf } from '@/lib/count-words';
 
 interface TemplateImportDialogProps {
   trigger?: React.ReactNode;
@@ -390,7 +391,7 @@ export function TemplateImportDialog({ trigger, onImport }: TemplateImportDialog
                                   {editedTemplate.category}
                                 </Badge>
                                 <Badge variant="outline">
-                                  {editedTemplate.pages.length} pages
+                                  {countOf(editedTemplate.pages.length, 'page')}
                                 </Badge>
                               </div>
                             </div>

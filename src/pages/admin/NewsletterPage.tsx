@@ -30,6 +30,7 @@ import { businessToday } from '@/lib/platform-fallbacks';
 import { NEWSLETTER_FLOW_PRESETS, newsletterFlowConstraints, isNewsletterFlowKey, type NewsletterFlowKey } from '@/lib/newsletter-flows';
 import { codeInWords } from '@/lib/code-in-words';
 import { confirmAction } from "@/lib/confirm-action";
+import { countOf } from '@/lib/count-words';
 
 interface Subscriber {
   id: string;
@@ -354,7 +355,7 @@ export default function NewsletterPage() {
       const exportedCount = format === "json"
         ? Number((response.data as { total_count?: number } | null)?.total_count ?? 0)
         : Math.max(0, String(response.data ?? "").trim().split("\n").length - 1);
-      toast.success(`Exported ${exportedCount} subscribers`);
+      toast.success(`Exported ${countOf(exportedCount, 'subscriber')}`);
     } catch (error: any) {
       toast.error(error.message || "Export failed");
     }
@@ -562,7 +563,7 @@ export default function NewsletterPage() {
                         <TableCell>
                           {newsletter.sent_count > 0 && (
                             <span className="text-sm text-muted-foreground">
-                              {newsletter.sent_count} emails
+                              {countOf(newsletter.sent_count, 'email')}
                             </span>
                           )}
                           {/* The ledger's word, not the counter's: who carried it, and what
@@ -843,7 +844,7 @@ export default function NewsletterPage() {
                       <AlertDialogHeader>
                         <AlertDialogTitle>Delete All Subscriber Data?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          This will permanently delete all {subscribers.length} subscribers and their data.
+                          This will permanently delete all {countOf(subscribers.length, 'subscriber')} and their data.
                           This action cannot be undone and is typically used for GDPR compliance.
                         </AlertDialogDescription>
                       </AlertDialogHeader>

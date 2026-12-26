@@ -12,6 +12,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import type { TableBlockData, TableColumn } from '@/components/public/blocks/TableBlock';
+import { countOf } from '@/lib/count-words';
 
 interface TableBlockEditorProps {
   data: TableBlockData;
@@ -75,7 +76,7 @@ export function TableBlockEditor({ data, onChange, isEditing }: TableBlockEditor
     return (
       <div className="p-4 text-center text-muted-foreground">
         <p className="font-medium">{data.title || 'Table'}</p>
-        <p className="text-sm">{columns.length} columns, {rows.length} rows</p>
+        <p className="text-sm">{countOf(columns.length, 'column')}, {countOf(rows.length, 'row')}</p>
       </div>
     );
   }

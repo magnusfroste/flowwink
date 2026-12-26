@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { AccountingExportPayload } from '@/lib/locale-packs/types';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { countOf } from '@/lib/count-words';
 
 /**
  * Standardised accounting export — pluggable adapters per locale pack
@@ -176,7 +177,7 @@ export function ExportTab() {
       URL.revokeObjectURL(url);
       toast({
         title: 'Export ready',
-        description: `${adapter.label} — ${payload.entries.length} entries`,
+        description: `${adapter.label} — ${countOf(payload.entries.length, 'entry')}`,
       });
     } catch (e: any) {
       toast({

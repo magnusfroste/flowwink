@@ -26,6 +26,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { confirmAction } from "@/lib/confirm-action";
+import { countOf } from '@/lib/count-words';
 
 // ── CodeMirror theme (reused from CodeEditor) ────────────────────────────────
 
@@ -78,7 +79,7 @@ function ConfigKeyCard({ row }: { row: ConfigRow }) {
           )}
           <span className="text-xs font-mono font-medium truncate flex-1">{row.key}</span>
           <span className="text-[10px] text-muted-foreground shrink-0">
-            {Object.keys(row.value).length} keys
+            {countOf(Object.keys(row.value).length, 'key')}
           </span>
         </button>
       </CollapsibleTrigger>

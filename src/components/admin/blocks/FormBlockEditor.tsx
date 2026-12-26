@@ -50,6 +50,7 @@ import {
   Paperclip,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { countOf } from '@/lib/count-words';
 
 interface FormBlockEditorProps {
   data: FormBlockData;
@@ -455,7 +456,7 @@ export function FormBlockEditor({ data, onChange, isEditing }: FormBlockEditorPr
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <Label>Form Fields</Label>
-          <span className="text-xs text-muted-foreground">{data.fields.length} fields</span>
+          <span className="text-xs text-muted-foreground">{countOf(data.fields.length, 'field')}</span>
         </div>
 
         <DndContext

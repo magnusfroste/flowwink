@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useDocsPages, useSyncDocs } from '@/hooks/useDocs';
 import { DocsAuthoring } from '@/components/admin/docs/DocsAuthoring';
+import { countOf } from '@/lib/count-words';
 
 export default function DocsAdminPage() {
   const { data: pages = [], isLoading } = useDocsPages();
@@ -113,7 +114,7 @@ export default function DocsAdminPage() {
                 <CardDescription>
                   {isLoading
                     ? 'Loading…'
-                    : `${pages.length} pages across ${Object.keys(byCategory).length} categories`}
+                    : `${countOf(pages.length, 'page')} across ${countOf(Object.keys(byCategory).length, 'category')}`}
                 </CardDescription>
               </CardHeader>
               <CardContent>

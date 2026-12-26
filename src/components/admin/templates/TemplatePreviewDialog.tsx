@@ -31,6 +31,7 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { StarterTemplate } from '@/data/templates';
 import { cn } from '@/lib/utils';
+import { countOf } from '@/lib/count-words';
 
 export interface TemplateOverwriteOptions {
   pages: boolean;
@@ -355,8 +356,8 @@ export function TemplatePreviewDialog({
             <SettingRow
               icon={<FileText className="h-4 w-4" />}
               label="Pages"
-              templateValue={`${template.pages.length} pages`}
-              existingValue={`${existingContent.pagesCount} pages`}
+              templateValue={`${countOf(template.pages.length, 'page')}`}
+              existingValue={`${countOf(existingContent.pagesCount, 'page')}`}
               enabled={options.pages}
               onToggle={(v) => updateOption('pages', v)}
               hasExisting={existingContent.pagesCount > 0}
@@ -446,7 +447,7 @@ export function TemplatePreviewDialog({
             {!!template.kbCategories?.length && (
               <SettingRow
                 icon={<BookOpen className="h-4 w-4" />}
-                label={`Knowledge Base (${template.kbCategories.length} categories)`}
+                label={`Knowledge Base (${countOf(template.kbCategories.length, 'category')})`}
                 templateValue="Template articles"
                 existingValue={`${existingContent.kbCategoriesCount} existing`}
                 enabled={options.kbContent}
@@ -488,7 +489,7 @@ export function TemplatePreviewDialog({
             {existingContent.mediaCount > 0 && (
               <OptionRow
                 icon={<Trash2 className="h-4 w-4" />}
-                label={`Clear Media Library (${existingContent.mediaCount} files)`}
+                label={`Clear Media Library (${countOf(existingContent.mediaCount, 'file')})`}
                 description="Remove all existing files from the media library"
                 enabled={options.clearMedia}
                 onToggle={(v) => updateOption('clearMedia', v)}
@@ -501,7 +502,7 @@ export function TemplatePreviewDialog({
               <OptionRow
                 icon={<Download className="h-4 w-4" />}
                 label="Download Images to Media Library"
-                description={`Save ${templateImageCount} images locally instead of using external links`}
+                description={`Save ${countOf(templateImageCount, 'image')} locally instead of using external links`}
                 enabled={options.downloadImages}
                 onToggle={(v) => updateOption('downloadImages', v)}
               />
@@ -512,7 +513,7 @@ export function TemplatePreviewDialog({
               <OptionRow
                 icon={<Send className="h-4 w-4" />}
                 label="Publish Pages Immediately"
-                description={`Publish all ${template.pages.length} pages when creating the site`}
+                description={`Publish all ${countOf(template.pages.length, 'page')} when creating the site`}
                 enabled={options.publishPages}
                 onToggle={(v) => updateOption('publishPages', v)}
               />

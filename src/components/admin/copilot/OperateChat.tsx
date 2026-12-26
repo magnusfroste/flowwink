@@ -30,6 +30,7 @@ function presentAssistant(content: string): string {
     });
 }
 import type { AgentSkill } from '@/types/agent';
+import { countOf } from '@/lib/count-words';
 
 interface OperateChatProps {
   messages: OperateMessage[];
@@ -232,7 +233,7 @@ export function OperateChat({ messages, skills, isLoading, onSendMessage, onRese
           <ChatHero
             icon={<Terminal className="h-7 w-7 text-primary" strokeWidth={1.75} />}
             heading="What should I do?"
-            lead={<>I draft content, run skills, chain actions and report back — {skills.length} skills within reach. Attach a PDF, CSV or notes and I act on them.</>}
+            lead={<>I draft content, run skills, chain actions and report back — {countOf(skills.length, 'skill')} within reach. Attach a PDF, CSV or notes and I act on them.</>}
           >
             {composer(true)}
             <div className="flex flex-wrap gap-2 justify-center">

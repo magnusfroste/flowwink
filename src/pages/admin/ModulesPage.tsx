@@ -57,6 +57,7 @@ import instanceManifest from "../../../supabase/seed/instance-manifest.json";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
 import { useToast } from "@/hooks/use-toast";
 import '@/lib/module-bootstraps'; // Register all module bootstraps
+import { countOf } from '@/lib/count-words';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   FileText,
@@ -341,7 +342,7 @@ export default function ModulesPage() {
       const failed = results.filter((r) => !r.ok || r.value.errors.length > 0);
       if (failed.length > 0) {
         toast({
-          title: `Synced ${targets.length - failed.length}/${targets.length} modules — ${failed.length} had issues`,
+          title: `Synced ${targets.length - failed.length}/${countOf(targets.length, 'module')} — ${failed.length} had issues`,
           description: failed.slice(0, 3).map((r) => r.ok === false
             ? `${String(r.item)}: ${r.error instanceof Error ? r.error.message : 'failed'}`
             : `${String(r.item)}: ${r.value.errors[0] ?? 'errors'}`).join(' · '),

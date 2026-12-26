@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getBootstrapRegistry } from "@/lib/module-bootstrap";
 import { moduleRegistry } from "@/lib/module-registry";
 import type { ModulesSettings } from "@/hooks/useModules";
+import { countOf } from '@/lib/count-words';
 
 interface ModuleAutomationsSectionProps {
   moduleId: string;
@@ -149,7 +150,7 @@ export function ModuleAutomationsSection({ moduleId }: ModuleAutomationsSectionP
                       next {formatDistanceToNow(new Date(a.next_run_at), { addSuffix: true })}
                     </span>
                   )}
-                  <span>· {a.run_count} runs</span>
+                  <span>· {countOf(a.run_count, 'run')}</span>
                 </div>
                 {/*
                   A tick that found nothing to do no longer writes an activity

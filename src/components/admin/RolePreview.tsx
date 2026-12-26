@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import { ROLE_LABELS, type AppRole } from '@/types/cms';
+import { countOf } from '@/lib/count-words';
 
 // Operator roles only. `customer` lives in /account (customer portal) — previewing
 // it inside /admin would just render an empty admin shell. Use the "Open customer
@@ -48,7 +49,7 @@ export function RolePreviewSubmenu() {
     ? 'View as role…'
     : active.length === 1
       ? `Viewing as ${ROLE_LABELS[active[0]]}`
-      : `Viewing as ${active.length} roles`;
+      : `Viewing as ${countOf(active.length, 'role')}`;
 
   return (
     <DropdownMenuSub>

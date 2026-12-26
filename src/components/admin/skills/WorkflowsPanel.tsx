@@ -25,6 +25,7 @@ import {
 import { useWorkflows, useUpsertWorkflow, useToggleWorkflow, useDeleteWorkflow } from '@/hooks/useWorkflows';
 import { useSkills } from '@/hooks/useSkillHub';
 import type { AgentWorkflow, WorkflowStep } from '@/types/agent';
+import { countOf } from '@/lib/count-words';
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
@@ -132,7 +133,7 @@ function WorkflowCard({
               {workflow.trigger_type}
             </Badge>
             <Badge variant="secondary" className="text-[10px]">
-              {steps.length} steps
+              {countOf(steps.length, 'step')}
             </Badge>
           </div>
         </div>
@@ -165,7 +166,7 @@ function WorkflowCard({
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {workflow.run_count > 0
-              ? `${workflow.run_count} runs · last ${workflow.last_run_at ? formatDateTime(workflow.last_run_at, { year: undefined, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}`
+              ? `${countOf(workflow.run_count, 'run')} · last ${workflow.last_run_at ? formatDateTime(workflow.last_run_at, { year: undefined, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}`
               : 'Never run'}
           </span>
         </div>

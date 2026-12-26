@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useProjectSchedule, type GanttTask } from "@/hooks/useProjectSchedule";
 import { differenceInCalendarDays, parseISO, addDays, min, max } from "date-fns";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
+import { countOf } from '@/lib/count-words';
 
 const STATUS_BAR: Record<string, string> = {
   todo: "bg-muted",
@@ -167,7 +168,7 @@ export function ProjectGantt({ projectId }: { projectId: string }) {
           <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-500" /> Review</span>
           <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-600" /> Done</span>
           <span className="flex items-center gap-1"><span className="w-3 h-3 rotate-45 bg-primary" /> Milestone</span>
-          <span className="ml-auto"><Badge variant="outline">{data.tasks.length} tasks</Badge></span>
+          <span className="ml-auto"><Badge variant="outline">{countOf(data.tasks.length, 'task')}</Badge></span>
         </div>
       </CardContent>
     </Card>

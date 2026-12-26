@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useActivity, useApproveActivity } from '@/hooks/useSkillHub';
 import type { AgentActivity, AgentActivityStatus } from '@/types/agent';
+import { countOf } from '@/lib/count-words';
 
 const STATUS_DOT: Record<AgentActivityStatus, string> = {
   success: 'bg-emerald-500',
@@ -128,7 +129,7 @@ export function ExecutionTimeline({ filters }: { filters?: { status?: string; ag
               <div className="flex items-center gap-2 shrink-0">
                 {isChain && (
                   <Badge variant="secondary" className="text-[10px]">
-                    {group.entries.length} steps
+                    {countOf(group.entries.length, 'step')}
                   </Badge>
                 )}
                 {group.hasFailure && (

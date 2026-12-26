@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { ComposioAccountsList } from "@/components/admin/integrations/ComposioAccountsList";
 import { codeInWords } from '@/lib/code-in-words';
+import { countOf } from '@/lib/count-words';
 
 
 interface ComposioApp {
@@ -271,7 +272,7 @@ export function ComposioPanel() {
                     : '—'}
                 </span>
                 {diagnostic.api_key_fingerprint?.length ? (
-                  <span className="ml-1">({diagnostic.api_key_fingerprint.length} chars)</span>
+                  <span className="ml-1">({countOf(diagnostic.api_key_fingerprint.length, 'char')})</span>
                 ) : null}
                 <span className="ml-1">— compare with the key in the Composio dashboard.</span>
               </div>

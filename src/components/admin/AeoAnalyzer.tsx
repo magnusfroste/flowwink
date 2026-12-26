@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/collapsible';
 import { ContentBlock, PageMeta } from '@/types/cms';
 import { renderToHtml } from '@/lib/tiptap-utils';
+import { countOf } from '@/lib/count-words';
 
 interface AeoAnalyzerProps {
   title: string;
@@ -151,7 +152,7 @@ export function AeoAnalyzer({ title, blocks, meta, slug }: AeoAnalyzerProps) {
       id: 'faq-content',
       label: 'FAQ content',
       description: faqCount > 0 
-        ? `${faqCount} questions found (recommended: at least 3)` 
+        ? `${countOf(faqCount, 'question')} found (recommended: at least 3)` 
         : 'Add accordion block with frequently asked questions',
       action: hasFaq ? undefined : 'Add an Accordion block with 3+ Q&A items to this page',
       status: hasFaq ? 'pass' : (faqCount > 0 ? 'warn' : 'fail'),
@@ -168,7 +169,7 @@ export function AeoAnalyzer({ title, blocks, meta, slug }: AeoAnalyzerProps) {
     items.push({
       id: 'content-depth',
       label: 'Content depth',
-      description: `${wordCount} words (recommended: at least 300)`,
+      description: `${countOf(wordCount, 'word')} (recommended: at least 300)`,
       action: hasGoodContent ? undefined : 'Add more text content to this page (Text blocks)',
       status: hasGoodContent ? 'pass' : (wordCount >= 100 ? 'warn' : 'fail'),
       points: hasGoodContent ? 15 : (wordCount >= 100 ? 8 : 0),

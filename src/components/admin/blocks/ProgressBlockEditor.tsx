@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import type { ProgressBlockData, ProgressItem } from '@/components/public/blocks/ProgressBlock';
+import { countOf } from '@/lib/count-words';
 
 interface ProgressBlockEditorProps {
   data: ProgressBlockData;
@@ -49,7 +50,7 @@ export function ProgressBlockEditor({ data, onChange, isEditing }: ProgressBlock
     return (
       <div className="py-8 text-center text-muted-foreground">
         <div className="text-lg font-medium mb-2">{title || 'Progress Block'}</div>
-        <div className="text-sm">{items.length} progress items • {variant} variant</div>
+        <div className="text-sm">{countOf(items.length, 'progress item')} • {variant} variant</div>
       </div>
     );
   }

@@ -31,6 +31,7 @@ import {
   type AutomationFilters, type AutomationStateFilter,
 } from '@/lib/automation-filter';
 import type { AgentAutomation, AutomationTriggerType, AutomationExecutor } from '@/types/agent';
+import { countOf } from '@/lib/count-words';
 
 const triggerConfig: Record<AutomationTriggerType, { label: string; icon: typeof Timer; color: string }> = {
   cron: { label: 'Cron', icon: Timer, color: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
@@ -245,7 +246,7 @@ function AutomationCard({
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {automation.run_count > 0
-              ? `${automation.run_count} runs · last ${automation.last_triggered_at ? formatDateTime(automation.last_triggered_at, { year: undefined, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}`
+              ? `${countOf(automation.run_count, 'run')} · last ${automation.last_triggered_at ? formatDateTime(automation.last_triggered_at, { year: undefined, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}`
               : 'Never run'}
           </span>
         </div>

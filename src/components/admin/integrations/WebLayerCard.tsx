@@ -11,6 +11,7 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { logger } from '@/lib/logger';
 import type { WebCapability, WebProviderId } from '../../../../supabase/functions/_shared/web/order';
 import { useWebLayer } from '@/hooks/useWebLayer';
+import { countOf } from '@/lib/count-words';
 
 const CAP_LABEL: Record<WebCapability, { title: string; hint: string }> = {
   search: { title: 'Search', hint: 'A question → web results. The chat, Flowwork, FlowPilot and research skills.' },
@@ -53,7 +54,7 @@ export function WebLayerCard() {
     },
     onSuccess: (res, v) => {
       const ok = v.cap === 'search' ? (res.results?.length ?? 0) > 0 : !!res.content;
-      if (ok) toast.success(`${v.id}: answered${v.cap === 'search' ? ` with ${res.results?.length} results` : ` (${res.content?.length} characters)`}`);
+      if (ok) toast.success(`${v.id}: answered${v.cap === 'search' ? ` with ${countOf(res.results?.length, 'result')}` : ` (${countOf(res.content?.length, 'character')})`}`);
       else toast.error(`${v.id}: ${res.attempts?.[0]?.error ?? res.error ?? 'no answer'}`);
       qc.invalidateQueries({ queryKey: ['web-layer'] });
     },

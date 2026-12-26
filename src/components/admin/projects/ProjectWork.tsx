@@ -14,6 +14,7 @@ import { groupTasksByArea } from "@/lib/task-area";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, Clock, Circle, Pencil, Plus, X, Flame, ChevronRight } from "lucide-react";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 /*
  * A project's work: the board (three columns by status) and the areas (one
@@ -95,7 +96,7 @@ function TaskRow({
               )}
               {depth === 0 && subtasks.length > 0 && (
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-                  {doneCount}/{subtasks.length} subtasks
+                  {doneCount}/{countOf(subtasks.length, 'subtask')}
                 </Badge>
               )}
               {progress.total > 0 && (
@@ -398,7 +399,7 @@ export function TaskAreas({ projectId }: { projectId: string }) {
               </span>
               <span
                 className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                title={section.other ? "Tasks without an area" : `${section.done} of ${section.total} tasks done`}
+                title={section.other ? "Tasks without an area" : `${section.done} of ${countOf(section.total, 'task')} done`}
               >
                 {section.done}/{section.total} done
               </span>

@@ -44,6 +44,7 @@ import { format } from 'date-fns';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { toast } from 'sonner';
 import { filterInbox, isHandled, type HandledFilter } from '@/lib/form-inbox-filter';
+import { countOf } from '@/lib/count-words';
 
 interface FormSubmission {
   id: string;
@@ -244,7 +245,7 @@ export default function FormSubmissionsPage() {
     link.click();
     URL.revokeObjectURL(url);
 
-    toast.success(`Exported ${filteredSubmissions.length} submissions`);
+    toast.success(`Exported ${countOf(filteredSubmissions.length, 'submission')}`);
   };
 
   // Render data preview

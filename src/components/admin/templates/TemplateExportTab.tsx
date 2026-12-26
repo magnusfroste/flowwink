@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useTemplateExport } from '@/hooks/useTemplateExport';
 import { TemplateMetadata } from '@/lib/template-exporter';
+import { countOf } from '@/lib/count-words';
 
 const CATEGORY_OPTIONS = [
   { value: 'startup', label: 'Startup', icon: Rocket },
@@ -238,7 +239,7 @@ export function TemplateExportTab() {
                           {metadata.category}
                         </Badge>
                         <Badge variant="outline">
-                          {exportResult.template.pages.length} pages
+                          {countOf(exportResult.template.pages.length, 'page')}
                         </Badge>
                       </div>
                     </div>
