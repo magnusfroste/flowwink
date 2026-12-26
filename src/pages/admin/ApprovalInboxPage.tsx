@@ -18,6 +18,7 @@ import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { useFormatAmount } from '@/lib/format-currency';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface Request {
   id: string;
@@ -171,7 +172,7 @@ export function InboxSection() {
                 onCheckedChange={() => toggleOne(req.id)}
                 aria-label={`Select ${req.id}`}
               />
-              <Badge variant="outline" className="text-xs">{req.entity_type}</Badge>
+              <Badge variant="outline" className="text-xs">{codeInWords(req.entity_type)}</Badge>
               <span className="text-sm font-medium">{req.chain?.name ?? 'Chain'}</span>
               <Badge variant="secondary" className="text-xs">Step {req.current_step}</Badge>
               {req.amount_cents != null && (

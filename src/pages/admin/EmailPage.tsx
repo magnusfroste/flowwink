@@ -34,6 +34,7 @@ import {
   type EmailTemplate,
 } from '@/hooks/useEmailModule';
 import { liveFormat } from '@/lib/live-format';
+import { codeInWords } from '@/lib/code-in-words';
 
 export default function EmailPage() {
   const [searchParams] = useSearchParams();
@@ -547,7 +548,7 @@ function SuppressionsTab() {
                   {data!.map((s) => (
                     <TableRow key={s.email}>
                       <TableCell className="font-mono text-xs">{s.email}</TableCell>
-                      <TableCell><Badge variant="outline">{s.reason}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{codeInWords(s.reason)}</Badge></TableCell>
                       <TableCell className="text-sm text-muted-foreground">{formatDistanceToNow(new Date(s.created_at), { addSuffix: true })}</TableCell>
                       <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => remove.mutate(s.email)}>Remove</Button></TableCell>
                     </TableRow>

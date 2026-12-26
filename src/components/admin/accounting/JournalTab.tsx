@@ -15,6 +15,7 @@ import { JournalEntryDetail } from './JournalEntryDetail';
 import { JournalCsvActions } from './JournalCsvActions';
 import { cn } from '@/lib/utils';
 import { AccountingTabHeader } from './AccountingTabHeader';
+import { codeInWords } from '@/lib/code-in-words';
 
 const STATUS_STYLES: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -321,7 +322,7 @@ export function JournalTab() {
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono tabular-nums">{fmt(e.total_cents || 0)}</td>
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{e.source}</td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{codeInWords(e.source)}</td>
                       <td className="px-4 py-2.5">
                         {/* A reversed entry is still posted — it counts, and its
                             mirror cancels it. The badge says what happened to it

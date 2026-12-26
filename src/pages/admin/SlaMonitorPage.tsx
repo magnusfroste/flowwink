@@ -158,7 +158,7 @@ function PoliciesTab() {
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="capitalize">{p.entity_type}</Badge>
+                    <Badge variant="outline" className="capitalize">{codeInWords(p.entity_type)}</Badge>
                   </TableCell>
                   <TableCell className="capitalize">{p.metric.replace('_', ' ')}</TableCell>
                   <TableCell>{formatMinutes(p.threshold_minutes)}</TableCell>

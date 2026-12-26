@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 interface KbRevision {
   id: string;
@@ -76,7 +77,7 @@ export function KbVersionHistoryCard({ articleId }: { articleId: string }) {
         <div key={rev.id} className="flex items-center justify-between gap-2 text-[13px]">
           <div className="min-w-0">
             <span className="font-medium">v{rev.revision_no}</span>{" "}
-            <Badge variant="outline" className="text-xs">{rev.action}</Badge>
+            <Badge variant="outline" className="text-xs">{codeInWords(rev.action)}</Badge>
             <p className="truncate text-xs text-muted-foreground">
               {formatDateTime(rev.revised_at)} · {rev.answer_length} chars
             </p>

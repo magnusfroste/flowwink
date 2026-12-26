@@ -97,7 +97,7 @@ export function JournalEntryDetail({ entry, open, onOpenChange }: Props) {
             )}
             <div>
               <div className="text-muted-foreground uppercase tracking-wide text-[10px]">Source</div>
-              <div className="font-mono mt-0.5">{entry.source}</div>
+              <div className="mt-0.5">{codeInWords(entry.source)}</div>
             </div>
           </div>
 
@@ -170,7 +170,7 @@ function VerificationDocuments({ entryId }: { entryId: string }) {
               <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span className="truncate">{d.label || d.file_name || 'Document'}</span>
               <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground">
-                {d.source}
+                {codeInWords(d.source)}
               </span>
               {d.file_url && (
                 <a

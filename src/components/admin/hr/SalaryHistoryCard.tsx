@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useHrQuery } from "@/hooks/useHrOps";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
+import { codeInWords } from '@/lib/code-in-words';
 
 type HistoryRow = {
   id: string;
@@ -78,7 +79,7 @@ function HistoryTable({ employeeId, formatCurrency, formatDate }: {
                 <TableCell>{h.previous_cents != null ? formatCurrency(h.previous_cents, undefined, { maximumFractionDigits: 0 }) : "—"}</TableCell>
                 <TableCell className="font-medium">{formatCurrency(h.new_cents, undefined, { maximumFractionDigits: 0 })}</TableCell>
                 <TableCell>{h.change_pct != null ? `${h.change_pct > 0 ? "+" : ""}${h.change_pct} %` : "—"}</TableCell>
-                <TableCell><Badge variant={h.source === "revision" ? "default" : "secondary"}>{h.source}</Badge></TableCell>
+                <TableCell><Badge variant={h.source === "revision" ? "default" : "secondary"}>{codeInWords(h.source)}</Badge></TableCell>
                 <TableCell className="text-xs">{h.reason ?? h.revision_name ?? ""}</TableCell>
               </TableRow>
             ))}

@@ -9,6 +9,15 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **A stored code reads as words.** Some admin screens printed the database's own code where a person reads a word. They now print plain words:
+  - the journal's source column ("order_paid" → "Order paid", "invoice_issued" → "Invoice issued")
+  - what an approval is about ("purchase_order")
+  - a contact's source ("chat_widget")
+  - a salary row's origin ("revision")
+  - an e-mail suppression ("hard_bounce")
+  - a POS payment method, a bank transaction's source, an SLA's record type, a service order line's kind, a KB revision's action, and an exchange rate's source
+
+  A ratchet keeps new raw codes out of the admin. The machine room (HTTP methods, workflow triggers) keeps its codes.
 - **Things are named, not shown as the start of their id.**
   - A restaurant table read "sale 3fa8b2c1". It now says "Sale open".
   - The manufacturing feed showed who did a step as "9c1e0d42…", in the list and in the user filter. It now shows the person's name.

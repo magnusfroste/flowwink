@@ -14,6 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { History, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { codeInWords } from '@/lib/code-in-words';
 
 type CheckinLog = {
   id: string;
@@ -135,7 +136,7 @@ export function CheckinHistoryButton({
                           {formatDateTime(log.created_at)}
                         </div>
                         <Badge variant="outline" className="text-[10px] capitalize">
-                          {log.source}
+                          {codeInWords(log.source)}
                         </Badge>
                       </div>
 
