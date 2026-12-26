@@ -240,7 +240,9 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
-  // "Send invoice … to …?" is a native confirm: the person presses OK.
+  // "Send invoice … to …?" is asked in the site's own dialog since #1250, not
+  // the browser's: the person presses its Send. A native confirm left behind
+  // anywhere is still accepted, so the step reads the product either way.
   page.on('dialog', (d) => { void d.accept(); });
   const row = () => s.one<{ id: string; invoice_number: string; status: string; due_date: string | null; issue_date: string | null; customer_name: string | null; customer_email: string | null; total_cents: number; paid_amount_cents: number | null }>(
     `select i.id, i.invoice_number, i.status::text as status, i.due_date::text as due_date, i.issue_date::text as issue_date, i.customer_name, i.customer_email, i.total_cents, i.paid_amount_cents
@@ -276,6 +278,10 @@ async function invoiceByHand(s: Scenario, browser: Browser, cfg: StackConfig, ad
     if (!step.check('Save writes the line: 8 000 kr + 25 % VAT', !!saved, `invoices.total_cents is ${(await row())?.total_cents}`)) return step.result();
 
     await page.getByRole('button', { name: /^\s*send\s*$/i }).click();
+    const ask = page.getByRole('alertdialog');
+    const asked = await ask.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
+    step.check('Send asks before the customer is mailed, in the site\'s own dialog', asked, 'no confirmation dialog after Send');
+    if (asked) await ask.getByRole('button', { name: /^\s*send\s*$/i }).click();
     const sent = await until(row, (r) => r.status === 'sent');
     await snap(page, 'invoice-sent');
     if (!step.check('Send issues it', !!sent, `invoices.status is ${(await row())?.status}`)) return step.result();

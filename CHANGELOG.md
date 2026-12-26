@@ -8,6 +8,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 
 ## [Unreleased]
 
+### Fixed
+- **The staff path confirms in the site's own dialog.** Since #1250 the invoice's Send asks "Send invoice … to …?" in the site's dialog, not the browser's. The nightly staff path accepted only the browser's box, so its Send never went through. "Send issues it" stayed red two nights in a row and held back the fleet sync (#1258). The step now presses the dialog's Send and checks that it is asked.
+
 ### Changed
 - **Things are named, not shown as the start of their id.**
   - A restaurant table read "sale 3fa8b2c1". It now says "Sale open".
