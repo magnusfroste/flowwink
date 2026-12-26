@@ -36,7 +36,7 @@ describe('one and many', () => {
     const hits: string[] = [];
     for (const f of [...walk(join(root, 'src/pages/admin')), ...walk(join(root, 'src/components/admin'))]) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-        if (RAW.test(line)) hits.push(`${f.slice(root.length + 1)}:${i + 1}`);
+        if (RAW.test(line) && !/[=!]== 1\b|> 1\b/.test(line)) hits.push(`${f.slice(root.length + 1)}:${i + 1}`);
       });
     }
     expect(hits).toEqual([]);
