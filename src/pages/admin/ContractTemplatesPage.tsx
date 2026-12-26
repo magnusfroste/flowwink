@@ -51,6 +51,7 @@ import {
   TranslatePreviewButton,
 } from '@/components/admin/contracts/templates/TemplateParts';
 import { printTemplate } from '@/lib/contract-template-print';
+import { notesForPreview, noteText, stripTemplateComments } from '@/lib/template-comments';
 import { confirmAction } from "@/lib/confirm-action";
 
 /*
@@ -492,7 +493,7 @@ export default function ContractTemplatesPage() {
   const used = current ? usage[current.id] ?? 0 : 0;
   const body = shownVersion ? shownVersion.body_markdown : draft.body_markdown ?? '';
   /** The text opens with its own `# heading`: that is the document's title, not the name. */
-  const leadsWithHeading = /^\s*#\s+\S/.test(body);
+  const leadsWithHeading = /^\s*#\s+\S/.test(stripTemplateComments(body));
   const known = new Set(products.map((p) => p.name.trim().toLowerCase()));
   const unknownSections = products.length
     ? sectionProducts(draft.body_markdown || '').filter((n) => !known.has(n.toLowerCase()))
@@ -723,7 +724,19 @@ export default function ContractTemplatesPage() {
                     )}
                   >
                     {/* data-source-line on every block: Edit lands on the paragraph you were at. */}
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSourceLines]}>{body}</ReactMarkdown>
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      rehypePlugins={[rehypeSourceLines]}
+                      components={{
+                        // A note ({{!-- … --}}) is drawn dimmed: it is the template's, never the agreement's.
+                        code: ({ children, ...rest }) => {
+                          const note = noteText(String(children ?? ''));
+                          return note === null
+                            ? <code {...rest}>{children}</code>
+                            : <span data-template-note className="rounded bg-muted/60 px-1.5 py-0.5 text-[0.85em] italic text-muted-foreground">{note}</span>;
+                        },
+                      }}
+                    >{notesForPreview(body)}</ReactMarkdown>
                   </div>
                   </DocumentSheet>
                 ) : (

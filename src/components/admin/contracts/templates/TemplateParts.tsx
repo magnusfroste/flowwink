@@ -254,6 +254,12 @@ export function TemplateTokens() {
         around a part. It is in the agreement only when the deal has one of those products, and its rows are those
         products' lines. <code>{'{{^product Product C}}'}</code> does the opposite: only when the deal has none of them.
       </p>
+      <p className="font-medium text-foreground">Notes for colleagues</p>
+      <p>
+        <code>{'{{!-- … --}}'}</code> is a note: why a clause is worded so, where a value comes from, what to decide. It
+        may stand on its own lines or inside one, and run over several lines. It is never in the agreement, its
+        documents or the terms page; here it is shown dimmed. A token or a [bracket] inside a note is not read.
+      </p>
     </div>
   );
 }

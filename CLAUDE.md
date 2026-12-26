@@ -897,6 +897,13 @@ beside its payload, so an operator branches instead of guessing:
   that is exactly what the old facts render to; one a person edited is
   `left_as_written`. A sent agreement never changes: the service takes its
   details with `set_service_delivery_facts`.
+  **A note in a template is the template's (2026-12-27).** `{{!-- … --}}`, on
+  its own lines (they go with it, so a table stays whole) or inside one, over
+  several lines: never in the agreement, its documents or the terms page, and a
+  token or [bracket] inside it is not read. One rule, `_strip_template_comments`
+  (SQL) / `stripTemplateComments` (`src/lib/template-comments.ts`), asked by
+  every reader of a template's text; a new reader asks it too. The template page
+  draws notes dimmed. Templates are read by staff only.
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

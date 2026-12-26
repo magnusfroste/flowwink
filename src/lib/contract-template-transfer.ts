@@ -1,4 +1,5 @@
 import { homeCurrency } from '@/lib/platform-fallbacks';
+import { hasUnclosedNote, stripTemplateComments } from '@/lib/template-comments';
 /**
  * Contract template import/export — templates as portable files.
  *
@@ -165,16 +166,18 @@ export function parseBundle(raw: string): TemplateBundle {
  * markdown link, a checkbox, a footnote, or [HUVUDAVTALETS NUMMER].
  */
 export function openBrackets(body: string): string[] {
-  const found = body.match(/\[[^\][\n]{1,160}\](?!\()/g) ?? [];
+  const found = stripTemplateComments(body ?? '').match(/\[[^\][\n]{1,160}\](?!\()/g) ?? [];
   return [...new Set(found)].filter((b) => !/^\[(\s|x|X|\^.*)\]$/.test(b) && b !== '[HUVUDAVTALETS NUMMER]');
 }
 
 /** Every {{token}} in the body that the renderer will NOT fill. */
 export function unknownTokens(body: string): string[] {
   const seen = new Set<string>();
-  for (const m of (body ?? '').matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g)) {
+  const text = stripTemplateComments(body ?? '');
+  for (const m of text.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g)) {
     if (!(KNOWN_TOKENS as readonly string[]).includes(m[1])) seen.add(m[1]);
   }
+  if (hasUnclosedNote(text)) seen.add('!-- (a note that is never closed with --}})');
   return [...seen];
 }
 
@@ -185,7 +188,7 @@ export function unknownTokens(body: string): string[] {
  */
 export function sectionProducts(body: string): string[] {
   const names = new Set<string>();
-  for (const m of (body ?? '').matchAll(/\{\{\s*[#^]\s*product\s+([^}]*)\}\}/gi)) {
+  for (const m of stripTemplateComments(body ?? '').matchAll(/\{\{\s*[#^]\s*product\s+([^}]*)\}\}/gi)) {
     for (const n of m[1].split(/\s*[,|]\s*/)) if (n.trim()) names.add(n.trim());
   }
   return [...names];

@@ -14,6 +14,7 @@ export function printTemplate(t: { name: string; updated_at: string }, page: Doc
     <title>${t.name} — läskopia</title>
     <style>
       ${printPageCss(page)}
+      [data-template-note] { color: #666; font-style: italic; font-size: 0.85em; }
       body { font-family: Georgia, 'Times New Roman', serif; margin: 0; padding: 0; color: #111; line-height: 1.55; }
       @media screen { body { max-width: 44rem; margin: 2rem auto; padding: 0 1.5rem; } }
       .stamp { border: 2px solid #111; padding: .6rem 1rem; font-family: system-ui, sans-serif; font-size: .8rem; font-weight: 600; letter-spacing: .03em; margin-bottom: 2rem; }
