@@ -16590,7 +16590,7 @@ async function executeDbAction(
             ...(factLines.length > 0 ? {
               order_facts: factLines,
               ...(factLines.some((l) => (l.missing ?? []).length > 0) ? {
-                order_facts_hint: 'A line\'s product has fields known at the order that are still empty (missing). Ask the person; never guess one. Next time pass them on the deal line (facts: {key: value}) or on create (line_facts: {"<line number>": {key: value}}); they are printed in the text and the service starts with them.',
+                order_facts_hint: 'A line\'s product has fields known at the order that are still empty (missing). Ask the person; never guess one. Set them on this draft with set_contract_line_facts (the text is written again with them). Next time pass them on the deal line (facts: {key: value}) or on create (line_facts: {"<line number>": {key: value}}); they are printed in the text and the service starts with them.',
               } : {}),
             } : {}),
           };

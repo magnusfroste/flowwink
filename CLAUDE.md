@@ -890,6 +890,13 @@ beside its payload, so an operator branches instead of guessing:
   `{{line.<key>}}` and `{{service.details}}`, a required empty one as `[Label]`
   (which holds the send); the service born from the line starts with them
   (trigger `service_takes_its_line_facts`).
+  On a DRAFT they change with `set_contract_line_facts(contract, {"<line>": {key:
+  value}})` (2026-12-26; read `contract_order_facts`): the agreement's text and
+  its documents are written again from the template text as it stood at the
+  draft (`contract_template_versions`), on the draft's day — and only a text
+  that is exactly what the old facts render to; one a person edited is
+  `left_as_written`. A sent agreement never changes: the service takes its
+  details with `set_service_delivery_facts`.
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

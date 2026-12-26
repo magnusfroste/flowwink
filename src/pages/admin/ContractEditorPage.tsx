@@ -29,6 +29,7 @@ import { ContractObligationsPanel } from '@/components/admin/contracts/ContractO
 import { ContractBillingPanel } from '@/components/admin/contracts/ContractBillingPanel';
 import { DocumentsPanel } from '@/components/admin/documents/DocumentsPanel';
 import { ContractAppendicesPanel } from '@/components/admin/contracts/ContractAppendicesPanel';
+import { ContractOrderFactsPanel } from '@/components/admin/contracts/ContractOrderFactsPanel';
 import { SidePanel, type SidePanelSection } from '@/components/admin/side-panel/SidePanel';
 import { RecordTitleMenu } from '@/components/admin/side-panel/RecordTitleMenu';
 import { AgentWorkList } from '@/components/admin/crm/RecordAgentWork';
@@ -319,6 +320,8 @@ export default function ContractEditorPage() {
             )}
             {/* The paper it is printed on (Settings → Documents): the customer prints this text. */}
             <ContractMarkdownEditor
+              // Drawn again when the platform rewrites the text (an order fact saved on the draft).
+              key={contract.body_updated_at ?? 'body'}
               contractId={contract.id}
               initialMarkdown={contract.body_markdown ?? ''}
               readOnly={isLocked}
@@ -329,6 +332,8 @@ export default function ContractEditorPage() {
               This is the text the customer signs: the signing page shows exactly this, and so does an agent that reads the agreement.
             </p>
           </section>
+
+          <ContractOrderFactsPanel contractId={contract.id} isDraft={contract.status === 'draft'} />
 
           <ContractAppendicesPanel contractId={contract.id} />
 

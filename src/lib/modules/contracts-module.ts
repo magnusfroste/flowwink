@@ -214,6 +214,55 @@ const CONTRACT_SKILLS: SkillSeed[] = [
     instructions: 'Query active contracts where end_date is within the specified window. Group by urgency: critical (<7 days), warning (<30 days), notice (<90 days). For auto-renew contracts, check if renewal_notice_days has passed.',
   },
   {
+    name: 'set_contract_line_facts',
+    description: 'Fill in or change what a DRAFT agreement knows per line at the order — the fields its products define with known_at "order" (a hand-over point, a site, a model) — and write them into the agreement\'s text and its documents. Use when: a value is decided after the draft was made ("the hand-over point is ODF 3"), or manage_contract create answered order_facts with missing fields. NOT for: a sent or signed agreement (refused — give the service its details with set_service_delivery_facts), values known only at delivery such as an assigned IP (set_service_delivery_facts), defining the fields (manage_product delivery_fields).',
+    category: 'commerce',
+    handler: 'rpc:set_contract_line_facts',
+    scope: 'internal',
+    trust_level: 'notify',
+    tool_definition: {
+      type: 'function',
+      risk: 'low',
+      reversible: true,
+      reversal: 'set_contract_line_facts with the earlier value, or an empty value to clear the field',
+      function: {
+        name: 'set_contract_line_facts',
+        description: 'Merge order facts into a draft agreement\'s lines, by line number and field key; an empty value clears. Rewrites the texts that were not edited by hand.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_contract_id: { type: 'string', description: 'UUID of the draft agreement' },
+            p_line_facts: { type: 'object', description: '{"<agreed line number>": {field key: value}}, e.g. {"1": {"handover_point": "ODF 3, rack 2"}}. contract_order_facts lists the lines and their fields.' },
+          },
+          required: ['p_contract_id', 'p_line_facts'],
+        },
+      },
+    },
+    instructions: 'Read contract_order_facts first: it lists each agreed line whose product has fields known at the order, with each field\'s key, label, type and value, and what is missing. Pass only values a person gave; never guess one. Each value is checked by its type (an IP address, a date, a choice from the options). The answer says which texts were rewritten (rewritten) and which were left as written because a person had edited them since the draft was made (left_as_written): write the values into those by hand where they show [Label]. The services born from the signed agreement start with the values.',
+  },
+  {
+    name: 'contract_order_facts',
+    description: 'Read what an agreement knows per line at the order: each line whose product has delivery fields known at the order, with each field\'s value and what is still missing. Use when: before sending an agreement for signature, after manage_contract create, or to see what to ask the customer for. NOT for: a service\'s delivery details (service_delivery_facts), the agreement\'s text (get_contract_content).',
+    category: 'commerce',
+    handler: 'rpc:contract_order_facts',
+    scope: 'internal',
+    trust_level: 'auto',
+    tool_definition: {
+      type: 'function',
+      function: {
+        name: 'contract_order_facts',
+        description: 'The order facts of an agreement\'s lines: fields, values and what is missing.',
+        parameters: {
+          type: 'object',
+          properties: {
+            p_contract_id: { type: 'string', description: 'UUID of the agreement' },
+          },
+          required: ['p_contract_id'],
+        },
+      },
+    },
+  },
+  {
     name: 'create_service_from_contract',
     description: 'Create the service (subscription, provider "contract") that a SIGNED, active contract should have — the repair door for a contract whose signing did not produce one. Use when: a signed contract is missing from the customer\'s services/portal; after the 2026-09 fix, for contracts signed while service creation was failing. NOT for: unsigned or terminated contracts (refused), creating a subscription without a contract (create_manual_subscription), billing (generate_contract_invoice bills; the service never invoices itself). Idempotent: one service per recurring line of the contract\'s quote, made once; a second call returns the existing ones.',
     category: 'commerce',
