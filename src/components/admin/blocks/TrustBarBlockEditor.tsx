@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import type { TrustBarBlockData, TrustBarItem } from '@/components/public/blocks/TrustBarBlock';
+import { countOf } from '@/lib/count-words';
 
 const ICON_OPTIONS = [
   { value: 'truck', label: '🚚 Shipping' },
@@ -60,7 +61,7 @@ export function TrustBarBlockEditor({ data, onChange, isEditing }: TrustBarBlock
       <div className="p-4 text-center border-2 border-dashed rounded-lg bg-muted/30">
         <ShieldCheck className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
         <h3 className="font-medium">Trust Bar</h3>
-        <p className="text-xs text-muted-foreground">{items.length} items</p>
+        <p className="text-xs text-muted-foreground">{countOf(items.length, 'item')}</p>
       </div>
     );
   }

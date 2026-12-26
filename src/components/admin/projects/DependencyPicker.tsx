@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { countOf } from '@/lib/count-words';
 
 export interface PickableTask {
   id: string;
@@ -104,7 +105,7 @@ export function DependencyPicker({ taskId, projectId, tasks, projects, excludeId
                   <CommandGroup>
                     <CommandItem value="__other_projects__" onSelect={() => setOthersOpen(true)} className="text-muted-foreground">
                       <FolderOpen className="mr-2 h-3.5 w-3.5" />
-                      Other projects ({others.length} projects, {otherCount} tasks)
+                      Other projects ({countOf(others.length, 'project')}, {countOf(otherCount, 'task')})
                     </CommandItem>
                   </CommandGroup>
                 ) : (

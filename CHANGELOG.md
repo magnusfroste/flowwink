@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **A count is right for one.** About a hundred admin places printed a count beside a plural noun, so a list with a single row read "1 deals", "1 employees", "1 pages", "1 categories". `countOf(n, 'deal')` now words both: "1 deal", "3 deals". Covered: the pipeline tiles, payroll, imports and exports, the bulk dialogs and the toasts. A guard keeps the raw shape out of the admin.
 - **A stored code reads as words.** Some admin screens printed the database's own code where a person reads a word. They now print plain words:
   - the journal's source column ("order_paid" → "Order paid", "invoice_issued" → "Invoice issued")
   - what an approval is about ("purchase_order")

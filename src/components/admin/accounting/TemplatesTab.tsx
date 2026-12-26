@@ -46,6 +46,7 @@ import {
 import { cn } from '@/lib/utils';
 import { AccountingTabHeader } from './AccountingTabHeader';
 import { liveFormat } from '@/lib/live-format';
+import { countOf } from '@/lib/count-words';
 
 type SortKey = 'uses' | 'entries' | 'corrections' | 'last_used' | 'name';
 type SortDir = 'asc' | 'desc';
@@ -275,7 +276,7 @@ export function TemplatesTab() {
 
       {/* Summary */}
       <p className="text-xs text-muted-foreground">
-        {summary.total} templates · {summary.neverUsed} never used ·{' '}
+        {countOf(summary.total, 'template')} · {summary.neverUsed} never used ·{' '}
         <span className={summary.withCorrections > 0 ? 'text-warning' : ''}>
           {summary.withCorrections} with corrections
         </span>

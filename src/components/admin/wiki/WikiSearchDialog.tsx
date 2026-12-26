@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useWikiSearch, type WikiPageListItem } from '@/hooks/useWiki';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { parseWikiQuery, recentPages, tagsInUse } from '@/lib/wiki-tags';
+import { countOf } from '@/lib/count-words';
 
 function snippetAround(text: string, needle: string): string {
   if (!text || !needle) return '';
@@ -94,7 +95,7 @@ export function WikiSearchDialog({ open, onOpenChange, pages }: {
           )}
           <CommandList className="max-h-[420px]">
             <CommandEmpty>{isFetching ? 'Searching…' : 'No pages match.'}</CommandEmpty>
-            <CommandGroup heading={text.length >= 2 ? `${results.length} results` : tags.length ? 'Newest with these tags' : 'Recent'}>
+            <CommandGroup heading={text.length >= 2 ? `${countOf(results.length, 'result')}` : tags.length ? 'Newest with these tags' : 'Recent'}>
               {results.map((r) => (
                 <CommandItem key={r.slug} value={r.slug} onSelect={() => go(r.slug)} className="block py-2.5">
                   <div className="flex items-baseline justify-between gap-3">

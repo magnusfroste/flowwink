@@ -38,6 +38,7 @@ import { SavedResearchPicker } from './SavedResearchPicker';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
+import { countOf } from '@/lib/count-words';
 
 interface AIProposalDialogProps {
   open: boolean;
@@ -584,7 +585,7 @@ export function AIProposalDialog({ open, onOpenChange, onSuccess }: AIProposalDi
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
             <p className="text-lg font-medium">{progress || 'Generating content...'}</p>
             <p className="text-sm text-muted-foreground">
-              Creating optimized content for {selectedChannels.length} channels
+              Creating optimized content for {countOf(selectedChannels.length, 'channel')}
             </p>
           </div>
         )}

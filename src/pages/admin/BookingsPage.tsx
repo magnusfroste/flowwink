@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { CreateBookingDialog } from '@/components/admin/booking/CreateBookingDialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { BOOKING_STATUS_LABELS, canMarkNoShow } from '@/lib/booking-record';
+import { countOf } from '@/lib/count-words';
 
 const STATUS_LABELS = BOOKING_STATUS_LABELS;
 
@@ -469,7 +470,7 @@ export default function BookingsPage() {
                 </CardTitle>
                 {slots.total > 0 && (
                   <Badge variant="outline" className="text-xs">
-                    {slots.open} of {slots.total} slots open
+                    {slots.open} of {countOf(slots.total, 'slot')} open
                   </Badge>
                 )}
               </div>

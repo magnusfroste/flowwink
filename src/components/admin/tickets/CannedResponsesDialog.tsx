@@ -22,6 +22,7 @@ import {
   useCreateCannedResponse,
   useUpdateCannedResponse,
 } from "@/hooks/useCannedResponses";
+import { countOf } from '@/lib/count-words';
 
 interface FormState {
   id?: string;
@@ -122,7 +123,7 @@ export function CannedResponsesDialog() {
                       <div className="text-xs text-muted-foreground flex gap-2 mt-0.5">
                         {r.category && <span>{r.category}</span>}
                         {r.shortcut && <code className="bg-muted px-1 rounded">/{r.shortcut}</code>}
-                        <span>{r.usage_count} uses</span>
+                        <span>{countOf(r.usage_count, 'use')}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">

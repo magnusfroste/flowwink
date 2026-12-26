@@ -22,6 +22,7 @@ import {
   type ApprovalStatus, type TimeCategory, type TimeEntry,
 } from '@/hooks/useTimesheets';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 const APPROVAL_VARIANTS: Record<ApprovalStatus, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
   draft: { label: 'Draft', variant: 'outline' },
@@ -193,7 +194,7 @@ export function EntriesTab() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Entries</CardTitle>
-          <CardDescription>{entries.length} entries in range</CardDescription>
+          <CardDescription>{countOf(entries.length, 'entry')} in range</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -280,7 +281,7 @@ function SplitDialog({ entry, projects }: { entry: TimeEntry; projects: { id: st
     });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(`Split into ${rows.length} allocations`);
+    toast.success(`Split into ${countOf(rows.length, 'allocation')}`);
     setOpen(false);
     qc.invalidateQueries({ queryKey: ['time-entries'] });
   };

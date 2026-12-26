@@ -13,6 +13,7 @@ import { extractImagesFromTemplate } from '@/lib/image-extraction';
 import { TemplatePreviewDialog, TemplateOverwriteOptions } from '@/components/admin/templates/TemplatePreviewDialog';
 
 import { useTemplateInstaller } from '@/hooks/useTemplateInstaller';
+import { countOf } from '@/lib/count-words';
 
 interface InstallTemplateDialogProps {
   template: StarterTemplate | null;
@@ -88,7 +89,7 @@ export function InstallTemplateDialog({ template, open, onOpenChange }: InstallT
                 <div className="flex flex-wrap gap-3 text-sm">
                   <div className="flex items-center gap-1.5">
                     <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span>{template.pages.length} pages</span>
+                    <span>{countOf(template.pages.length, 'page')}</span>
                   </div>
                   {/* Module data (products, blog posts, KB articles) is seeded
                       per-module via /admin/modules → "Seed demo data", not by templates. */}
@@ -96,13 +97,13 @@ export function InstallTemplateDialog({ template, open, onOpenChange }: InstallT
                   {template.requiredModules && template.requiredModules.length > 0 && (
                     <div className="flex items-center gap-1.5">
                       <Puzzle className="h-4 w-4 text-muted-foreground" />
-                      <span>{template.requiredModules.length} modules</span>
+                      <span>{countOf(template.requiredModules.length, 'module')}</span>
                     </div>
                   )}
                   {templateImageInfo && templateImageInfo.uniqueUrls.length > 0 && (
                     <div className="flex items-center gap-1.5">
                       <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                      <span>{templateImageInfo.uniqueUrls.length} images</span>
+                      <span>{countOf(templateImageInfo.uniqueUrls.length, 'image')}</span>
                     </div>
                   )}
                   <div className="flex items-center gap-1.5">
@@ -176,7 +177,7 @@ export function InstallTemplateDialog({ template, open, onOpenChange }: InstallT
                 <div>
                   <h3 className="font-semibold">Template Installed!</h3>
                   <p className="text-sm text-muted-foreground">
-                    Created {template.pages.length} pages successfully.
+                    Created {countOf(template.pages.length, 'page')} successfully.
                   </p>
                 </div>
               </div>

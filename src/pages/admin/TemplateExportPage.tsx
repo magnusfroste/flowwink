@@ -44,6 +44,7 @@ import { TemplateMetadata } from '@/lib/template-exporter';
 import { TemplateImportDialog } from '@/components/admin/templates/TemplateImportDialog';
 import { StarterTemplate } from '@/data/templates';
 import { toast } from 'sonner';
+import { countOf } from '@/lib/count-words';
 
 const CATEGORY_OPTIONS = [
   { value: 'startup', label: 'Startup', icon: Rocket },
@@ -270,7 +271,7 @@ export default function TemplateExportPage() {
                             {metadata.category}
                           </Badge>
                           <Badge variant="outline">
-                            {exportResult.template.pages.length} pages
+                            {countOf(exportResult.template.pages.length, 'page')}
                           </Badge>
                         </div>
                       </div>

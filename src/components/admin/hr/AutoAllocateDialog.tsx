@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Wand2, AlertCircle } from "lucide-react";
+import { countOf } from '@/lib/count-words';
 
 type AllocationRow = {
   employee_id: string;
@@ -91,7 +92,7 @@ export function AutoAllocateDialog() {
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ["leave_allocations"] });
       qc.invalidateQueries({ queryKey: ["leave_balances"] });
-      toast.success(`Allocated vacation for ${data.length} employees`);
+      toast.success(`Allocated vacation for ${countOf(data.length, 'employee')}`);
       setOpen(false);
       setPreview(null);
     },

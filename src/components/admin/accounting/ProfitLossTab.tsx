@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronRight } from 'lucide-react';
 import { useFiscalYear } from './FiscalYearContext';
 import { AccountingTabHeader } from './AccountingTabHeader';
+import { countOf } from '@/lib/count-words';
 
 export function ProfitLossTab() {
   useAccountingRealtime();
@@ -133,7 +134,7 @@ function Section({
         <ChevronRight
           className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
         />
-        <span>{open ? 'Hide accounts' : `Show ${accounts.length} accounts`}</span>
+        <span>{open ? 'Hide accounts' : `Show ${countOf(accounts.length, 'account')}`}</span>
       </button>
       {open && (
         <div className="pl-6">

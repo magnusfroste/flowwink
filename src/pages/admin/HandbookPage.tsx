@@ -18,6 +18,7 @@ import {
   type HandbookConfig,
 } from '@/hooks/useHandbook';
 import ReactMarkdown from 'react-markdown';
+import { countOf } from '@/lib/count-words';
 
 export default function HandbookPage() {
   const { data: config } = useHandbookConfig();
@@ -55,7 +56,7 @@ export default function HandbookPage() {
             <div>
               <h1 className="font-serif text-2xl font-bold text-foreground">Handbook</h1>
               <p className="text-sm text-muted-foreground">
-                Documentation synced from GitHub — {chapters.length} chapters
+                Documentation synced from GitHub — {countOf(chapters.length, 'chapter')}
               </p>
             </div>
           </div>

@@ -20,6 +20,7 @@ import {
 import { useSkills, useToggleSkill, useToggleMcpExposed, useBulkToggleSkills, useUpsertSkill, useDeleteSkill } from '@/hooks/useSkillHub';
 import type { AgentSkill } from '@/types/agent';
 import { SkillEditorSheet } from '@/components/admin/skills/SkillEditorSheet';
+import { countOf } from '@/lib/count-words';
 
 const CATEGORY_TO_MODULES: Record<string, string[]> = {
   content: ['pages', 'blog', 'knowledgeBase', 'handbook', 'consultants', 'mediaLibrary', 'siteMigration'],
@@ -72,7 +73,7 @@ export function McpSkillsPanel() {
       if (failed.length) {
         toast.error(`Synced ${targets.length - failed.length}/${targets.length} — ${failed.length} had issues`);
       } else {
-        toast.success(`Synced skills from code (${targets.length} modules)`);
+        toast.success(`Synced skills from code (${countOf(targets.length, 'module')})`);
       }
       qc.invalidateQueries({ queryKey: ['agent-skills'] });
     } finally {

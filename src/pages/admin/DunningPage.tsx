@@ -26,6 +26,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { AlertTriangle, CheckCircle2, Clock, MoreHorizontal, Pause, Play, Play as PlayIcon, RefreshCw, XCircle, Zap } from 'lucide-react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 const STATUS_LABEL: Record<DunningStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
   active: { label: 'Active', variant: 'destructive' },
@@ -254,7 +255,7 @@ function SeqRow({
       <TableCell>
         <div className="text-sm">{STEP_LABELS[seq.current_step] ?? `Step ${seq.current_step}`}</div>
         {seq.attempt_count > 1 && (
-          <div className="text-xs text-muted-foreground">{seq.attempt_count} failures</div>
+          <div className="text-xs text-muted-foreground">{countOf(seq.attempt_count, 'failure')}</div>
         )}
       </TableCell>
       <TableCell><Badge variant={status.variant}>{status.label}</Badge></TableCell>

@@ -24,6 +24,7 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useReconciliationRules, useSaveReconciliationRule } from '@/hooks/useReconciliationRules';
 import { ReconciliationRulesPanel } from '@/components/admin/reconciliation/ReconciliationRulesPanel';
 import { useModuleAccess } from '@/hooks/useRoleModuleAccess';
+import { countOf } from '@/lib/count-words';
 
 type ProposalStatus = 'auto' | 'propose' | 'escalate';
 
@@ -291,7 +292,7 @@ export function EventsToBookTab() {
         </h1>
         {summary && (
           <p className="mt-2 text-sm text-muted-foreground">
-            {summary.total} events · {summary.auto} auto · {summary.propose} to review ·{' '}
+            {countOf(summary.total, 'event')} · {summary.auto} auto · {summary.propose} to review ·{' '}
             {summary.escalate} need template
           </p>
         )}

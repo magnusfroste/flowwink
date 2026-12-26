@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 interface TestResult {
   name: string;
@@ -122,7 +123,7 @@ export default function AutonomyTestSuitePage() {
       if (data.summary.failed === 0) {
         toast.success(`All ${data.summary.passed} tests passed in ${data.summary.duration_ms}ms`);
       } else {
-        toast.error(`${data.summary.failed} of ${data.summary.total} tests failed`);
+        toast.error(`${data.summary.failed} of ${countOf(data.summary.total, 'test')} failed`);
       }
     } catch (err: any) {
       toast.error(`Test run failed: ${err.message}`);

@@ -31,6 +31,7 @@ import { useChatPanels } from '@/components/admin/chat/useChatPanels';
 import { supabase } from '@/integrations/supabase/client';
 import type { WorkspaceSession } from '@/hooks/useWorkspaceSessions';
 import { codeInWords } from '@/lib/code-in-words';
+import { countOf } from '@/lib/count-words';
 
 export default function FlowChatPage() {
   // ?prompt= from the skill catalog's "Try in FlowChat": pre-filled, never auto-sent.
@@ -241,7 +242,7 @@ export default function FlowChatPage() {
               {
                 id: 'context',
                 title: 'Context',
-                meta: skillStats ? `${skillStats.exposed} skills` : `${skills.length} skills`,
+                meta: skillStats ? `${skillStats.exposed} skills` : `${countOf(skills.length, 'skill')}`,
                 content: (
                   <div className="space-y-1 text-muted-foreground">
                     <p>Operator — acts on your message with the skills of the modules that are on.</p>

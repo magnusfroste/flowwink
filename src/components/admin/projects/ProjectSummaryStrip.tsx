@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
 import { EMPTY_PROJECT_STATS, type Project, type ProjectTaskStats } from "@/hooks/useProjects";
+import { countOf } from '@/lib/count-words';
 
 function Metric({
   label,
@@ -66,7 +67,7 @@ export function ProjectSummaryStrip({
         <Metric
           label="Progress"
           value={`${s.progress}%`}
-          hint={s.total ? `${s.done} of ${s.total} tasks done` : "No tasks yet"}
+          hint={s.total ? `${s.done} of ${countOf(s.total, 'task')} done` : "No tasks yet"}
           tone={s.progress === 100 && s.total > 0 ? "success" : "default"}
         />
         <Metric label="Open" value={String(s.open)} hint={`${s.inProgress} in progress`} />

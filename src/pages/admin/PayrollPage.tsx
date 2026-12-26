@@ -20,6 +20,7 @@ import { PayslipDialog } from '@/components/payroll/PayslipDialog';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { homeCurrency, businessToday } from '@/lib/platform-fallbacks';
 import { codeInWords } from '@/lib/code-in-words';
+import { countOf } from '@/lib/count-words';
 
 interface PayrollRun {
   id: string;
@@ -376,7 +377,7 @@ function RunDetails({ run }: { run: PayrollRun }) {
     doc.text(`Payroll ${period} — per employee`, 14, 16);
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(`Status: ${run.status}    Currency: ${settings.default_currency}    ${sorted.length} employees`, 14, 22);
+    doc.text(`Status: ${run.status}    Currency: ${settings.default_currency}    ${countOf(sorted.length, 'employee')}`, 14, 22);
 
     autoTable(doc, {
       startY: 28,
@@ -421,7 +422,7 @@ function RunDetails({ run }: { run: PayrollRun }) {
             <div>
               <DialogTitle>Payroll {period} — per employee</DialogTitle>
               <div className="text-xs text-muted-foreground mt-1">
-                Status: <span className="capitalize">{codeInWords(run.status)}</span> · {sorted.length} employees
+                Status: <span className="capitalize">{codeInWords(run.status)}</span> · {countOf(sorted.length, 'employee')}
               </div>
             </div>
             <div className="flex gap-2 mr-6">
