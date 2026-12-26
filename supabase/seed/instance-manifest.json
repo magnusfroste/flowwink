@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261225090000",
-      "migrations_count": 846,
+      "migration_head": "20261225120000",
+      "migrations_count": 847,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3389,19 +3389,23 @@
         {
           "version": "20261225090000",
           "name": "affarsraden-bar-sin-variant"
+        },
+        {
+          "version": "20261225120000",
+          "name": "ordern-bar-leveransuppgifterna"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:4fd928e01e930b011ac332f6e55cef2f8563040c5493da696b9e5a06f59f7746",
+      "seed_hash": "sha256:86f66838393ba9c930be93fbdc620604b215e3dee419765125769d49568383e2",
       "skill_count": 698,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:e9b9fc5e5141d62444f22cd29ebce600aa10fefd0a90865de5edf5f176c5ebd4",
+      "shared_hash": "sha256:8ce7a79c0e2d195b730512742f190ab31702949f5544685ead968dd00de6decc",
       "functions": {
-        "agent-execute": "sha256:6f2bfc6d3ee831b094d3ebf3ae7d37e989e1c98e364871c8848c1ff0f825d0e5",
+        "agent-execute": "sha256:52e10ef7b3cf4360c58ccb9a76769d9683d88b8a956b49dfbb5c393551f955f0",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
