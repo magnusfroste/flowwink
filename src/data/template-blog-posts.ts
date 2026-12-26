@@ -434,7 +434,7 @@ export const flowwinkBlogPosts: TemplateBlogPost[] = [
           p('FlowPilot is not a chatbot. It is not an AI assistant. It is an autonomous digital operator inspired by the OpenClaw framework — designed to run your website, qualify your leads, publish your content, and learn from every interaction.'),
           h2('The Six Core Capabilities'),
           h3('1. Skill Engine'),
-          p('FlowPilot has 600+ skills out of the box — from writing blog posts to qualifying leads to sending newsletters. Each skill is a registered tool with defined inputs, outputs, and approval requirements. And FlowPilot can create new skills when it encounters novel situations.'),
+          p('FlowPilot has 700+ skills out of the box — from writing blog posts to qualifying leads to sending newsletters. Each skill is a registered tool with defined inputs, outputs, and approval requirements. And FlowPilot can create new skills when it encounters novel situations.'),
           h3('2. Persistent Memory'),
           p('Unlike stateless AI tools, FlowPilot remembers. It stores brand guidelines, user preferences, past decisions, and learned patterns in a structured memory system. Every interaction makes it smarter.'),
           h3('3. Objectives & Goals'),
@@ -560,7 +560,7 @@ export const flowwinkBlogPosts: TemplateBlogPost[] = [
   {
     title: 'Skill Engine: How FlowPilot Learns New Skills',
     slug: 'skill-engine-deep-dive-flowpilot-capabilities',
-    excerpt: 'FlowPilot ships with 600+ skills and can create new ones autonomously. Here is how the skill engine works — registration, routing, approval, and self-evolution.',
+    excerpt: 'FlowPilot ships with 700+ skills and can create new ones autonomously. Here is how the skill engine works — registration, routing, approval, and self-evolution.',
     featured_image: '/templates/blog/server-infrastructure.jpg',
     featured_image_alt: 'Connected network representing skill engine',
     content: [
@@ -920,7 +920,7 @@ export const flowwinkBlogPosts: TemplateBlogPost[] = [
             'OpenAI models receive skills as function-calling tool definitions',
             'Local models (via Ollama) use the same OpenAI-compatible format',
             'Connected agents (Claude, ChatGPT, Cursor, OpenClaw) receive the same skills as MCP tools',
-            'A 3-tool dispatch mode keeps an MCP client\'s context small while reaching all 600+ skills'
+            'A 3-tool dispatch mode keeps an MCP client\'s context small while reaching all 700+ skills'
           ),
           h2('Why This Matters'),
           p('The AI industry moves fast. Last year\'s dominant framework is this year\'s legacy. By abstracting skills from their invocation protocol, FlowPilot protects your investment. Your skills, your memory, your objectives — all survive framework changes.'),

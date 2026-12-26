@@ -91,7 +91,7 @@ FlowPilot enabled later: retroactive scan bootstraps all active modules.
        ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │                     FLOWPILOT (Autonomous Agent)                 │
-│  600+ skills · pgvector memory · heartbeat · self-healing · MCP  │
+│  700+ skills · pgvector memory · heartbeat · self-healing · MCP  │
 │  See FLOWPILOT.md for the agent's full architecture              │
 └──────────────────────────────────────────────────────────────────┘
 

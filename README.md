@@ -38,7 +38,7 @@ You set the direction. The operator runs the business. You choose which operator
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  FlowWink SaaS Platform  (always on, agent-agnostic)         │
-│  • 68 modules · 600+ MCP-exposed skills                      │
+│  • 68 modules · 700+ MCP-exposed skills                      │
 │  • Database + RLS · Automations · Event bus · Workflows      │
 │  • MCP server — the universal surface for any operator       │
 └──────────────────────────────────────────────────────────────┘
@@ -227,7 +227,7 @@ skill_pack_install("CRM Nurture Pack")       → lead_pipeline_review, deal_stal
 ## Connect your agent — MCP
 
 FlowWink speaks one open protocol, in both directions: **MCP (Model Context Protocol)**.
-600+ skills exposed as tools, resources like `flowwink://briefing`, a 3-tool dispatch
+700+ skills exposed as tools, resources like `flowwink://briefing`, a 3-tool dispatch
 mode (`search_skills` · `read_skill` · `execute_skill`) so a client's context stays
 small, and `?groups=marketing` to narrow to a department.
 
@@ -236,7 +236,7 @@ small, and `?groups=marketing` to narrow to a department.
 │  FlowWink   │◄──────────────▶│  The agents people bring  │
 │  Platform   │   tools/call   │  • Claude / Claude Code   │
 │ (modules +  │   resources    │  • ChatGPT · Cursor       │
-│  600+ skills)│               │  • OpenCode · Gemini      │
+│  700+ skills)│               │  • OpenCode · Gemini      │
 │  FlowPilot  │                │  • Copilot · Hermes       │
 │  built in   │                │  • OpenClaw               │
 └─────────────┘                └──────────────────────────┘
@@ -271,7 +271,7 @@ FlowWink follows the **OpenClaw** agentic architecture — composable layers wit
        ┌──────▼─────┐  ┌───────▼───────┐  ┌────────▼──────┐
        │   Skills    │  │   Heartbeat   │  │   Workflows   │
        │             │  │               │  │               │
-       │ 600+ skills  │  │ 7-step loop   │  │ DAG chains    │
+       │ 700+ skills  │  │ 7-step loop   │  │ DAG chains    │
        │ Skill Packs │  │ Self-healing  │  │ Conditions    │
        │ Connected   │  │ Outcome eval  │  │ Template vars │
        └─────────────┘  └───────────────┘  └───────────────┘

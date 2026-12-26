@@ -30,7 +30,7 @@ export const demoCompanyTemplate: StarterTemplate = {
   description: 'Public demo stage for FlowWink. Static set + daily reset/seed of dynamic data so visitors can watch FlowPilot operate a live business.',
   category: 'platform',
   icon: 'CirclePlay',
-  tagline: 'A live business you can poke at — or download and run your own with 600+ MCP skills.',
+  tagline: 'A live business you can poke at — or download and run your own with 700+ MCP skills.',
   aiChatPosition: 'Demo concierge — explains what FlowPilot is doing in real time',
   demoIdentity: {
     company_name: 'FlowWink Demo',
@@ -40,7 +40,7 @@ export const demoCompanyTemplate: StarterTemplate = {
     services: [
       { name: 'Live sandbox', description: 'Full admin access to a running business: sign in, change anything, connect your own agent. Nothing you do survives the nightly reset.' },
       { name: 'Connect your own agent', description: 'Claude, ChatGPT, Cursor or Hermes connect over MCP with one key, act as the person who created it, and sign everything they write.' },
-      { name: 'Self-hosted FlowWink', description: 'The same platform runs on your own infrastructure — 68 modules and 600+ skills, with your own AI provider or a local model.' },
+      { name: 'Self-hosted FlowWink', description: 'The same platform runs on your own infrastructure — 68 modules and 700+ skills, with your own AI provider or a local model.' },
     ],
     differentiators: [
       { name: 'Agents are first-class users', description: 'Every skill a human can reach in the admin is reachable by an agent, under the same permissions, with the agent named in the log.' },
@@ -63,7 +63,7 @@ export const demoCompanyTemplate: StarterTemplate = {
       showInMenu: true,
       meta: {
         seoTitle: 'FlowWink Demo — Watch an autonomous business operate live',
-        description: 'A public FlowWink instance running a fictional company. 68 modules and 600+ MCP-exposed skills. Bring your own OpenClaw or Hermes agent and start running your business.',
+        description: 'A public FlowWink instance running a fictional company. 68 modules and 700+ MCP-exposed skills. Bring your own OpenClaw or Hermes agent and start running your business.',
         showTitle: false,
         titleAlignment: 'center',
       },
@@ -72,7 +72,7 @@ export const demoCompanyTemplate: StarterTemplate = {
           id: 'announcement-demo',
           type: 'announcement-bar',
           data: {
-            message: '⚡ Live demo — 68 modules, 600+ MCP skills. Login: demo@flowwink.com / demo1234',
+            message: '⚡ Live demo — 68 modules, 700+ MCP skills. Login: demo@flowwink.com / demo1234',
             linkText: 'Open admin',
             linkUrl: '/auth',
             variant: 'gradient',
@@ -144,7 +144,7 @@ export const demoCompanyTemplate: StarterTemplate = {
             content: { type: 'doc', content: [
               { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'What the daily cron actually does' }] },
               { type: 'paragraph', content: [{ type: 'text', text: 'Every night at 03:00 UTC one job does both halves: the instance is destroyed and rebuilt — all content and transactions wiped, extra accounts removed, the shared admin password restored, this template reinstalled — and then a fresh business scenario is staged: leads, quotes, orders, expenses. The demo wakes up clean AND alive. Build anything, break anything: nothing you do survives the night, and that is the point.' }] },
-              { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Built for agents — 600+ MCP skills' }] },
+              { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Built for agents — 700+ MCP skills' }] },
               { type: 'paragraph', content: [{ type: 'text', text: 'FlowWink exposes every module as MCP tools. Leads, quotes, invoices, expenses, stock, projects, timesheets — all callable by an external agent. Connect OpenClaw, Hermes, or any MCP-compatible operator and let it run your business autonomously.' }] },
               { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Wiped & re-seeded every day' }] },
               { type: 'bulletList', content: [
@@ -238,7 +238,7 @@ export const demoCompanyTemplate: StarterTemplate = {
           type: 'hero',
           data: {
             title: 'A live business, reset every day.',
-            subtitle: 'This is the same FlowWink you would self-host — 68 modules and 600+ MCP skills. Connect your own agent and let it run the business.',
+            subtitle: 'This is the same FlowWink you would self-host — 68 modules and 700+ MCP skills. Connect your own agent and let it run the business.',
             backgroundType: 'image',
             backgroundImage: '/templates/hero/data-abstract.jpg',
             overlayOpacity: 65,
@@ -264,7 +264,7 @@ export const demoCompanyTemplate: StarterTemplate = {
           type: 'features',
           data: {
             title: 'Think of it as two layers',
-            subtitle: 'One layer is the website and shop you set up once. The other is 600+ MCP skills across 68 modules that your agent — FlowPilot, OpenClaw, Hermes, or any MCP client — can call to run the business. We reset the operational data every day so the next visitor sees a fresh stage.',
+            subtitle: 'One layer is the website and shop you set up once. The other is 700+ MCP skills across 68 modules that your agent — FlowPilot, OpenClaw, Hermes, or any MCP client — can call to run the business. We reset the operational data every day so the next visitor sees a fresh stage.',
             features: [
               {
                 id: 'layer-static',
@@ -326,7 +326,7 @@ export const demoCompanyTemplate: StarterTemplate = {
     landingPageEnabled: true,
     widgetPosition: 'bottom-right',
     welcomeMessage: 'Hi! This is a public demo. Ask me what FlowPilot is doing — or sign in (demo@flowwink.com / demo1234) and poke around.',
-    systemPrompt: 'You are the concierge for a public FlowWink demo. Explain what FlowPilot does, mention that FlowWink exposes 600+ MCP skills across 68 modules, and that users can connect their own OpenClaw or Hermes agent. Mention that data resets daily, and never claim emails were actually sent.',
+    systemPrompt: 'You are the concierge for a public FlowWink demo. Explain what FlowPilot does, mention that FlowWink exposes 700+ MCP skills across 68 modules, and that users can connect their own OpenClaw or Hermes agent. Mention that data resets daily, and never claim emails were actually sent.',
     suggestedPrompts: [
       'What does FlowPilot do here?',
       'How often does this demo reset?',
@@ -344,7 +344,7 @@ export const demoCompanyTemplate: StarterTemplate = {
   seoSettings: {
     siteTitle: 'FlowWink Demo',
     titleTemplate: '%s | FlowWink Demo',
-    defaultDescription: 'A public FlowWink instance running a fictional company. 68 modules and 600+ MCP-exposed skills. Connect your own OpenClaw or Hermes agent and let it run your business.',
+    defaultDescription: 'A public FlowWink instance running a fictional company. 68 modules and 700+ MCP-exposed skills. Connect your own OpenClaw or Hermes agent and let it run your business.',
     robotsIndex: true,
     robotsFollow: true,
   },
