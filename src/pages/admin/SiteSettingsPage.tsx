@@ -62,6 +62,7 @@ import { cn } from '@/lib/utils';
 import { ChevronsUpDown, Check as CheckIcon } from 'lucide-react';
 import { usePages } from '@/hooks/usePages';
 import { DocumentPageCard } from '@/components/admin/settings/DocumentPageCard';
+import { countOf } from '@/lib/count-words';
 
 
 function EnvironmentInfoCard() {
@@ -1274,7 +1275,7 @@ export default function SiteSettingsPage() {
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground ml-6">
-                          {isActive ? `${charCount} characters` : 'No scripts'}
+                          {isActive ? `${countOf(charCount, 'character')}` : 'No scripts'}
                         </p>
                       </div>
                     );

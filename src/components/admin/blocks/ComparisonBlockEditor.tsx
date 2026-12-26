@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Trash2, GripVertical, Check, X } from 'lucide-react';
 import { ComparisonBlockData, ComparisonProduct, ComparisonFeature } from '@/types/cms';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { countOf } from '@/lib/count-words';
 
 interface ComparisonBlockEditorProps {
   data: ComparisonBlockData;
@@ -106,7 +107,7 @@ export function ComparisonBlockEditor({ data, onChange, isEditing }: ComparisonB
           {data.subtitle && <p className="text-muted-foreground mt-1">{data.subtitle}</p>}
         </div>
         <div className="text-center text-muted-foreground">
-          {products.length} plans × {features.length} features
+          {countOf(products.length, 'plan')} × {countOf(features.length, 'feature')}
         </div>
       </div>
     );

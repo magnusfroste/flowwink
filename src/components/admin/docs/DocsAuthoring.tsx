@@ -19,6 +19,7 @@ import {
   useDocsPages, useManageDocsPage, useDocsPageVersions, type DocsPage,
 } from '@/hooks/useDocs';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 /** In-app docs authoring: create/edit/delete app-authored pages + version history. */
 export function DocsAuthoring() {
@@ -267,7 +268,7 @@ function VersionHistoryDialog({
                       v{v.version_no} · <span className="font-normal truncate">{v.title}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDateTime(v.created_at)} · {v.content.length} chars
+                      {formatDateTime(v.created_at)} · {countOf(v.content.length, 'char')}
                     </div>
                   </div>
                   <Button

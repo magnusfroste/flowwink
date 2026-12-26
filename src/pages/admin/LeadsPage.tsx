@@ -44,6 +44,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadDemoDataButton } from '@/components/admin/LoadDemoDataButton';
 import { useTabParam } from '@/hooks/useTabParam';
 import { confirmAction } from "@/lib/confirm-action";
+import { countOf } from '@/lib/count-words';
 
 export default function LeadsPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -328,7 +329,7 @@ export default function LeadsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">Proposal</p>
                   <p className="font-medium">{formatCurrency(dealStats.proposal.value)}</p>
-                  <p className="text-xs text-muted-foreground">{dealStats.proposal.count} deals</p>
+                  <p className="text-xs text-muted-foreground">{countOf(dealStats.proposal.count, 'deal')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -336,7 +337,7 @@ export default function LeadsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">Negotiation</p>
                   <p className="font-medium">{formatCurrency(dealStats.negotiation.value)}</p>
-                  <p className="text-xs text-muted-foreground">{dealStats.negotiation.count} deals</p>
+                  <p className="text-xs text-muted-foreground">{countOf(dealStats.negotiation.count, 'deal')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -344,7 +345,7 @@ export default function LeadsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">Won</p>
                   <p className="font-medium">{formatCurrency(dealStats.closed_won.value)}</p>
-                  <p className="text-xs text-muted-foreground">{dealStats.closed_won.count} deals</p>
+                  <p className="text-xs text-muted-foreground">{countOf(dealStats.closed_won.count, 'deal')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -352,7 +353,7 @@ export default function LeadsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">Lost</p>
                   <p className="font-medium">{formatCurrency(dealStats.closed_lost.value)}</p>
-                  <p className="text-xs text-muted-foreground">{dealStats.closed_lost.count} deals</p>
+                  <p className="text-xs text-muted-foreground">{countOf(dealStats.closed_lost.count, 'deal')}</p>
                 </div>
               </div>
             </div>
@@ -604,7 +605,7 @@ export default function LeadsPage() {
                     size="sm"
                     disabled={deleteAllProspects.isPending}
                     onClick={async () => {
-                      if (await confirmAction(`Delete all ${prospects.length} prospects? This cannot be undone.`)) {
+                      if (await confirmAction(`Delete all ${countOf(prospects.length, 'prospect')}? This cannot be undone.`)) {
                         deleteAllProspects.mutate();
                       }
                     }}

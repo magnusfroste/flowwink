@@ -27,6 +27,7 @@ import { useCreateJournalEntry, useJournals } from '@/hooks/useAccounting';
 import { useQueryClient } from '@tanstack/react-query';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { parseAmountToCents } from '../../../../supabase/functions/_shared/reconciliation/bank-csv';
+import { countOf } from '@/lib/count-words';
 
 /**
  * Discreet CSV import/export for journal entries.
@@ -173,7 +174,7 @@ export function JournalCsvActions({
       a.download = `journal-entries-${businessToday()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: 'Exported', description: `${rows.length} rows` });
+      toast({ title: 'Exported', description: `${countOf(rows.length, 'row')}` });
     } catch (err: any) {
       toast({ title: 'Export failed', description: err.message, variant: 'destructive' });
     } finally {

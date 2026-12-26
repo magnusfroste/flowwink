@@ -21,6 +21,7 @@ import {
   type Testimonial,
 } from "@/hooks/useCompanyInsights";
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 export default function CompanyInsightsPage() {
   const { formatDateTime } = usePlatformFormat();
@@ -516,7 +517,7 @@ export default function CompanyInsightsPage() {
                             <p className="text-xs text-muted-foreground">
                               {entry.fields_updated.length === 0
                                 ? "No new fields — all data already present"
-                                : `${entry.fields_updated.length} fields updated: ${entry.fields_updated.join(", ")}`
+                                : `${countOf(entry.fields_updated.length, 'field')} updated: ${entry.fields_updated.join(", ")}`
                               }
                             </p>
                           </div>
@@ -630,7 +631,7 @@ function AgentViewCard({ profile, isDirty }: { profile: CompanyProfile; isDirty:
             </pre>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="text-xs">~{approxTokens} tokens</Badge>
-              <Badge variant="outline" className="text-xs">{preview.fields.length} fields emitted</Badge>
+              <Badge variant="outline" className="text-xs">{countOf(preview.fields.length, 'field')} emitted</Badge>
               <p className="text-xs text-muted-foreground">
                 Empty fields are omitted entirely — a hole here is a hole in every generated page and chat answer.
               </p>

@@ -10,6 +10,7 @@ import {
   type OnboardingChecklist,
 } from "@/hooks/useOnboarding";
 import { usePlatformFormat } from "@/hooks/usePlatformFormat";
+import { countOf } from '@/lib/count-words';
 
 interface Props {
   employeeId: string;
@@ -66,7 +67,7 @@ export function OnboardingPanel({ employeeId, startDate, compact = false }: Prop
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={overall.pct === 100 ? "default" : "secondary"}>
-            {overall.done}/{overall.total} steps
+            {overall.done}/{countOf(overall.total, 'step')}
           </Badge>
           <span className="text-sm font-medium tabular-nums">{overall.pct}%</span>
         </div>

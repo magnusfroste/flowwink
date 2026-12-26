@@ -23,6 +23,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { callSkill } from '@/lib/call-skill';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 interface GmailStatus {
   connected: boolean;
@@ -257,7 +258,7 @@ export function GmailIntegrationCard() {
                 <p className="text-sm font-medium">{status?.email}</p>
                 {status?.last_scan && (
                   <p className="text-xs text-muted-foreground">
-                    Last scan: {formatDateTime(status.last_scan.scanned_at)} · {status.last_scan.signal_count} signals
+                    Last scan: {formatDateTime(status.last_scan.scanned_at)} · {countOf(status.last_scan.signal_count, 'signal')}
                   </p>
                 )}
               </div>

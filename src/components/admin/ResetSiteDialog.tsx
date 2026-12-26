@@ -34,6 +34,7 @@ import {
 import { getAllModuleOwnership, wipeModulesData, countModuleRows } from '@/lib/module-data-ownership';
 import { defaultModulesSettings, type ModulesSettings } from '@/hooks/useModules';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 interface ResetSiteDialogProps {
   open: boolean;
@@ -220,13 +221,13 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
           0
         );
         tasks.push({
-          label: `Modules: ${selectedIds.length} selected (${tableCount} tables)`,
+          label: `Modules: ${selectedIds.length} selected (${countOf(tableCount, 'table')})`,
           fn: async () => {
             const results = await wipeModulesData(selectedIds);
             const failed = results.filter(r => !r.ok);
             if (failed.length > 0) {
               throw new Error(
-                `${failed.length} tables failed: ${failed
+                `${countOf(failed.length, 'table')} failed: ${failed
                   .map(f => `${f.module}.${f.table}`)
                   .slice(0, 5)
                   .join(', ')}${failed.length > 5 ? '…' : ''}`
@@ -555,7 +556,7 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  You are about to delete {selectedCount} categories of data.
+                  You are about to delete {countOf(selectedCount, 'category')} of data.
                   This cannot be undone.
                 </AlertDescription>
               </Alert>
@@ -710,7 +711,7 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
 
               <details className="py-2">
                 <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground select-none">
-                  Show details ({progress.length} steps)
+                  Show details ({countOf(progress.length, 'step')})
                 </summary>
                 <div className="mt-3 space-y-1.5 max-h-64 overflow-y-auto pl-1">
                   {progress.map((item) => (

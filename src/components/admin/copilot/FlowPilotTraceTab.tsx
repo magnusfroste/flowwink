@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { callSkill } from '@/lib/call-skill';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
+import { countOf } from '@/lib/count-words';
 
 // -----------------------------------------------------------------------------
 // Types (mirror _shared/trace/read-model.ts)
@@ -413,7 +414,7 @@ function RunDetailPanel({ traceId }: { traceId: string | null }) {
         </div>
         {lifecycleOf(run) === 'paused' && <PausedLine run={run} />}
         <div className="flex items-center gap-4 text-xs text-muted-foreground tabular-nums">
-          <span>{run.step_count} steps</span>
+          <span>{countOf(run.step_count, 'step')}</span>
           <span>{run.failed_count} failed</span>
           <span>{fmtDuration(run.duration_ms)}</span>
         </div>
@@ -485,7 +486,7 @@ function RunsList({
           </div>
           {lifecycleOf(r) === 'paused' && <PausedLine run={r} />}
           <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground tabular-nums">
-            <span>{r.step_count} steps</span>
+            <span>{countOf(r.step_count, 'step')}</span>
             {r.failed_count > 0 && (
               <span className="text-destructive">{r.failed_count} failed</span>
             )}

@@ -15,6 +15,7 @@ import { useMoActivityFeed, type MoEventAction } from '@/hooks/useMoActivityFeed
 import { cn } from '@/lib/utils';
 import { liveFormat } from '@/lib/live-format';
 import { useEntityNames, nameOf as entityName } from '@/hooks/useEntityNames';
+import { countOf } from '@/lib/count-words';
 
 function fmt(ts: string) {
   try {
@@ -117,7 +118,7 @@ export function MoActivityFeed() {
         </div>
 
         <div className="text-[11px] text-muted-foreground">
-          Showing {filtered.length} of {events.length} events
+          Showing {filtered.length} of {countOf(events.length, 'event')}
         </div>
       </CardHeader>
       <CardContent className="space-y-2">

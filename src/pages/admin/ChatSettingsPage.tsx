@@ -34,6 +34,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { VisitorSessionsTab } from '@/components/admin/chat/VisitorSessionsTab';
 import { ProvenanceLine } from '@/components/ui/provenance-line';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { countOf } from '@/lib/count-words';
 
 /**
  * The chat no longer picks a model or a hosted provider — the platform AI map
@@ -1453,7 +1454,7 @@ export default function ChatSettingsPage() {
                         <Label className="text-sm">Skill allow-list</Label>
                         <span className="text-xs text-muted-foreground">
                           {(formData.allowedSkillNames?.length ?? 0) === 0
-                            ? `All ${availableSkills.length} skills available`
+                            ? `All ${countOf(availableSkills.length, 'skill')} available`
                             : `${formData.allowedSkillNames?.length} of ${availableSkills.length} selected`}
                         </span>
                       </div>
@@ -1768,7 +1769,7 @@ function PageSelector({
       </div>
       
       <p className="text-xs text-muted-foreground">
-        {selectedSlugs.length} of {pages.length} pages selected
+        {selectedSlugs.length} of {countOf(pages.length, 'page')} selected
       </p>
     </div>
   );

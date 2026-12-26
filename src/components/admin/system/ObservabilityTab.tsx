@@ -17,6 +17,7 @@ import { PerformanceModeCard } from '@/components/admin/system/PerformanceModeCa
 import { DatabaseSizeCard } from '@/components/admin/system/DatabaseSizeCard';
 import { PLATFORM_SKILL_NAMES } from '@/lib/platform-seeds';
 import { useActiveModules, skillShown, moduleShown } from '@/lib/module-visibility';
+import { countOf } from '@/lib/count-words';
 
 /** The module whose content a knowledge source is — a source of a module that is off is not listed. */
 const SOURCE_MODULE: Partial<Record<string, string>> = {
@@ -328,7 +329,7 @@ function InstanceSyncCard() {
   const schemaDetail = applied === null
     ? 'ledger unreadable'
     : missing.length === 0
-      ? `all ${expected.schema.migrations_count} migrations applied`
+      ? `all ${countOf(expected.schema.migrations_count, 'migration')} applied`
       : `${missing.length} migration(s) MISSING — e.g. ${missing.slice(0, 2).map((m) => m.name).join(', ')}${missing.length > 2 ? '…' : ''}`;
 
   // Floor check before stamp check. A never-seeded instance has NO stamp, and

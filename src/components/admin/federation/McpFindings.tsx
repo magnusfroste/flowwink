@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+import { countOf } from '@/lib/count-words';
 
 const TYPE_CONFIG: Record<string, { icon: typeof Bug; label: string }> = {
   bug: { icon: Bug, label: 'Bug' },
@@ -118,7 +119,7 @@ export function McpFindings() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="font-medium">{findings.length} findings</span>
+        <span className="font-medium">{countOf(findings.length, 'finding')}</span>
         <span>·</span>
         <span className="text-orange-500 dark:text-orange-400">{open} open</span>
         <span>·</span>

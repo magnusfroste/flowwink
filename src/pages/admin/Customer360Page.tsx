@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { useCustomer360, type Customer360TimelineEvent } from '@/hooks/useCustomer360';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { RecordDiscussPanel } from '@/components/admin/crm/RecordDiscussPanel';
+import { countOf } from '@/lib/count-words';
 
 const KIND_ICON: Record<Customer360TimelineEvent['kind'], typeof Activity> = {
   lead_created: Sparkles,
@@ -275,7 +276,7 @@ export default function Customer360Page() {
                   <Activity className="h-4 w-4" />
                   Timeline
                   <span className="text-sm font-normal text-muted-foreground">
-                    ({data.timeline.length} events)
+                    ({countOf(data.timeline.length, 'event')})
                   </span>
                 </CardTitle>
               </CardHeader>

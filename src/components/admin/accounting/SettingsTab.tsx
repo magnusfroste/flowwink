@@ -78,7 +78,7 @@ export function SettingsTab() {
 
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['accounting-templates'] });
-      toast({ title: 'Seeded successfully', description: `${accountsToSeed.length} accounts + ${templatesToSeed.length} templates added` });
+      toast({ title: 'Seeded successfully', description: `${countOf(accountsToSeed.length, 'account')} + ${countOf(templatesToSeed.length, 'template')} added` });
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     } finally {
@@ -351,6 +351,7 @@ import { FiscalYearsCard } from './FiscalYearsCard';
 import { ControlDialsCard } from './ControlDialsCard';
 import { fiscalYearOf, fiscalYearRange } from '@/lib/fiscal-year';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { countOf } from '@/lib/count-words';
 
 function getAccountsForLocale(locale: string) {
   const pack = LOCALE_PACKS[locale];
