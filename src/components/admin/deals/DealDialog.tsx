@@ -32,6 +32,7 @@ import { useLeadsForPicker } from '@/hooks/useInvoices';
 import { useCreateDeal, useUpdateDeal, type Deal } from '@/hooks/useDeals';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { dealCalculation, dealValue, type DealLine, type Recurrence } from '@/lib/recurring-value';
+import { readDeliveryFields, type DeliveryField } from '@/lib/delivery-fields';
 import { logger } from '@/lib/logger';
 
 interface DealDialogProps {
@@ -55,12 +56,14 @@ interface Row {
   unitPriceCents: number;
   recurrence: Recurrence;
   discountPct?: number;
+  /** What is known at the order, by the product's fields with known_at "order". */
+  facts: Record<string, string>;
 }
 
 const CUSTOM = 'custom';
 const NO_VARIANT = 'none';
 let rowSeq = 0;
-const emptyRow = (): Row => ({ key: `row-${++rowSeq}`, productId: '', variantId: '', description: '', qty: '1', unitPriceCents: 0, recurrence: 'one_time' });
+const emptyRow = (): Row => ({ key: `row-${++rowSeq}`, productId: '', variantId: '', description: '', qty: '1', unitPriceCents: 0, recurrence: 'one_time', facts: {} });
 
 const PRICE_LABEL: Record<Recurrence, string> = {
   one_time: 'Price',
@@ -81,7 +84,12 @@ const rowsFromDeal = (deal: Deal): Row[] =>
     unitPriceCents: l.unit_price_cents ?? 0,
     recurrence: l.recurrence === 'month' || l.recurrence === 'year' ? l.recurrence : 'one_time',
     ...(l.discount_pct ? { discountPct: l.discount_pct } : {}),
+    facts: { ...(l.facts ?? {}) },
   }));
+
+/** The product's fields that are known when it is ordered. */
+const orderFields = (p: Product | undefined): DeliveryField[] =>
+  readDeliveryFields(p?.delivery_fields).filter((f) => f.known_at === 'order');
 
 /** A row that says nothing yet is not a line. */
 const isBlank = (r: Row) => !r.productId && !r.description.trim() && r.unitPriceCents === 0;
@@ -141,6 +149,12 @@ export function DealDialog({ open, onOpenChange, leadId, deal }: DealDialogProps
       ...(r.productId ? { product_id: r.productId } : {}),
       ...(r.productId && r.variantId ? { variant_id: r.variantId } : {}),
       ...(r.discountPct ? { discount_pct: r.discountPct } : {}),
+      ...(() => {
+        // Only the product's own order fields, and only those filled in.
+        const keys = new Set(orderFields(product).map((f) => f.key));
+        const facts = Object.fromEntries(Object.entries(r.facts).filter(([k, v]) => keys.has(k) && v.trim() !== '').map(([k, v]) => [k, v.trim()]));
+        return r.productId && Object.keys(facts).length > 0 ? { facts } : {};
+      })(),
       // A price the seller set is this customer's price, not the list's.
       ...(product && product.price_cents !== r.unitPriceCents ? { unit_price_locked: true } : {}),
     };
@@ -159,13 +173,13 @@ export function DealDialog({ open, onOpenChange, leadId, deal }: DealDialogProps
 
   const pickProduct = (key: string, id: string) => {
     if (id === CUSTOM) {
-      setRow(key, { productId: '', variantId: '' });
+      setRow(key, { productId: '', variantId: '', facts: {} });
       return;
     }
     const product = products.find((p) => p.id === id);
     if (!product) return;
     const recurrence = productRecurrence(product);
-    setRow(key, { productId: id, variantId: '', description: product.name, unitPriceCents: product.price_cents, recurrence });
+    setRow(key, { productId: id, variantId: '', facts: {}, description: product.name, unitPriceCents: product.price_cents, recurrence });
     // The product's usual term is the starting point, never an overwrite.
     if (recurrence !== 'one_time' && product.default_term_months && term.trim() === '') {
       setTerm(String(product.default_term_months));
@@ -297,6 +311,13 @@ export function DealDialog({ open, onOpenChange, leadId, deal }: DealDialogProps
                           description: label ? `${product.name} – ${label}` : product.name,
                           unitPriceCents: product.price_cents + deltaCents,
                         })}
+                      />
+                    )}
+                    {product && orderFields(product).length > 0 && (
+                      <OrderFacts
+                        fields={orderFields(product)}
+                        row={row}
+                        onChange={(facts) => setRow(row.key, { facts })}
                       />
                     )}
                     {!product && (
@@ -445,6 +466,50 @@ function VariantPicker({ product, row, money, onPick }: {
           ))}
         </SelectContent>
       </Select>
+    </div>
+  );
+}
+
+/**
+ * What the product says is known when it is ordered (2026-12-25): a hand-over
+ * point, a site, a model. Asked here, the agreement prints it and the service
+ * starts with it, so nobody types it into the text and again at delivery.
+ * Values are checked by the database by their type.
+ */
+function OrderFacts({ fields, row, onChange }: {
+  fields: DeliveryField[];
+  row: Row;
+  onChange: (facts: Record<string, string>) => void;
+}) {
+  const set = (key: string, value: string) => onChange({ ...row.facts, [key]: value });
+  return (
+    <div className="grid gap-2 sm:grid-cols-2" data-testid="deal-line-facts">
+      {fields.map((f) => (
+        <div key={f.key} className="space-y-1.5">
+          <Label htmlFor={`${row.key}-fact-${f.key}`} className="text-xs text-muted-foreground">
+            {f.label}{f.required ? ' *' : ''}
+          </Label>
+          {f.type === 'choice' ? (
+            <Select value={row.facts[f.key] || NO_VARIANT} onValueChange={(v) => set(f.key, v === NO_VARIANT ? '' : v)}>
+              <SelectTrigger id={`${row.key}-fact-${f.key}`}>
+                <SelectValue placeholder="Not decided" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_VARIANT}>Not decided</SelectItem>
+                {(f.options ?? []).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              id={`${row.key}-fact-${f.key}`}
+              type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+              value={row.facts[f.key] ?? ''}
+              onChange={(e) => set(f.key, e.target.value)}
+              placeholder={f.required ? 'Needed before the agreement is sent' : 'Optional'}
+            />
+          )}
+        </div>
+      ))}
     </div>
   );
 }

@@ -39,7 +39,9 @@ describe('the order follows its products', () => {
 
   it('every line the renderer hands on carries its product, and a template with parts is expanded', () => {
     const render = latest('_render_contract_tokens');
-    expect(render).toMatch(/'p', \(SELECT p\.name FROM public\.products p WHERE p\.id = l\.product_id\)/);
+    // Since 2026-12-25 the product is joined (its order fields ride along too).
+    expect(render).toMatch(/'p', p\.name/);
+    expect(render).toContain('LEFT JOIN public.products p ON p.id = l.product_id');
     expect(render).toContain("v_body ~* '\\{\\{\\s*[#^]\\s*product'");
   });
 

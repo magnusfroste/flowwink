@@ -36,6 +36,8 @@ export interface Product {
   /** Weight in grams. null = non-shippable (service/digital) — the product
    *  does not participate in the checkout shipping calculation. */
   weight_grams?: number | null;
+  /** What each delivery of it holds (see src/lib/delivery-fields.ts). Read with readDeliveryFields. */
+  delivery_fields?: unknown;
   created_at: string;
   updated_at: string;
 }
