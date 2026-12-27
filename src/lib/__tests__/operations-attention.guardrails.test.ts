@@ -44,7 +44,7 @@ describe('a renewal window has an answer', () => {
     expect(src).toMatch(/\['renew', 'terminate', 'renegotiate'\]\.includes\(d\)/);
     expect(src).toMatch(/if \(c\.renewal_decision && !include_decided\) \{ decided\.push/);
     const seed = read('src/lib/modules/contracts-module.ts');
-    expect(seed).toMatch(/enum: \['create', 'list', 'update', 'search', 'decide_renewal'\]/);
+    expect(seed).toMatch(/enum: \['create', 'list', 'get', 'update', 'search', 'decide_renewal'\]/);
     expect(seed).toMatch(/include_decided/);
     const sql = read('supabase/migrations/20261027170000_driften-far-sin-uppmarksamhetslista.sql');
     expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS renewal_decision text/);

@@ -842,6 +842,9 @@ const UNDERSCORE_PARAM_RPCS = new Set<string>([
 const sanitizeOrTerm = (v: unknown): string => String(v ?? '').replace(/[,()\\]/g, ' ').trim();
 
 
+/** A name is a value, never a pattern: % and _ in it match only themselves (ilike). */
+const escapeIlike = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
 export type { ExecuteAuth, ExecuteOutcome, ExecuteRequest, SkillRunner } from './types.ts';
 export { SERVICE_CALLER } from './types.ts';
 
@@ -8873,6 +8876,8 @@ async function executeDealsAction(
     }
     let { lead_id } = args as any;
     let auto_created_lead = false;
+    let companyCreated = false;
+    let dealCompany: { id: string; name: string | null } | null = null;
 
     // Auto-resolve a lead when no lead_id supplied. Strategy:
     //  1. If company_id/company_name → reuse latest lead for that company, else create one.
@@ -8886,10 +8891,38 @@ async function executeDealsAction(
     if (!lead_id) {
       let resolvedCompanyId: string | null = company_id || null;
       let resolvedCompanyName: string | null = company_name || null;
+      // The company the caller named is the deal's customer. It was matched by
+      // `%name%`, first row wins, and a name that matched nothing was dropped in
+      // silence: the deal, and the agreement drafted from it, were the contact
+      // person's (optic, 2026-12-27). Exact name first, then a unique partial
+      // match; several is a question back; none is a new company.
       if (!resolvedCompanyId && company_name) {
-        const { data: comp } = await supabase
-          .from('companies').select('id, name').ilike('name', `%${company_name}%`).limit(1).maybeSingle();
-        if (comp) { resolvedCompanyId = comp.id; resolvedCompanyName = comp.name; }
+        const wanted = String(company_name).trim();
+        const { data: exact, error: exactErr } = await supabase
+          .from('companies').select('id, name').ilike('name', escapeIlike(wanted)).limit(2);
+        if (exactErr) throw new Error(`Company lookup failed: ${exactErr.message}`);
+        let matches = exact ?? [];
+        if (matches.length === 0) {
+          const { data: partial, error: partialErr } = await supabase
+            .from('companies').select('id, name').ilike('name', `%${escapeIlike(wanted)}%`).limit(6);
+          if (partialErr) throw new Error(`Company lookup failed: ${partialErr.message}`);
+          matches = partial ?? [];
+        }
+        if (matches.length > 1) {
+          return {
+            error: `Several companies match "${wanted}": ${matches.map((c: { name: string }) => c.name).join(', ')}`,
+            code: 'INVALID_INPUT', retryable: true,
+            hint: `Pass company_id: ${matches.map((c: { id: string; name: string }) => `${c.name} = ${c.id}`).join(', ')}`,
+          };
+        }
+        if (matches.length === 1) {
+          resolvedCompanyId = matches[0].id; resolvedCompanyName = matches[0].name;
+        } else {
+          const { data: created, error: createErr } = await supabase
+            .from('companies').insert({ name: wanted }).select('id, name').single();
+          if (createErr) throw new Error(`Create company failed: ${createErr.message}`);
+          resolvedCompanyId = created.id; resolvedCompanyName = created.name; companyCreated = true;
+        }
       }
       // The person the caller NAMED comes first. It used to take the company's newest lead
       // whenever company_id was given and ignore lead_email: the deal landed on a colleague,
@@ -8933,6 +8966,14 @@ async function executeDealsAction(
         lead_id = newLead.id;
         auto_created_lead = true;
       }
+      if (resolvedCompanyId) {
+        dealCompany = { id: resolvedCompanyId, name: resolvedCompanyName };
+        // A contact found by e-mail joins the named company where it has none;
+        // one that already belongs to a company is never moved.
+        const { error: joinErr } = await supabase.from('leads')
+          .update({ company_id: resolvedCompanyId }).eq('id', lead_id).is('company_id', null);
+        if (joinErr) throw new Error(`Linking the contact to ${resolvedCompanyName ?? 'the company'} failed: ${joinErr.message}`);
+      }
     }
 
     const { data, error } = await supabase.from('deals').insert({
@@ -8943,6 +8984,7 @@ async function executeDealsAction(
     if (error) throw new Error(`Create deal failed: ${error.message}`);
     return {
       deal_id: data.id, stage: data.stage, value_cents: data.value_cents, lead_id: data.lead_id, auto_created_lead,
+      ...(dealCompany ? { company: { ...dealCompany, created: companyCreated } } : {}),
       line_items: data.line_items, term_months: data.term_months, value_source: data.value_source,
       value: dealBreakdown(data.line_items, data.term_months), value_cents_is: DEAL_VALUE_IS,
     };
@@ -16682,7 +16724,21 @@ async function executeDbAction(
         return await executeDbAction(supabase, 'contracts', 'search_contracts', { query: q, limit, status }, auditCtx);
       }
 
-      throw new Error(`Unknown contracts action: ${action}. Supported: list, create, update, search.`);
+      // One agreement, whole: what list leaves out (its text, its deal and quote,
+      // the facts per line, billing). An agent read it through
+      // get_contract_content or not at all (optic, 2026-12-27).
+      if (action === 'get') {
+        const contract_id = (args as { contract_id?: string }).contract_id;
+        if (!contract_id) throw new Error('contract_id is required for action=get');
+        const { data, error } = await supabase.from('contracts')
+          .select(`id, contract_number, title, status, contract_type, counterparty_name, counterparty_email, company_id, deal_id, quote_id, template_id, start_date, end_date, value_cents, currency, renewal_type, renewal_notice_days, line_facts, body_markdown, body_updated_at, sent_at, signed_at, created_at, ${CONTRACT_BILLING_FIELDS.join(', ')}`)
+          .eq('id', contract_id).maybeSingle();
+        if (error) throw new Error(`Get contract failed: ${error.message}`);
+        if (!data) return { found: false, error: `No contract with id ${contract_id}` };
+        return { found: true, contract: data };
+      }
+
+      throw new Error(`Unknown contracts action: ${action}. Supported: list, get, create, update, search, decide_renewal.`);
     }
 
     case 'invoices': {

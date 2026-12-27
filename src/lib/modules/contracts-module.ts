@@ -76,7 +76,7 @@ const CONTRACT_SKILLS: SkillSeed[] = [
   },
   {
     name: 'manage_contract',
-    description: 'Create, list, update, or search contracts. Use when: admin wants to create an agreement, find a contract by counterparty, change status, or update terms. NOT for: invoicing (use manage_invoice), project management (use manage_project).',
+    description: 'Create, list, get, update, or search contracts. Use when: admin wants to create an agreement, read one agreement, find a contract by counterparty, change status, or update terms. NOT for: invoicing (use manage_invoice), project management (use manage_project).',
     category: 'commerce',
     handler: 'db:contracts',
     scope: 'internal',
@@ -84,12 +84,12 @@ const CONTRACT_SKILLS: SkillSeed[] = [
       type: 'function',
       function: {
         name: 'manage_contract',
-        description: 'CRUD for contracts and agreements, and decide_renewal (renew | terminate | renegotiate — the recorded answer to a renewal window; a decided contract leaves the renewal radar). NOTE: action=create needs counterparty_name, unless it drafts from a template with quote_id or deal_id: then the customer\'s name and e-mail are the sale\'s.',
+        description: 'CRUD for contracts and agreements (get reads one whole), and decide_renewal (renew | terminate | renegotiate — the recorded answer to a renewal window; a decided contract leaves the renewal radar). NOTE: action=create needs counterparty_name, unless it drafts from a template with quote_id or deal_id: then the customer\'s name and e-mail are the sale\'s.',
         parameters: {
           type: 'object',
           properties: {
-            action: { type: 'string', enum: ['create', 'list', 'update', 'search', 'decide_renewal'] },
-            contract_id: { type: 'string', description: 'Required for action=update and decide_renewal' },
+            action: { type: 'string', enum: ['create', 'list', 'get', 'update', 'search', 'decide_renewal'], description: 'get = one agreement whole: its text, deal, quote, facts per line and billing.' },
+            contract_id: { type: 'string', description: 'Required for action=get, update and decide_renewal' },
             decision: { type: 'string', enum: ['renew', 'terminate', 'renegotiate'], description: 'decide_renewal: what was decided for the coming renewal. Recorded on the contract; a decided contract leaves the renewal radar (contract_renewal_check, check_operations).' },
             decision_note: { type: 'string', description: 'decide_renewal: who decided and why (one line).' },
             template_id: { type: 'string', description: 'PREFERRED for action=create — UUID of a contract_templates row. Run list_contract_templates first to discover available templates. Renders tokens ({{counterparty.name}}, {{start_date}}, {{value}} etc) into a full agreement body automatically.' },
