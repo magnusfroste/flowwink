@@ -77,6 +77,16 @@ const RULES: Rule[] = [
     hint: 'The archive keeps a posted voucher\'s documentation for the statutory retention period (BFL 7 kap). Nothing to retry: correct the voucher with a mirror entry if needed, and leave the document in place.',
   },
   {
+    // The SHAPE of an action the skill does not have: "Unknown contracts action:
+    // get. Supported: …", "Unknown action X — use …". 44 handlers say it; it was
+    // HANDLER_ERROR, and three probes for an action that does not exist are a
+    // self-healing streak that switches the skill off (manage_contract get,
+    // optic 2026-12-27). The caller's word was wrong, not the skill.
+    code: 'INVALID_INPUT', retryable: true,
+    test: /^unknown (?:[\w-]+ ){0,3}?action\b/i,
+    hint: 'The skill has no such action: use one the message lists (read_skill shows the action enum), then call again.',
+  },
+  {
     code: 'MISSING_EXCHANGE_RATE', retryable: true,
     test: /no exchange rate/i,
     hint: 'Run fetch_ecb_rates (or set_exchange_rate for the pair and date), then repeat the same call — nothing is booked at a rate of 1.',

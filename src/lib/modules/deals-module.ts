@@ -78,7 +78,7 @@ const DEALS_SKILLS: SkillSeed[] = [
             },
             company_name: {
               type: 'string',
-              description: 'Optional: company name to fuzzy-match instead of company_id.',
+              description: 'The customer company, by name, instead of company_id: an exact name, else one unique partial match; several matches are refused with their ids; no match creates the company. The deal\'s contact joins it where it has no company. The answer says which (`company: {id, name, created}`).',
             },
             lead_email: {
               type: 'string',
