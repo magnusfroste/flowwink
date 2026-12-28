@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261227090000",
-      "migrations_count": 849,
+      "migration_head": "20261228090000",
+      "migrations_count": 850,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3401,19 +3401,23 @@
         {
           "version": "20261227090000",
           "name": "anteckningar-i-mallen"
+        },
+        {
+          "version": "20261228090000",
+          "name": "saljaren-ar-den-som-lagger-upp-affaren"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:0e22e1e5589babde509c3281696a75fe7ecfbf38eb7932f20eba25056b578b3e",
+      "seed_hash": "sha256:63a370418820984633b9f8ced34687dd4c995bf3ca5efaa0aa4d68a8dbebef56",
       "skill_count": 700,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:5f3422abf74bcb07a1c5e7bad73f8bebc3da93bb8bb4ad66d0f599e107396f04",
+      "shared_hash": "sha256:eb94de1e7f1b826fa6746031d768ea85d8e5b8f6727dbcde8804e3ebaf02cbbf",
       "functions": {
-        "agent-execute": "sha256:a0ae0cd69918d0d57f71b615b9213bc256886970208de1e66ddae59cb61a773c",
+        "agent-execute": "sha256:305cb98b06ca91408c4ccab9a08e65dbbe71dafc8ae2abed6bce6028307b0b0d",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
