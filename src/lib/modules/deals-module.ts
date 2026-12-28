@@ -44,7 +44,7 @@ const DEALS_SKILLS: SkillSeed[] = [
             },
             line_items: {
               type: 'array',
-              description: 'What is being sold, the WHOLE list (an update replaces it). Each line: { description, qty, unit_price_cents, recurrence, product_id?, variant_id?, discount_pct? }. unit_price_cents is the price of one unit per period, excl. VAT, in minor units. [] turns the deal back into a plain estimate.',
+              description: 'What is being sold, the WHOLE list (an update replaces it). Each line: { description, qty, unit_price_cents, recurrence, product_id?, variant_id?, discount_pct?, facts? }; any other field is refused, so a misnamed recurrence never makes a monthly line a one-off. unit_price_cents is the price of one unit per period, excl. VAT, in minor units. [] turns the deal back into a plain estimate.',
               items: {
                 type: 'object',
                 properties: {
@@ -75,6 +75,10 @@ const DEALS_SKILLS: SkillSeed[] = [
             company_id: {
               type: 'string',
               description: 'Optional: when creating a deal company-centrically, supply company_id (or company_name) and the company\'s latest lead is reused (or one is created).',
+            },
+            owner_id: {
+              type: 'string',
+              description: 'Optional: the seller (a user id). Left out, the seller is whoever puts the deal up — the person behind the call, an API key\'s owner on the gateway.',
             },
             company_name: {
               type: 'string',

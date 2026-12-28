@@ -48,11 +48,24 @@ describe('manage_deal create names its company', () => {
     expect(i).toBeGreaterThan(-1);
     expect(block).toContain("ilike('name', escapeIlike(wanted))");
     expect(block).toContain("code: 'INVALID_INPUT'");
-    expect(block).toContain(".from('companies').insert({ name: wanted })");
+    expect(block).toContain(".from('companies').insert({ name: wanted, ...(callerId ? { created_by: callerId } : {}) })");
     expect(CORE).not.toContain(".ilike('name', `%${company_name}%`).limit(1)");
   });
   it('joins a company-less contact and never moves one', () => {
     expect(CORE).toContain(".update({ company_id: resolvedCompanyId }).eq('id', lead_id).is('company_id', null)");
     expect(CORE).toContain('company: { ...dealCompany, created: companyCreated }');
+  });
+});
+
+describe('the seller is whoever put the deal up', () => {
+  const MIG = readFileSync(join(ROOT, 'supabase/migrations/20261228090000_saljaren-ar-den-som-lagger-upp-affaren.sql'), 'utf8');
+  it('stamps the person behind the call on the deal, its contact and its company', () => {
+    expect(CORE).toContain('...(callerId ? { created_by: callerId } : {}),\n      ...(typeof (args as { owner_id?: unknown }).owner_id');
+    expect((CORE.match(/callerId \? \{ created_by: callerId \}/g) ?? []).length).toBeGreaterThanOrEqual(3);
+  });
+  it('the row\'s rule: given > creator (session, else created_by) > the contact\'s owner', () => {
+    expect(MIG).toContain("COALESCE(auth.uid(), NULLIF(to_jsonb(NEW)->>'created_by', '')::uuid)");
+    const deals = MIG.slice(MIG.indexOf("TG_TABLE_NAME = 'deals'"), MIG.indexOf("TG_TABLE_NAME = 'quotes'"));
+    expect(deals.indexOf('NEW.owner_id := v_uid')).toBeLessThan(deals.indexOf('FROM public.leads'));
   });
 });
