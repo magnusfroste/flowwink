@@ -39,6 +39,7 @@ import { useEmployees } from '@/hooks/useEmployees';
 import { useDeleteBooking, useUpdateBooking, type Booking } from '@/hooks/useBookings';
 import { BOOKING_STATUS_LABELS, bookingHistory, canMarkNoShow } from '@/lib/booking-record';
 import { cn } from '@/lib/utils';
+import { valueInWords } from '@/lib/value-in-words';
 
 /*
  * A booking is a record, like a contact (docs/contributing/admin-surfaces.md):
@@ -373,7 +374,7 @@ export default function BookingDetailPage() {
                   {Object.entries(intake).map(([k, v]) => (
                     <Fragment key={k}>
                       <dt className="text-muted-foreground">{label(k)}</dt>
-                      <dd className="whitespace-pre-wrap">{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v ?? '')}</dd>
+                      <dd className="whitespace-pre-wrap">{valueInWords(v ?? '')}</dd>
                     </Fragment>
                   ))}
                 </dl>
