@@ -56,6 +56,7 @@ import {
 import { FieldsMenu } from '@/components/admin/flowtable/FieldsMenu';
 import { telHref } from '@/lib/tel-href';
 import { confirmAction } from "@/lib/confirm-action";
+import { valueInWords } from '@/lib/value-in-words';
 
 
 // Row height ("fit to text") — a reading preference, not data. `auto` lets a
@@ -2437,7 +2438,7 @@ function KanbanCard({ id, record, titleField, bodyFields }: {
                 if (f.type === 'select') {
                   return <span key={f.key} className="inline-block rounded bg-muted px-1.5 py-0.5 text-[11px] mr-1">{String(v)}</span>;
                 }
-                return <div key={f.key} className="text-[11px] text-muted-foreground truncate"><span className="opacity-60">{f.name}:</span> {String(v)}</div>;
+                return <div key={f.key} className="text-[11px] text-muted-foreground truncate"><span className="opacity-60">{f.name}:</span> {valueInWords(v)}</div>;
               })}
             </div>
           )}
@@ -2479,7 +2480,7 @@ function ListView({ fields, records, selected, setSelected, onUpdate, onExpand }
               {fields.slice(1).map((f) => {
                 const v = r.values?.[f.key];
                 if (v == null || v === '') return null;
-                return <span key={f.id}><span className="opacity-60">{f.name}:</span> {String(v)}</span>;
+                return <span key={f.id}><span className="opacity-60">{f.name}:</span> {valueInWords(v)}</span>;
               })}
             </div>
           </div>

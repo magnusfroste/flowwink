@@ -1,4 +1,5 @@
 import { skillInWords } from '@/lib/approval-subject';
+import { valueInWords } from '@/lib/value-in-words';
 
 /**
  * What an agent proposes to send, as a person reads it: each field in words,
@@ -16,7 +17,7 @@ export function ArgumentList({ args, omit = [] }: { args: Record<string, unknown
           <dt className="pt-0.5 text-xs text-muted-foreground">{skillInWords(k)}</dt>
           <dd className="min-w-0 break-words text-sm">
             {typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? (
-              String(v)
+              valueInWords(v)
             ) : v == null ? (
               <span className="text-muted-foreground">—</span>
             ) : (
