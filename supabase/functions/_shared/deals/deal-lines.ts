@@ -44,6 +44,32 @@ export interface DealBreakdown {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * The names a line is read by — its own and the aliases a quote line goes by.
+ * Any other key is refused: `period: "month"` was dropped in silence and the
+ * line became a one-off, so the deal was worth 12 000 kr instead of 432 000
+ * (optic, 2026-12-28). `id` is what a line read back from a quote carries.
+ */
+const LINE_KEYS = new Set([
+  'description', 'name', 'qty', 'quantity', 'unit_price_cents', 'discount_pct',
+  'recurrence', 'billing_interval', 'product_id', 'variant_id', 'facts', 'unit_price_locked', 'id',
+]);
+
+/** What a near miss means: the key the caller most likely meant. */
+const MEANT: Record<string, string> = {
+  period: 'recurrence', interval: 'recurrence', billing_period: 'recurrence', frequency: 'recurrence', recurring: 'recurrence',
+  price: 'unit_price_cents', unit_price: 'unit_price_cents', price_cents: 'unit_price_cents', amount_cents: 'unit_price_cents', amount: 'unit_price_cents',
+  count: 'qty', units: 'qty', antal: 'qty',
+  discount: 'discount_pct', discount_percent: 'discount_pct',
+  product: 'product_id', variant: 'variant_id', title: 'description',
+};
+
+/** The keys of a line that the line is not read by, each with what was likely meant. */
+export function unknownLineKeys(raw: Record<string, unknown>): { key: string; meant?: string }[] {
+  return Object.keys(raw).filter((k) => !LINE_KEYS.has(k))
+    .map((k) => (MEANT[k.toLowerCase()] ? { key: k, meant: MEANT[k.toLowerCase()] } : { key: k }));
+}
+
 const num = (v: unknown): number | null => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
   if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
@@ -64,6 +90,11 @@ export function readDealLines(input: unknown): { lines: DealLine[] } | { error: 
     const raw = input[i] as Record<string, unknown> | null;
     const at = `line_items[${i}]`;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: `${at} is not a line object` };
+    const unknown = unknownLineKeys(raw);
+    if (unknown.length) {
+      const said = unknown.map((u) => (u.meant ? `${u.key} (did you mean ${u.meant}?)` : u.key)).join(', ');
+      return { error: `${at} has fields a line does not have: ${said}. A line is { description, qty, unit_price_cents, recurrence: one_time|month|year, discount_pct?, product_id?, variant_id?, facts? }` };
+    }
     const qty = raw.qty ?? raw.quantity ?? 1;
     const q = num(qty);
     if (q == null || q < 0) return { error: `${at}.qty must be a number (got ${JSON.stringify(qty)})` };

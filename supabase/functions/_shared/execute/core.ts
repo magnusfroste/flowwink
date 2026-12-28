@@ -8693,7 +8693,7 @@ function readGivenDealLines(args: Record<string, unknown>):
     if ('error' in read) {
       return { refusal: {
         error: read.error, code: 'INVALID_INPUT', retryable: true,
-        hint: 'A line: { description, qty, unit_price_cents, recurrence: one_time|month|year, product_id?, variant_id?, discount_pct? }. unit_price_cents is the price of ONE unit per period, excl. VAT, in minor units.',
+        hint: 'A line: { description, qty, unit_price_cents, recurrence: one_time|month|year, product_id?, variant_id?, discount_pct?, facts? } and nothing else. unit_price_cents is the price of ONE unit per period, excl. VAT, in minor units.',
       } };
     }
     out.lines = read.lines;
@@ -8877,6 +8877,7 @@ async function executeDealsAction(
     let { lead_id } = args as any;
     let auto_created_lead = false;
     let companyCreated = false;
+    const callerId = typeof args._caller_user_id === 'string' && args._caller_user_id ? args._caller_user_id : null;
     let dealCompany: { id: string; name: string | null } | null = null;
 
     // Auto-resolve a lead when no lead_id supplied. Strategy:
@@ -8919,7 +8920,7 @@ async function executeDealsAction(
           resolvedCompanyId = matches[0].id; resolvedCompanyName = matches[0].name;
         } else {
           const { data: created, error: createErr } = await supabase
-            .from('companies').insert({ name: wanted }).select('id, name').single();
+            .from('companies').insert({ name: wanted, ...(callerId ? { created_by: callerId } : {}) }).select('id, name').single();
           if (createErr) throw new Error(`Create company failed: ${createErr.message}`);
           resolvedCompanyId = created.id; resolvedCompanyName = created.name; companyCreated = true;
         }
@@ -8961,6 +8962,7 @@ async function executeDealsAction(
             company_id: resolvedCompanyId,
             source: 'agent_deal',
             status: 'opportunity',
+            ...(callerId ? { created_by: callerId } : {}),
           }).select('id').single();
         if (leadErr) throw new Error(`Auto-lead creation failed: ${leadErr.message}`);
         lead_id = newLead.id;
@@ -8978,6 +8980,10 @@ async function executeDealsAction(
 
     const { data, error } = await supabase.from('deals').insert({
       value_cents, currency, stage, lead_id, product_id, expected_close, notes,
+      // The seller is whoever put the deal up: the person behind the call (an
+      // API key's owner on the gateway). The row's owner rule reads it.
+      ...(callerId ? { created_by: callerId } : {}),
+      ...(typeof (args as { owner_id?: unknown }).owner_id === 'string' ? { owner_id: (args as { owner_id: string }).owner_id } : {}),
       ...(given.lines ? { line_items: given.lines } : {}),
       ...(given.term !== undefined ? { term_months: given.term } : {}),
     }).select('id, stage, value_cents, lead_id, line_items, term_months, value_source').single();
