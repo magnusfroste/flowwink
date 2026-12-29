@@ -44,6 +44,7 @@ import { getLeadStatusInfo } from '@/lib/lead-utils';
 import { CompanyResearchHistory } from '@/components/admin/companies/CompanyResearchHistory';
 import { callSkill } from '@/lib/call-skill';
 import { CompanyContactsSection } from '@/components/admin/CompanyContactsSection';
+import { CompanyCustomerFields } from '@/components/admin/companies/CompanyCustomerFields';
 import { toast } from 'sonner';
 import { ProvenanceLine } from '@/components/ui/provenance-line';
 import { telHref } from '@/lib/tel-href';
@@ -331,6 +332,12 @@ export default function CompanyDetailPage() {
           </section>
         </div>
       ),
+    },
+    {
+      // What an agreement prints about the customer beyond its own columns.
+      id: 'customer-fields',
+      label: 'Fields',
+      content: id ? <CompanyCustomerFields companyId={id} raw={company.customer_facts} /> : null,
     },
     {
       // Who at the company may sign in to the customer portal, and what they see.

@@ -207,6 +207,7 @@ export const SETTINGS_CATALOG: Record<string, SettingEntry> = {
       margin_mm: 'The margin on every side in millimetres, 5–50 (default 25).',
     },
   },
+  customer_fields: { purpose: 'What the business keeps on each customer beyond the company\'s own columns: its own customer fields, and changes to the platform\'s (invoice_address, invoice_reference, technical_contact, security_contact, signatory). Each is a token {{counterparty.<key>}} in a contract template; the values are set per company with manage_company (customer_facts).', module: 'companies', access: 'write', admin: '/admin/companies', fields: { fields: '[{key, label, type text|email|phone|date|number|choice, options (for choice), required}]. A platform key may be listed with only required (and a label) to change it. The keys name, email, org_number, address, contact and phone are the company\'s own and refused.' } },
   quotes: { purpose: 'What accepting a quote means, and how long a quote is valid.', module: 'quotes', access: 'write', admin: '/admin/quotes', fields: { accept_behavior: 'invoice = accepting creates a draft invoice; contract = an agreement follows.', valid_days: 'Days a new quote is valid when no last day is written (default 30).' } },
   sales_pipeline: { purpose: 'How deal values are shown.', module: 'deals', access: 'write', admin: '/admin/deals', fields: { deal_value_basis: 'per_period | arr | tcv' } },
   einvoice: {

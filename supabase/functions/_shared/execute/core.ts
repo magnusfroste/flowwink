@@ -9542,10 +9542,29 @@ async function executeCompaniesAction(
     return { companies: data || [] };
   }
 
+  // The customer fields: one list, the platform's and the business's own.
+  if (action === 'fields') {
+    const { data, error } = await supabase.rpc('customer_field_defs', { p_lang: (args as { language?: string }).language ?? null });
+    if (error) throw new Error(`Read customer fields failed: ${error.message}`);
+    return { fields: data ?? [], token: '{{counterparty.<key>}}', define_with: 'manage_site_settings key customer_fields' };
+  }
+
+  // A customer field's value goes through set_customer_facts, never straight
+  // into the column: it checks the key and the value's type.
+  const writeCustomerFacts = async (companyId: string, facts: unknown) => {
+    if (facts === undefined) return undefined;
+    if (!facts || typeof facts !== 'object' || Array.isArray(facts)) {
+      return { error: 'customer_facts is {"<field key>": "<value>"}: run action fields for the keys', code: 'INVALID_INPUT' };
+    }
+    const { data, error } = await supabase.rpc('set_customer_facts', { p_company_id: companyId, p_values: facts });
+    if (error) return { error: error.message, code: 'INVALID_INPUT', hint: 'Run manage_company action fields for the keys and their types.' };
+    return { customer_facts: (data as { customer_facts?: unknown })?.customer_facts };
+  };
+
   if (action === 'create') {
     const { name, domain, industry, size, address, phone, website, notes,
       org_number, vat_number, peppol_id, parent_company_id, employee_count,
-      annual_revenue_cents, credit_limit_cents, account_owner, tags } = args as any;
+      annual_revenue_cents, credit_limit_cents, account_owner, tags, customer_facts } = args as any;
     if (!name) throw new Error('name is required');
     const { data, error } = await supabase.from('companies').insert({
       name, domain, industry, size, address, phone, website, notes,
@@ -9553,18 +9572,26 @@ async function executeCompaniesAction(
       annual_revenue_cents, credit_limit_cents, account_owner, tags,
     }).select('id, name, domain').single();
     if (error) throw new Error(`Create company failed: ${error.message}`);
-    return { company_id: data.id, name: data.name, domain: data.domain };
+    const facts = await writeCustomerFacts(data.id, customer_facts);
+    return { company_id: data.id, name: data.name, domain: data.domain, ...(facts ?? {}) };
   }
 
   if (action === 'update') {
-    const { company_id, ...updateData } = args as any;
+    const { company_id, customer_facts, ...updateData } = args as any;
     if (!company_id) throw new Error('company_id is required');
     delete updateData.action;
-    const { data, error } = await supabase.from('companies')
-      .update({ ...stripInternalFields(updateData), updated_at: new Date().toISOString() })
-      .eq('id', company_id).select('id, name').single();
-    if (error) throw new Error(`Update company failed: ${error.message}`);
-    return { company_id: data.id, name: data.name, status: 'updated' };
+    const fields = stripInternalFields(updateData);
+    let row: { id: string; name: string } | null = null;
+    if (Object.keys(fields).length > 0 || customer_facts === undefined) {
+      const { data, error } = await supabase.from('companies')
+        .update({ ...fields, updated_at: new Date().toISOString() })
+        .eq('id', company_id).select('id, name').single();
+      if (error) throw new Error(`Update company failed: ${error.message}`);
+      row = data;
+    }
+    const facts = await writeCustomerFacts(company_id, customer_facts);
+    if (facts && 'error' in facts) return facts;
+    return { company_id: row?.id ?? company_id, ...(row ? { name: row.name } : {}), status: 'updated', ...(facts ?? {}) };
   }
 
   if (action === 'delete') {
@@ -9588,7 +9615,7 @@ async function executeCompaniesAction(
     return { company: data[0] };
   }
 
-  return { error: `Unknown companies action: ${action}` };
+  return { error: `Unknown companies action: ${action}. Supported: list, get, create, update, delete, fields.` };
 }
 
 // =============================================================================
