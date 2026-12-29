@@ -81,7 +81,7 @@ function MembersDialog({ project, open, onClose }: { project: Project; open: boo
               {members.map(m => (
                 <div key={m.id} className="flex items-center justify-between py-2">
                   <div>
-                    <span className="text-sm font-medium">{m.profiles?.full_name || m.profiles?.email || 'Unknown'}</span>
+                    <span className="text-sm font-medium">{m.profiles?.full_name || m.profiles?.email || 'A former user'}</span>
                     <span className="text-xs text-muted-foreground ml-2">{m.role}</span>
                   </div>
                   <Button

@@ -238,7 +238,7 @@ function SubscriptionRow({
       <TableCell>
         {/* The service has a page of its own (ServiceDetailPage). */}
         <Link to={`/admin/subscriptions/${sub.id}`} className="font-medium hover:underline">
-          {sub.customer_name ?? sub.customer_email ?? 'Unknown'}
+          {sub.customer_name || sub.customer_email || 'No customer given'}
         </Link>
         {sub.customer_email && sub.customer_name && (
           <div className="text-xs text-muted-foreground">{sub.customer_email}</div>

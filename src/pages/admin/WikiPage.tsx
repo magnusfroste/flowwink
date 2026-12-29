@@ -190,7 +190,7 @@ function WikiPageInner() {
     queryFn: async () => {
       const ids = [...new Set([page?.created_by, page?.updated_by].filter(Boolean))] as string[];
       const { data } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
-      return new Map((data ?? []).map((r) => [r.id, r.full_name || r.email || 'Unknown']));
+      return new Map((data ?? []).map((r) => [r.id, r.full_name || r.email || 'A former user']));
     },
   });
   // The agent half is the surface ('flowpilot') or, for a connected agent, its
@@ -731,7 +731,7 @@ function WikiPageInner() {
               <p className="mt-3 text-[13px] text-muted-foreground">
                 {page ? (
                   <>
-                    {updatedBy ?? createdBy ?? 'Unknown'} · Updated {day(page.updated_at)} · {minutes} min read
+                    {updatedBy ?? createdBy ?? 'Someone'} · Updated {day(page.updated_at)} · {minutes} min read
                     {dirty && <span className="ml-2 text-foreground">· Unsaved changes</span>}
                   </>
                 ) : !isLoading ? 'New page — write it and save.' : ' '}

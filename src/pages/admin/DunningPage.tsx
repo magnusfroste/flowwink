@@ -246,7 +246,7 @@ function SeqRow({
   return (
     <TableRow className="cursor-pointer" onClick={onOpen}>
       <TableCell>
-        <div className="font-medium">{sub?.customer_name ?? sub?.customer_email ?? 'Unknown'}</div>
+        <div className="font-medium">{sub?.customer_name || sub?.customer_email || 'No customer given'}</div>
         {sub?.product_name && (
           <div className="text-xs text-muted-foreground">{sub.product_name}</div>
         )}

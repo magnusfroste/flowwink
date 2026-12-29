@@ -341,7 +341,7 @@ export default function UsersPage() {
                             <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center">
                               <User className="h-4 w-4 text-muted-foreground" />
                             </div>
-                            <span className="font-medium">{user.full_name || 'Unknown'}</span>
+                            <span className="font-medium">{user.full_name || user.email || 'No name given'}</span>
                             {isSelf && (
                               <Badge variant="outline" className="text-xs">You</Badge>
                             )}
