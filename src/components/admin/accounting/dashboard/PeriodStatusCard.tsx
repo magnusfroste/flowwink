@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { DashCard, Subline, QuietEmpty } from './_shared';
+import { DashCard, Subline, QuietEmpty, CouldNotRead } from './_shared';
 import { useFiscalYear } from '../FiscalYearContext';
 import { cn } from '@/lib/utils';
 
@@ -49,8 +49,10 @@ export function PeriodStatusCard({ onNavigate }: { onNavigate?: (tabId: string) 
     <DashCard label="Period status" onClick={() => onNavigate?.('close')}>
       {isLoading ? (
         <QuietEmpty>Loading…</QuietEmpty>
-      ) : isError || !data ? (
-        <QuietEmpty>No data yet.</QuietEmpty>
+      ) : isError ? (
+        <CouldNotRead />
+      ) : !data ? (
+        <QuietEmpty>No periods for this year yet.</QuietEmpty>
       ) : (
         <>
           <div className="text-3xl font-semibold tabular-nums tracking-tight text-foreground">

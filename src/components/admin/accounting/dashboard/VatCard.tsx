@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { callSkill } from '@/lib/call-skill';
-import { DashCard, BigFigure, Subline, QuietEmpty, useFmtSek } from './_shared';
+import { DashCard, BigFigure, Subline, QuietEmpty, CouldNotRead, useFmtSek } from './_shared';
 import { useFiscalYear } from '../FiscalYearContext';
 
 interface VatReturn {
@@ -33,8 +33,10 @@ export function VatCard() {
     <DashCard label={isRefund ? 'VAT refund' : 'VAT to pay'}>
       {isLoading ? (
         <QuietEmpty>Loading…</QuietEmpty>
-      ) : isError || !data ? (
-        <QuietEmpty>VAT: no data yet.</QuietEmpty>
+      ) : isError ? (
+        <CouldNotRead />
+      ) : !data ? (
+        <QuietEmpty>No VAT is booked this period yet.</QuietEmpty>
       ) : (
         <>
           <BigFigure

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { DashCard, Subline, QuietEmpty, useFmtSek } from './_shared';
+import { DashCard, Subline, QuietEmpty, CouldNotRead, useFmtSek } from './_shared';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 
 const AGENT_SOURCES = ['mcp', 'agent', 'flowpilot'];
@@ -60,7 +60,7 @@ export function AgentActivityCard() {
       {isLoading ? (
         <QuietEmpty>Loading…</QuietEmpty>
       ) : isError ? (
-        <QuietEmpty>No data yet.</QuietEmpty>
+        <CouldNotRead />
       ) : !data || data.count === 0 ? (
         <QuietEmpty>No agent bookings this week.</QuietEmpty>
       ) : (

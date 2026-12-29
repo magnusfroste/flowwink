@@ -1,4 +1,4 @@
-import { DashCard, BigFigure, Subline, QuietEmpty, useFmtSek } from './_shared';
+import { DashCard, BigFigure, Subline, QuietEmpty, CouldNotRead, useFmtSek } from './_shared';
 import { useIncomeStatementYTD } from './ResultCard';
 
 const CORPORATE_TAX_RATE = 0.206;
@@ -18,7 +18,7 @@ export function TaxPreviewCard() {
   if (isError || !data) {
     return (
       <DashCard label="Estimated corporate tax">
-        <QuietEmpty>No data yet.</QuietEmpty>
+        {isError ? <CouldNotRead /> : <QuietEmpty>Nothing is booked this year yet.</QuietEmpty>}
       </DashCard>
     );
   }

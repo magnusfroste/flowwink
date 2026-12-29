@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
+import { errorInWords } from '@/lib/error-in-words';
 
 interface Week {
   week_start: string;
@@ -72,7 +73,7 @@ export function CashFlowTab() {
       {isLoading ? (
         <Skeleton className="h-64 w-full" />
       ) : error || !data?.success ? (
-        <p className="text-sm text-destructive">{(error as Error | null)?.message ?? data?.error ?? 'The forecast could not be computed.'}</p>
+        <p className="text-sm text-destructive">{errorInWords((error as Error | null)?.message ?? data?.error ?? 'The forecast could not be computed.')}</p>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-4">

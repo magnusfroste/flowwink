@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { businessToday } from '@/lib/platform-fallbacks';
+import { errorInWords } from '@/lib/error-in-words';
 
 interface Account { account_code: string; account_name: string | null; net_local_cents: number; net_translated_cents: number }
 interface Entity { code: string; name: string; currency: string; closing_rate: number | null; accounts: Account[]; net_local_cents: number; net_translated_cents: number }
@@ -66,7 +67,7 @@ export function ConsolidationTab() {
       {isLoading ? (
         <Skeleton className="h-64 w-full" />
       ) : error || !data?.success ? (
-        <p className="text-sm text-destructive">{(error as Error | null)?.message ?? data?.error ?? 'The report could not be computed.'}</p>
+        <p className="text-sm text-destructive">{errorInWords((error as Error | null)?.message ?? data?.error ?? 'The report could not be computed.')}</p>
       ) : (
         <>
           {data.missing_rates.length > 0 && (

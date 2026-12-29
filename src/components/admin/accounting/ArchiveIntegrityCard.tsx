@@ -85,8 +85,10 @@ export function ArchiveIntegrityCard() {
       </div>
       {isLoading ? (
         <div className="px-6 py-4 text-sm text-muted-foreground">Loading…</div>
-      ) : isError || !data ? (
-        <div className="px-6 py-4 text-sm text-muted-foreground">No data yet.</div>
+      ) : isError ? (
+        <div className="px-6 py-4 text-sm text-muted-foreground">Could not be read just now. Reload the page to try again.</div>
+      ) : !data ? (
+        <div className="px-6 py-4 text-sm text-muted-foreground">No documents are archived yet.</div>
       ) : (
         <div className="grid grid-cols-2 gap-4 px-6 py-4 sm:grid-cols-4 text-sm">
           <div>
