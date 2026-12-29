@@ -4797,7 +4797,7 @@
         },
         {
           "name": "manage_company",
-          "description": "Manage companies: list, get, create, update, delete — incl. B2B fields (org/VAT number, parent company hierarchy, employee count, revenue, credit limit, account owner, tags). Use when: adding a company to CRM; updating company info or B2B master data. NOT for: enriching company data (enrich_company); finding duplicates (find_duplicate_companies).",
+          "description": "Manage companies: list, get, create, update, delete, fields — incl. B2B fields (org/VAT number, parent company hierarchy, employee count, revenue, credit limit, account owner, tags) and the customer fields (invoice address and reference, technical and security contact, signatory, and the business's own) that agreements print as {{counterparty.<key>}}. Use when: adding a company to CRM; updating company info, B2B master data or a customer field. NOT for: enriching company data (enrich_company); finding duplicates (find_duplicate_companies).",
           "category": "crm",
           "handler": "module:companies",
           "scope": "internal",
@@ -4805,7 +4805,7 @@
             "type": "function",
             "function": {
               "name": "manage_company",
-              "description": "Manage companies: list, get, create, update, delete — incl. B2B fields (org/VAT number, parent company hierarchy, employee count, revenue, credit limit, account owner, tags). Use when: adding a company to CRM; updating company info or B2B master data. NOT for: enriching company data (enrich_company); finding duplicates (find_duplicate_companies).",
+              "description": "Manage companies: list, get, create, update, delete, fields — incl. B2B fields (org/VAT number, parent company hierarchy, employee count, revenue, credit limit, account owner, tags) and the customer fields (invoice address and reference, technical and security contact, signatory, and the business's own) that agreements print as {{counterparty.<key>}}. Use when: adding a company to CRM; updating company info, B2B master data or a customer field. NOT for: enriching company data (enrich_company); finding duplicates (find_duplicate_companies).",
               "parameters": {
                 "type": "object",
                 "properties": {
@@ -4816,11 +4816,17 @@
                       "get",
                       "create",
                       "update",
-                      "delete"
-                    ]
+                      "delete",
+                      "fields"
+                    ],
+                    "description": "fields lists the customer fields (key, label, type, required): the keys customer_facts takes."
                   },
                   "company_id": {
                     "type": "string"
+                  },
+                  "customer_facts": {
+                    "type": "object",
+                    "description": "On create or update: {\"<field key>\": \"<value>\"} for the customer fields (action fields lists them). Merges; an empty value removes one; a key that is no field, or a value of the wrong type, is refused. Printed in agreements as {{counterparty.<key>}}."
                   },
                   "name": {
                     "type": "string"
@@ -4891,7 +4897,7 @@
               }
             }
           },
-          "instructions": "## manage_company\n### What\nManages CRM companies: list, get, create, update, delete.\n### When to use\n- Admin asks to manage company records\n- Part of prospect research workflow\n- Organizing leads by company\n### Parameters\n- **action**: Required. list, get, create, update, delete.\n- **name**: For create. Company name.\n- **domain**: Company domain for enrichment.\n### Edge cases\n- Use enrich_company after creating to auto-fill industry, size, etc.\n- Domain should not include http/https prefix."
+          "instructions": "## manage_company\n### What\nManages CRM companies: list, get, create, update, delete.\n### When to use\n- Admin asks to manage company records\n- Part of prospect research workflow\n- Organizing leads by company\n### Parameters\n- **action**: Required. list, get, create, update, delete.\n- **name**: For create. Company name.\n- **domain**: Company domain for enrichment.\n- **customer_facts**: The customer fields' values, `{key: value}`. Run `action: fields` first for the keys.\n### Customer fields\nThe platform brings invoice_address, invoice_reference, technical_contact, security_contact and signatory; the business adds its own under site setting `customer_fields` (`{fields: [{key, label, type text|email|phone|date|number|choice, options, required}]}`, through manage_site_settings). Every one is a token `{{counterparty.<key>}}` in a contract template: a required one left empty prints [its label] and holds the send. Never guess a value: ask the person.\n### Edge cases\n- Use enrich_company after creating to auto-fill industry, size, etc.\n- Domain should not include http/https prefix."
         },
         {
           "name": "find_duplicate_companies",
