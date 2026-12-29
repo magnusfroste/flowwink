@@ -12,6 +12,7 @@ import {
   type ChangeComment, type ChangeEntry, type ProjectChanges, type SincePreset,
 } from "@/lib/project-changes";
 import { codeInWords } from '@/lib/code-in-words';
+import { errorInWords } from '@/lib/error-in-words';
 
 /**
  * What changed since the last meeting — per project, or the whole portfolio.
@@ -49,7 +50,7 @@ export function ProjectChangesPanel({ projectId }: { projectId: string | null })
       {isLoading ? (
         <div className="space-y-3">{Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
       ) : error ? (
-        <p className="text-sm text-destructive">{(error as Error).message}</p>
+        <p className="text-sm text-destructive">{errorInWords((error as Error).message)}</p>
       ) : !data?.projects.length ? (
         <EmptyState
           icon={History}

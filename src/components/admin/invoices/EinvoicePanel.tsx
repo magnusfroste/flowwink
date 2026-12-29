@@ -7,6 +7,7 @@ import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { useEinvoiceExport, useEinvoiceDispatches, useSendEinvoice, downloadXml } from '@/hooks/useEinvoice';
 import type { Invoice } from '@/hooks/useInvoices';
 import { codeInWords } from '@/lib/code-in-words';
+import { errorInWords } from '@/lib/error-in-words';
 
 /**
  * The invoice as a Peppol e-invoice: is it valid, who receives it, download
@@ -43,7 +44,7 @@ export function EinvoicePanel({ invoice }: { invoice: Invoice }) {
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Rendering…</p>}
-      {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
+      {error && <p className="text-sm text-destructive">{errorInWords((error as Error).message)}</p>}
 
       {exp && (
         <>

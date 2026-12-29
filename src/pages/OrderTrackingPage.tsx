@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useUiText } from '@/lib/ui-text';
 import { orderStepWord } from '@/lib/customer-words';
+import { logger } from '@/lib/logger';
 
 type Fulfillment = 'unfulfilled' | 'picked' | 'packed' | 'shipped' | 'delivered';
 
@@ -107,7 +108,8 @@ export default function OrderTrackingPage() {
         setItems(result.items ?? []);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('orderTracking.lookupFailed', 'Could not look up the order.'));
+      logger.error('[order-tracking] lookup failed', e);
+      setError(t('orderTracking.lookupFailed', 'Could not look up the order.'));
     } finally {
       setLoading(false);
     }

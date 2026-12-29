@@ -11,6 +11,7 @@ import { PayslipView, printPayslip } from '@/components/payroll/PayslipView';
 import { useCustomerFormat } from '@/hooks/useCustomerFormat';
 import { useUiText } from '@/lib/ui-text';
 import { payslipStatusWord } from '@/lib/staff-words';
+import { errorInWords } from '@/lib/error-in-words';
 
 export default function MyPayslipsPage() {
   const { data: list, isLoading, error } = useMyPayslips();
@@ -55,7 +56,7 @@ export default function MyPayslipsPage() {
               </div>
             )}
             {oneErr && (
-              <div className="text-sm text-destructive py-6">{(oneErr as Error).message}</div>
+              <div className="text-sm text-destructive py-6">{errorInWords((oneErr as Error).message)}</div>
             )}
             {payslip && <PayslipView payslip={payslip} />}
           </CardContent>
@@ -93,7 +94,7 @@ export default function MyPayslipsPage() {
           )}
 
           {error && !isNoEmployee && (
-            <div className="text-sm text-destructive py-6">{(error as Error).message}</div>
+            <div className="text-sm text-destructive py-6">{errorInWords((error as Error).message)}</div>
           )}
 
           {list && !isNoEmployee && list.payslips.length === 0 && (

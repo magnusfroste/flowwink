@@ -39,10 +39,24 @@ const RULES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
     () => 'The server could not finish that. Try again in a moment.'],
 ];
 
+/**
+ * "Delete failed: new row violates …" keeps the caller's own words before the
+ * colon — "Delete failed: You don't have permission …" — so a person still
+ * knows WHAT failed. A machine prefix ("TypeError: ", "Error: ") is dropped.
+ */
+function callerPrefix(text: string, at: number): string {
+  const before = text.slice(0, at);
+  const colon = before.lastIndexOf(': ');
+  if (colon <= 0) return '';
+  const keep = before.slice(0, colon + 2);
+  if (keep.length > 80 || /\b\w*Error\b|[{}"`]|PGRST|\b\d{5}\b/.test(keep)) return '';
+  return keep;
+}
+
 export function errorInWords(text: string): string {
   for (const [re, say] of RULES) {
     const m = text.match(re);
-    if (m) return say(m);
+    if (m) return `${callerPrefix(text, m.index ?? 0)}${say(m)}`;
   }
   return text;
 }
