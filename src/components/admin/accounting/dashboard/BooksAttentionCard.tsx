@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useBooksHealth } from '@/hooks/useBooksHealth';
-import { DashCard, BigFigure, Subline, QuietEmpty } from './_shared';
+import { DashCard, BigFigure, Subline, QuietEmpty, CouldNotRead } from './_shared';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
 
@@ -67,8 +67,10 @@ export function BooksAttentionCard({ onNavigate }: { onNavigate?: (tabId: string
     <DashCard label="Needs attention">
       {isLoading ? (
         <QuietEmpty>Loading…</QuietEmpty>
-      ) : isError || !data ? (
-        <QuietEmpty>No data yet.</QuietEmpty>
+      ) : isError ? (
+        <CouldNotRead />
+      ) : !data ? (
+        <QuietEmpty>The books have not been checked yet.</QuietEmpty>
       ) : data.ok ? (
         <>
           <BigFigure value="0" tone="positive" />

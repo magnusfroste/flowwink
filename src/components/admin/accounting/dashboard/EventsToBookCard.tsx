@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { DashCard, BigFigure, Subline, QuietEmpty } from './_shared';
+import { DashCard, BigFigure, Subline, QuietEmpty, CouldNotRead } from './_shared';
 import { useModuleAccess } from '@/hooks/useRoleModuleAccess';
 
 interface ProposalsSummary {
@@ -38,7 +38,7 @@ export function EventsToBookCard({ onNavigate }: { onNavigate?: (tabId: string) 
       ) : isLoading ? (
         <QuietEmpty>Loading…</QuietEmpty>
       ) : isError ? (
-        <QuietEmpty>No data yet.</QuietEmpty>
+        <CouldNotRead />
       ) : !s || s.total === 0 ? (
         <>
           <BigFigure value="0" />

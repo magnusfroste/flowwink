@@ -73,3 +73,8 @@ export function Subline({ children }: { children: ReactNode }) {
 export function QuietEmpty({ children }: { children: ReactNode }) {
   return <div className="text-sm text-muted-foreground">{children}</div>;
 }
+
+/** A card whose read failed says so — never "No data yet", which reads as "nothing to do". */
+export function CouldNotRead() {
+  return <div className="text-sm text-muted-foreground">Could not be read just now. Reload the page to try again.</div>;
+}
