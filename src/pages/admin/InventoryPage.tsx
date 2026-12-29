@@ -344,7 +344,7 @@ export default function InventoryPage() {
       <Dialog open={adjustDialog} onOpenChange={setAdjustDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Stock Adjustment</DialogTitle>
+            <DialogTitle>Stock adjustment</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>

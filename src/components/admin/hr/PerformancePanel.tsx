@@ -69,7 +69,7 @@ function GoalsTab({ employeeId }: { employeeId: string }) {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-1" />New Goal</Button></DialogTrigger>
           <DialogContent>
-            <DialogHeader><DialogTitle>New Goal</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>New goal</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div><Label>Title</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
               <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
@@ -216,7 +216,7 @@ function ReviewsTab({ employeeId, employees }: { employeeId: string; employees: 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-1" />New Review</Button></DialogTrigger>
           <DialogContent className="max-w-2xl">
-            <DialogHeader><DialogTitle>New Performance Review</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>New performance review</DialogTitle></DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
               <div className="grid grid-cols-3 gap-3">
                 <div><Label>Type</Label>

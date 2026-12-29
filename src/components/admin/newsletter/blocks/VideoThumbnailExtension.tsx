@@ -132,7 +132,7 @@ const VideoThumbnailComponent = ({ node, updateAttributes, deleteNode, selected 
         <Dialog open={mediaOpen} onOpenChange={setMediaOpen}>
           <DialogContent className="max-w-4xl">
             <DialogHeader>
-              <DialogTitle>Select Thumbnail</DialogTitle>
+              <DialogTitle>Select thumbnail</DialogTitle>
             </DialogHeader>
             <MediaLibraryPicker
               open={mediaOpen}

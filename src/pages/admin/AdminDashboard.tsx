@@ -499,7 +499,7 @@ export default function AdminDashboard() {
               </SheetTrigger>
               <SheetContent>
                 <SheetHeader>
-                  <SheetTitle>Customize Dashboard</SheetTitle>
+                  <SheetTitle>Customize dashboard</SheetTitle>
                   <SheetDescription>
                     Drag to reorder and toggle widgets on or off
                   </SheetDescription>

@@ -52,7 +52,7 @@ export function RecordPaymentDialog({ invoice, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record Payment</DialogTitle>
+          <DialogTitle>Record payment</DialogTitle>
           <DialogDescription>
             Invoice <span className="font-mono">{invoice.invoice_number}</span> — outstanding {formatAmount(remainingCents)} of {formatAmount(invoice.total_cents)}
           </DialogDescription>

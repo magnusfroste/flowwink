@@ -42,7 +42,7 @@ export function NewProjectDialog({ open: controlledOpen, onOpenChange, onCreated
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-2" /> New Project</Button></DialogTrigger>}
       <DialogContent>
-        <DialogHeader><DialogTitle>New Project</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>New project</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div><Label>Name *</Label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required /></div>
           <div><Label>Client</Label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>
@@ -99,7 +99,7 @@ export function EditProjectDialog({ project, open, onOpenChange }: { project: Pr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Edit Project</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Edit project</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div><Label>Name *</Label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required /></div>
           <div><Label>Client</Label><Input value={form.client_name} onChange={e => setForm(f => ({ ...f, client_name: e.target.value }))} /></div>

@@ -54,7 +54,7 @@ export function CreditNoteDialog({ invoice, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Issue Credit Note</DialogTitle>
+          <DialogTitle>Issue credit note</DialogTitle>
           <DialogDescription>
             Against invoice <span className="font-mono">{invoice.invoice_number}</span> ({formatAmount(invoice.total_cents)})
           </DialogDescription>

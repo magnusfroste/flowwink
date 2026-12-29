@@ -170,7 +170,7 @@ export default function BookingAvailabilityTab() {
       <Dialog open={availabilityDialogOpen} onOpenChange={setAvailabilityDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Availability Window</DialogTitle>
+            <DialogTitle>Add availability window</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreateAvailability} className="space-y-4">
             <div className="space-y-2">
@@ -228,7 +228,7 @@ export default function BookingAvailabilityTab() {
       <Dialog open={blockedDialogOpen} onOpenChange={setBlockedDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Block Date</DialogTitle>
+            <DialogTitle>Block date</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex justify-center">

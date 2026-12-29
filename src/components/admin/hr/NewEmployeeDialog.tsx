@@ -64,7 +64,7 @@ export function NewEmployeeDialog({ open: controlledOpen, onOpenChange }: { open
         <Button><Plus className="h-4 w-4 mr-2" /> Add Employee</Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>New Employee</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>New employee</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div><Label>Name *</Label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required /></div>

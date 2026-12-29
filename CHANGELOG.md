@@ -9,6 +9,7 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **A dialog's title is a sentence.** 121 admin dialogs had a title like "Delete contact?" and 48 had one like "New Journal Entry" or "Delete Newsletter?". The 48 are now "New journal entry" and "Delete newsletter?", and a guard keeps Title Case out of admin dialog titles. Button labels are not changed.
 - **A failed read says so.** The accounting dashboard's cards (result, tax, VAT, periods, events to book, needs attention, agent activity) and the archive card drew "No data yet." both when there was nothing and when the read FAILED. A "Needs attention" card that could not be read looked like nothing needed attention. A failed read now says "Could not be read just now. Reload the page to try again.", and an empty card says what will appear there ("Nothing is booked this year yet.", "The books have not been checked yet."). The consolidation and cash-flow tabs put their error through `errorInWords`.
 - **Nobody is "Unknown".** When a name was missing, these places now show what we know, or say what happened, instead of "Unknown":
   - **Orders list:** an order without a name used to say "Unknown" above the customer's own e-mail. It now shows the e-mail.

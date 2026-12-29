@@ -118,7 +118,7 @@ const AuthorBlockComponent = ({ node, updateAttributes, deleteNode, selected }: 
         <Dialog open={mediaOpen} onOpenChange={setMediaOpen}>
           <DialogContent className="max-w-4xl">
             <DialogHeader>
-              <DialogTitle>Select Author Photo</DialogTitle>
+              <DialogTitle>Select author photo</DialogTitle>
             </DialogHeader>
             <MediaLibraryPicker
               open={mediaOpen}

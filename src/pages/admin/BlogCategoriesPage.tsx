@@ -179,7 +179,7 @@ export default function BlogCategoriesPage() {
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Category</DialogTitle>
+            <DialogTitle>Create category</DialogTitle>
             <DialogDescription>
               Add a new category to organize your blog posts
             </DialogDescription>
@@ -233,7 +233,7 @@ export default function BlogCategoriesPage() {
       <Dialog open={!!editingCategory} onOpenChange={() => setEditingCategory(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Category</DialogTitle>
+            <DialogTitle>Edit category</DialogTitle>
             <DialogDescription>
               Update category details
             </DialogDescription>

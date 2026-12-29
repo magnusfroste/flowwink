@@ -192,7 +192,7 @@ export function ReorderMrpPanel() {
       {/* Add Rule Dialog */}
       <Dialog open={ruleDialog} onOpenChange={setRuleDialog}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Add Reorder Rule</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Add reorder rule</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
               <Label>Product</Label>

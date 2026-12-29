@@ -81,7 +81,7 @@ export function CreateQuoteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Quote</DialogTitle>
+          <DialogTitle>New quote</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {!lockLead && <CustomerPicker leads={leads} value={customer} onChange={setCustomer} />}
