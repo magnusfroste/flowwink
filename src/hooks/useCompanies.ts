@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import type { Json } from '@/integrations/supabase/types';
 
 export type CompanyLifecycleStage = 'prospect' | 'customer' | 'churned';
 
@@ -24,6 +25,8 @@ export interface Company {
   vat_number?: string | null;
   /** Peppol participant id "scheme:value" when it is not the org number (0088:GLN). */
   peppol_id?: string | null;
+  /** The customer fields' values ({key: value}), written through set_customer_facts. */
+  customer_facts?: Json;
   employee_count?: number | null;
   annual_revenue_cents?: number | null;
   credit_limit_cents?: number | null;

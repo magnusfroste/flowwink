@@ -13,6 +13,8 @@ import { useAITextGeneration } from '@/hooks/useAITextGeneration';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
 import { cn } from '@/lib/utils';
 import { openBrackets, TOKEN_GROUPS } from '@/lib/contract-template-transfer';
+import { useCustomerFields } from '@/hooks/useCustomerFields';
+import { customerFieldToken } from '@/lib/customer-fields';
 import {
   TYPE_LABELS,
   type ContractTemplate, type ContractType, type RenewalType, type TemplateAgreement, type TemplateVersion,
@@ -226,6 +228,7 @@ function PickedList({ ids, nameOf, hrefOf, removeLabel, onRemove }: {
 
 /** The tokens the platform fills in, and how a part follows the products. */
 export function TemplateTokens() {
+  const { data: customerFields = [] } = useCustomerFields();
   return (
     <div className="space-y-3 text-xs text-muted-foreground" data-testid="template-tokens">
       <p>
@@ -242,6 +245,18 @@ export function TemplateTokens() {
             </dd>
           </div>
         ))}
+        {customerFields.length > 0 && (
+          <div>
+            <dt className="font-medium text-foreground">The customer&apos;s fields</dt>
+            <dd>
+              Set on each company (Companies → the company → Fields). The platform&apos;s and your own; an admin adds
+              fields there. A required one left empty stays [its label].
+            </dd>
+            <dd className="flex flex-wrap gap-x-2 gap-y-1 pt-0.5">
+              {customerFields.map((f) => <code key={f.key} title={f.label}>{customerFieldToken(f.key)}</code>)}
+            </dd>
+          </div>
+        )}
       </dl>
       <p className="font-medium text-foreground">In an appendix or a product specification</p>
       <p>

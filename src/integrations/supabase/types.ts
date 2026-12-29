@@ -4015,6 +4015,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           credit_limit_cents: number | null
+          customer_facts: Json
           customer_since: string | null
           domain: string | null
           employee_count: number | null
@@ -4046,6 +4047,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           credit_limit_cents?: number | null
+          customer_facts?: Json
           customer_since?: string | null
           domain?: string | null
           employee_count?: number | null
@@ -4077,6 +4079,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           credit_limit_cents?: number | null
+          customer_facts?: Json
           customer_since?: string | null
           domain?: string | null
           employee_count?: number | null
@@ -23536,6 +23539,10 @@ export type Database = {
           on_hand_qty: number
         }[]
       }
+      customer_field_defs: {
+        Args: { p_lang?: string }
+        Returns: Json
+      }
       find_duplicate_companies: {
         Args: { p_limit?: number; p_threshold?: number }
         Returns: Json
@@ -26258,6 +26265,10 @@ export type Database = {
       }
       seed_demo_bookings: {
         Args: { p_run_id: string; p_scenario?: string }
+        Returns: Json
+      }
+      set_customer_facts: {
+        Args: { p_company_id: string; p_values: Json }
         Returns: Json
       }
       seed_demo_companies: {

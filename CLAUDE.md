@@ -904,6 +904,19 @@ beside its payload, so an operator branches instead of guessing:
   (SQL) / `stripTemplateComments` (`src/lib/template-comments.ts`), asked by
   every reader of a template's text; a new reader asks it too. The template page
   draws notes dimmed. Templates are read by staff only.
+- **The customer has its own fields (2026-12-29).** What a business keeps on
+  a customer beyond the company's columns: the platform's fields
+  (`invoice_address`, `invoice_reference`, `technical_contact`,
+  `security_contact`, `signatory`) and the business's own in
+  `site_settings.customer_fields` (`{fields: [{key, label, type
+  text|email|phone|date|number|choice, options, required}]}`, checked on the
+  row; a platform key listed with `required` changes it).
+  `customer_field_defs(lang)` is the one list; the values are
+  `companies.customer_facts`, written only through `set_customer_facts`
+  (`manage_company customer_facts`, the company's Fields panel). Every field is
+  a token `{{counterparty.<key>}}`: a required one left empty prints [its
+  label] and holds the send, an optional one "–". The template page lists them.
+  No line names a trade.
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run
