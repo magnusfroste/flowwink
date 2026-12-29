@@ -383,7 +383,7 @@ export default function ProductRecordPage() {
                     <li key={s.id}>
                       <Link to={`/admin/subscriptions/${s.id}`} className="flex items-center justify-between gap-4 py-2 hover:bg-muted/40">
                         <span className="min-w-0 truncate">
-                          {s.customer_name ?? s.customer_email ?? 'Unknown'}
+                          {s.customer_name || s.customer_email || 'No customer given'}
                           {s.quantity > 1 && <span className="text-muted-foreground"> · {s.quantity}</span>}
                         </span>
                         <span className="shrink-0 text-[13px] text-muted-foreground">

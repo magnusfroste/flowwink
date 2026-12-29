@@ -225,7 +225,7 @@ export default function ReturnDetailPage() {
         <div className="space-y-6 text-[13px]">
           <section className="space-y-1.5">
             <p className={sectionLabel}>Customer</p>
-            <p>{customer || 'Unknown'}</p>
+            <p>{ret.orders?.customer_name || (ret.orders?.customer_email ? 'No name given' : 'No customer given')}</p>
             {ret.orders?.customer_email && (
               <a href={`mailto:${ret.orders.customer_email}`} className="block truncate text-muted-foreground hover:underline">{ret.orders.customer_email}</a>
             )}

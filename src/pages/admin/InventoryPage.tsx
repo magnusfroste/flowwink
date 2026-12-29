@@ -194,7 +194,7 @@ export default function InventoryPage() {
                     <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No products tracked yet. Enable tracking from the Untracked tab.</TableCell></TableRow>
                   ) : stock.map(s => (
                     <TableRow key={s.id}>
-                      <TableCell className="font-medium">{s.products?.name ?? 'Unknown'}</TableCell>
+                      <TableCell className="font-medium">{s.products?.name ?? 'A removed product'}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.quantity_on_hand}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.quantity_reserved}</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">{s.quantity_on_hand - s.quantity_reserved}</TableCell>
@@ -283,7 +283,7 @@ export default function InventoryPage() {
                     <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No stock movements yet.</TableCell></TableRow>
                   ) : moves.map(m => (
                     <TableRow key={m.id}>
-                      <TableCell className="font-medium">{m.products?.name ?? 'Unknown'}</TableCell>
+                      <TableCell className="font-medium">{m.products?.name ?? 'A removed product'}</TableCell>
                       <TableCell>
                         <Badge variant={m.move_type === 'in' ? 'default' : m.move_type === 'out' ? 'destructive' : 'secondary'}>
                           {m.move_type}

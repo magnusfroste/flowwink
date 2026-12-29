@@ -102,7 +102,7 @@ export function WeeklyTimesheetTab() {
                     className="w-3 h-3 rounded-full shrink-0"
                     style={{ backgroundColor: project?.color || '#6366f1' }}
                   />
-                  <span className="text-sm font-medium truncate">{project?.name || 'Unknown'}</span>
+                  <span className="text-sm font-medium truncate">{project?.name || 'A removed project'}</span>
                 </div>
                 {days.map((d) => {
                   const dayEntries = projectEntries.filter((e) => e.entry_date === d);

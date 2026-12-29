@@ -412,8 +412,8 @@ export default function OrdersPage() {
                     </TableCell>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{order.customer_name || 'Unknown'}</p>
-                        <p className="text-sm text-muted-foreground">{order.customer_email}</p>
+                        <p className="font-medium">{order.customer_name || order.customer_email || 'No customer given'}</p>
+                        {order.customer_name && <p className="text-sm text-muted-foreground">{order.customer_email}</p>}
                       </div>
                     </TableCell>
                     <TableCell>

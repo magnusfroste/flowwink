@@ -9,6 +9,14 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **Nobody is "Unknown".** When a name was missing, these places now show what we know, or say what happened, instead of "Unknown":
+  - **Orders list:** an order without a name used to say "Unknown" above the customer's own e-mail. It now shows the e-mail.
+  - **Users list:** a user without a name now shows their e-mail.
+  - **Order and return pages:** "No name given".
+  - **Services and dunning:** "No customer given".
+  - **Stock:** a deleted product is "A removed product".
+  - **Timesheets:** a deleted project is "A removed project", and a user who is gone is "A former user".
+  - **Wiki:** the line under the title says "Someone" when the author is gone.
 - **An error says what failed, in words.** A toast like "Delete failed: new row violates row-level security policy…" used to lose its first half when it was translated. It now reads "Delete failed: You don't have permission to do this…", and a machine prefix such as "TypeError:" is dropped. Errors drawn on the page are translated the same way:
   - Payslips, Project changes, the agent's day, e-invoicing, the invoice-basis export and Knowledge gaps.
   - The public order lookup shows its own sentence instead of the database's.

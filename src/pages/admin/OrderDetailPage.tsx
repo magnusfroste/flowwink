@@ -255,7 +255,7 @@ export default function OrderDetailPage() {
 
           <section className="space-y-1.5">
             <p className="font-sans text-xs font-medium text-muted-foreground">Customer</p>
-            <p>{order.customer_name || 'Unknown'}</p>
+            <p>{order.customer_name || (order.customer_email ? 'No name given' : 'No customer given')}</p>
             {order.customer_email && (
               <a href={`mailto:${order.customer_email}`} className="block truncate text-muted-foreground hover:underline">{order.customer_email}</a>
             )}
