@@ -9,6 +9,9 @@ Release process: [docs/operators/release-process.md](docs/operators/release-proc
 ## [Unreleased]
 
 ### Changed
+- **An error says what failed, in words.** A toast like "Delete failed: new row violates row-level security policy…" used to lose its first half when it was translated. It now reads "Delete failed: You don't have permission to do this…", and a machine prefix such as "TypeError:" is dropped. Errors drawn on the page are translated the same way:
+  - Payslips, Project changes, the agent's day, e-invoicing, the invoice-basis export and Knowledge gaps.
+  - The public order lookup shows its own sentence instead of the database's.
 - **A yes is a yes.** Some places printed a stored value as the machine writes it:
   - **What an agent asks to do, in the approval queues:** a field read "true" or "false".
   - **A Flowtable card:** a ticked box read "true" and a multi-choice field showed its options run together with no spaces.

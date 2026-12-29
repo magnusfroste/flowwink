@@ -14,6 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useKnowledgeGaps, type ChatGap } from '@/hooks/useKnowledgeGaps';
 import { liveFormat } from '@/lib/live-format';
+import { errorInWords } from '@/lib/error-in-words';
 
 /** What each state means, in the words a person writing articles needs. */
 const STATE_COPY: Record<ChatGap['state'], { label: string; hint: string }> = {
@@ -75,7 +76,7 @@ export default function KnowledgeGapsPage() {
         {error && (
           <Card className="mb-6 border-destructive">
             <CardContent className="pt-6 text-sm text-destructive">
-              Could not read the report: {error instanceof Error ? error.message : String(error)}
+              Could not read the report: {errorInWords(error instanceof Error ? error.message : String(error))}
             </CardContent>
           </Card>
         )}

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { useAgentDay, type ConnectedAgent } from '@/hooks/useAgents';
 import { usePlatformFormat } from '@/hooks/usePlatformFormat';
+import { errorInWords } from '@/lib/error-in-words';
 
 /**
  * "What did Hermes do today?" — one connected agent's day (or week): calls and
@@ -37,7 +38,7 @@ export function AgentDaySheet({ agent, open, onOpenChange }: { agent: ConnectedA
         {isLoading ? (
           <div className="mt-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
         ) : isError ? (
-          <p className="mt-4 text-sm text-destructive">{(error as Error).message}</p>
+          <p className="mt-4 text-sm text-destructive">{errorInWords((error as Error).message)}</p>
         ) : data ? (
           <div className="mt-4 space-y-5">
             {data.note && <p className="text-sm text-muted-foreground">{data.note}</p>}

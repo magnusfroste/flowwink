@@ -13,6 +13,7 @@ import { generateCSV, downloadCSV } from '@/lib/csv-utils';
 import { businessToday } from '@/lib/platform-fallbacks';
 import { addMonthsYmd, monthBoundsYmd } from '@/lib/calendar-date';
 import { INVOICE_BASIS_COLUMNS, invoiceBasisCsvRows, invoiceBasisFilename, type InvoiceBasisAnswer } from '@/lib/invoice-basis';
+import { errorInWords } from '@/lib/error-in-words';
 
 interface Props {
   open: boolean;
@@ -119,7 +120,7 @@ export function InvoiceBasisExportDialog({ open, onOpenChange }: Props) {
 
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           {error ? (
-            <span className="text-destructive">{error instanceof Error ? error.message : 'Could not read the invoice basis.'}</span>
+            <span className="text-destructive">{error instanceof Error ? errorInWords(error.message) : 'Could not read the invoice basis.'}</span>
           ) : isLoading ? (
             <span className="text-muted-foreground">Reading…</span>
           ) : (
