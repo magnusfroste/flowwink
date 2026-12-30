@@ -186,6 +186,7 @@ export const SKILL_OWNER_MODULE: Readonly<Record<string, string>> = Object.freez
   "get_communication": "email",
   "get_company_profile": "companyInsights",
   "get_contract_content": "contracts",
+  "get_contract_template_mapping": "contracts",
   "get_customer_360": "customer360",
   "get_depreciation_schedule": "fixedAssets",
   "get_payslip": "payroll",

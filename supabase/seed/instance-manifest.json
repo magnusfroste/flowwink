@@ -3,8 +3,8 @@
   "schema_version": 1,
   "layers": {
     "schema": {
-      "migration_head": "20261229090000",
-      "migrations_count": 851,
+      "migration_head": "20261230090000",
+      "migrations_count": 852,
       "migrations": [
         {
           "version": "00000000000000",
@@ -3409,19 +3409,23 @@
         {
           "version": "20261229090000",
           "name": "kundens-egna-falt"
+        },
+        {
+          "version": "20261230090000",
+          "name": "mallen-kartlaggs"
         }
       ]
     },
     "skills": {
-      "seed_hash": "sha256:d7442cf9d84ab2ecf9dd414db98f30e5a417b3d1106ef3bce0fd41e088ecd5da",
-      "skill_count": 700,
+      "seed_hash": "sha256:f3f4dca6e73432f8d7693d67f0bf0fe0332bb033bc9a1cf19371acbb105b6cca",
+      "skill_count": 701,
       "module_count": 69
     },
     "edge_functions": {
       "count": 76,
-      "shared_hash": "sha256:1336cdbf5c0ca12302de7b9a7dd3d4b6d63f128f01845af12e9eae4bfecdaf41",
+      "shared_hash": "sha256:6d38ae5357020012f2cda92268d099e2ad6448117ec8832d54af9fc45c80f984",
       "functions": {
-        "agent-execute": "sha256:6236f9289165e947cf74d35e5286249aba9375796ef8d918f48ba1197806e275",
+        "agent-execute": "sha256:aee736af96931fea775efd803a8e0ffa75ff5d800322dd801738fcf54aa725ac",
         "agent-operate": "sha256:4320e02dd3e6a0a1706b42dc1905b631c61e6a4cbe3556c701f474c278c89e1a",
         "ai-task": "sha256:ce3aacdef625bba758f4323da3e49104a1b94a3d3d77d800e89dacd0b803d65e",
         "automation-dispatcher": "sha256:d905660cd907c6f1ef5c7cac0a97ed44a4e4187ef4d5179089fa2714b2751443",
@@ -3476,7 +3480,7 @@
         "quote-pay": "sha256:eac676922cee4e9ebe19650afd1ec708a48c2b3efd8d56d0f77654d21a272c00",
         "quote-sign": "sha256:8646df6ba02722c2601b161416fe242d0c37423993ffd8446473b3f84d6e2234",
         "run-autonomy-tests": "sha256:53426062cbb9c3c6963f6c807c77176ca89f56aea35b7bfab3e84e4dff087cd2",
-        "run-platform-tests": "sha256:3c851e7ffcc036fdad9d6e0790adb8859ce0ec5b10108d42447c42b5696f2b40",
+        "run-platform-tests": "sha256:e589160e32d9b9caece1352cd053f544ad612d34d7c2a232936bbb0bbbea39d5",
         "score-visitor-intent": "sha256:738f28de67a80a134e6f6c9402ecbe6bf544614e2be2a9302d0ba9825c139c89",
         "send-webhook": "sha256:74cc6afea0a1395dd562aaa2667c9daf9ed8c7dabf8768c59f88836cf89b44bc",
         "setup-database": "sha256:8073c508db4d8dcb71fa9949b06a50068125c4a3e86d6d5c33334840bf4f91da",
