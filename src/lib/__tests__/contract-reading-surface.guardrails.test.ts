@@ -95,7 +95,7 @@ describe('the actions', () => {
     const order = ['Send for signature', 'Share', "togglePanel('activity')", "togglePanel('details')"].map((m) => bar.indexOf(m));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(bar).toMatch(/<Button variant="ghost" size="sm" onClick=\{handleSend\}/);
+    expect(bar).toMatch(/<Button\s+variant="ghost"\s+size="sm"\s+onClick=\{handleSend\}/);
     expect(page).not.toMatch(/MoreHorizontal|More actions/);
   });
 

@@ -23,21 +23,17 @@ const tpl = (over: Partial<TransferableTemplate> = {}): TransferableTemplate => 
 });
 
 describe('the token list cannot drift from the renderer', () => {
-  // KNOWN_TOKENS gates import warnings; the DB allowlist gates authoring; the
+  // KNOWN_TOKENS gates import warnings; the DB list gates authoring; the
   // renderer fills tokens. All three must agree — this reads the latest
-  // migration's allowlist and compares set-for-set.
+  // migration's list of fixed tokens (_contract_fixed_tokens, the one list the
+  // token check reads since 2026-12-30) and compares set-for-set.
   const dir = resolve(__dirname, '../../../supabase/migrations');
+  const fn = 'FUNCTION public._contract_fixed_tokens';
   const sql = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().reverse()
     .map((f) => readFileSync(resolve(dir, f), 'utf-8'))
-    .find((s) => s.includes('CREATE OR REPLACE FUNCTION public._contract_template_unrendered_tokens'))!;
-  const allowlistBlock = sql.slice(
-    sql.indexOf('FUNCTION public._contract_template_unrendered_tokens'),
-    sql.indexOf('$$;', sql.indexOf('FUNCTION public._contract_template_unrendered_tokens')),
-  );
-  const migrationTokens = [...allowlistBlock.matchAll(/'([\w.]+)'/g)]
-    .map((m) => m[1])
-    .filter((t) => t.includes('.') || /^[a-z_]+$/.test(t))
-    .filter((t) => !['g', 'jsonb'].includes(t));
+    .find((s) => s.includes(`CREATE OR REPLACE ${fn}`))!;
+  const allowlistBlock = sql.slice(sql.indexOf(fn), sql.indexOf('$$;', sql.indexOf(fn)));
+  const migrationTokens = [...allowlistBlock.matchAll(/"token":"([\w.]+)"/g)].map((m) => m[1]);
 
   it('every migration token is known to the transfer lib', () => {
     for (const t of migrationTokens) {
@@ -47,7 +43,7 @@ describe('the token list cannot drift from the renderer', () => {
 
   it('every transfer-lib token exists in the migration allowlist', () => {
     for (const t of KNOWN_TOKENS) {
-      expect(allowlistBlock).toContain(`'${t}'`);
+      expect(migrationTokens).toContain(t);
     }
   });
 

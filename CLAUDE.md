@@ -917,6 +917,20 @@ beside its payload, so an operator branches instead of guessing:
   a token `{{counterparty.<key>}}`: a required one left empty prints [its
   label] and holds the send, an optional one "–". The template page lists them.
   No line names a trade.
+- **A document is mapped before it is a template (2026-12-30).** A business's
+  own order form or terms are full of [brackets]; each one has a home — a
+  token, a product's delivery field, a customer field, the template's own text,
+  or a bracket the seller decides. `get_contract_template_mapping(p_template_id
+  | p_text)` (`contract_template_mapping`) is the read an agent decides with:
+  every bracket once, where it stands, whether its row is per line, the
+  products of its part, the existing fields its words name (`candidates`), the
+  whole vocabulary and the five homes with the skill that writes each. It
+  writes nothing; the agent proposes, a person approves. The fixed tokens are
+  ONE list, `_contract_fixed_tokens()`, read by the token check and the
+  vocabulary — a new token joins it, never a literal list. The contract editor
+  shows what keeps a draft from going out (`useContractReadiness`) and the
+  send asks before it snapshots. The concept, and how ServiceNow, Salesforce,
+  SAP and Ironclad do it: docs/architecture/configurator.md.
 - **The customer hears about their case (2026-11-18).** A support case told
   its customer nothing: no receipt, and a staff reply was "in the portal",
   where a customer entered by hand has no account. Two automations run

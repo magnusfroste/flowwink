@@ -42,7 +42,7 @@ import { useSidePanelState } from '@/hooks/useSidePanelState';
 import { useAuth } from '@/hooks/useAuth';
 import {
   useContract, useSendContract, useContractSignatures, useContractVersions,
-  publicContractUrl,
+  useContractReadiness, publicContractUrl,
 } from '@/hooks/useContractWorkflow';
 import { useDeleteContract, useUpdateContract } from '@/hooks/useContracts';
 import { toast } from 'sonner';
@@ -69,6 +69,8 @@ export default function ContractEditorPage() {
   const send = useSendContract();
   const { data: signatures = [] } = useContractSignatures(id);
   const { data: versions = [] } = useContractVersions(id);
+  // What keeps the draft from going out, asked before the button is pressed.
+  const { data: readiness } = useContractReadiness(id, contract?.status === 'draft');
   const { isWriter } = useAuth();
   const navigate = useNavigate();
   const remove = useDeleteContract();
@@ -95,6 +97,8 @@ export default function ContractEditorPage() {
   const publicUrl = contract.accept_token ? publicContractUrl(contract.accept_token) : null;
   const isLocked = contract.status === 'active' || contract.status === 'terminated';
   const iconBtn = 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground';
+  const notReady = contract.status === 'draft' && readiness?.ready === false ? readiness : null;
+  const openCount = notReady ? notReady.blocking.reduce((n, b) => n + (b.items?.length ?? 0), 0) : 0;
 
   const handleSend = async () => {
     await send.mutateAsync(contract);
@@ -212,7 +216,14 @@ export default function ContractEditorPage() {
         </nav>
         <div className="flex items-center gap-1">
           {!isLocked && (
-            <Button variant="ghost" size="sm" onClick={handleSend} disabled={send.isPending}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSend}
+              disabled={send.isPending || !!notReady}
+              title={notReady ? `${openCount} open ${openCount === 1 ? 'value' : 'values'} left — see above the agreement` : undefined}
+              data-testid="contract-send"
+            >
               {contract.status === 'pending_signature' ? 'Resend link' : 'Send for signature'}
             </Button>
           )}
@@ -317,6 +328,24 @@ export default function ContractEditorPage() {
               <p className="rounded-lg bg-muted px-4 py-3 text-[13px]">
                 This contract is {contract.status} — the agreement text is locked. Create a new contract to amend.
               </p>
+            )}
+            {notReady && (
+              <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-[13px]" data-testid="contract-not-ready">
+                <p className="font-medium">
+                  Not ready to send: {openCount} open {openCount === 1 ? 'value' : 'values'}
+                </p>
+                <ul className="mt-1.5 space-y-1 text-muted-foreground">
+                  {notReady.blocking.map((b) => (
+                    <li key={b.part}>
+                      <span className="text-foreground">{b.part}:</span>{' '}
+                      <span className="font-mono text-xs">{(b.items ?? []).join('  ')}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Write the value in the text, fill in the order details below, or the customer's fields on the company. A value that is the same for every customer belongs in the template.
+                </p>
+              </div>
             )}
             {/* The paper it is printed on (Settings → Documents): the customer prints this text. */}
             <ContractMarkdownEditor
