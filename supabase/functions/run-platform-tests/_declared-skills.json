@@ -180,6 +180,7 @@
     "get_communication",
     "get_company_profile",
     "get_contract_content",
+    "get_contract_template_mapping",
     "get_customer_360",
     "get_depreciation_schedule",
     "get_payslip",

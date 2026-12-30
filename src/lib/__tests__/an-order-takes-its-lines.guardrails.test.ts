@@ -31,7 +31,8 @@ const latest = (name: string) => {
 describe('the order takes what the sale already knows', () => {
   const render = latest('_render_contract_tokens');
   const rows = latest('_expand_contract_lines');
-  const tokens = [...latest('_contract_template_unrendered_tokens').matchAll(/'([a-z_]+(?:\.[a-z_]+)?)'/g)].map((m) => m[1]).filter((t) => t !== 'g');
+  // The fixed tokens are one list since 2026-12-30, read by the token check.
+  const tokens = [...latest('_contract_fixed_tokens').matchAll(/"token":"([a-z_]+(?:\.[a-z_]+)?)"/g)].map((m) => m[1]);
 
   it('every token a template may use is filled by the renderer', () => {
     expect(tokens.length).toBeGreaterThan(30);

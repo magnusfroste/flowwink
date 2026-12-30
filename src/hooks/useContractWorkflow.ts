@@ -118,6 +118,33 @@ async function snapshotContract(contract: Contract & { version?: number }, reaso
   return nextNum;
 }
 
+/** What still keeps a draft from going out: every unrendered {{token}} and open
+ * [bracket], per part (the agreement, each appendix). The same rule the database
+ * refuses the send with (contract_signing_readiness); keyed under ['contract', id]
+ * so a saved text or fact asks again. */
+export interface ContractReadiness {
+  ready: boolean;
+  blocking: { part: string; items: string[] }[];
+  warnings?: unknown[];
+}
+export function useContractReadiness(id: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['contract', id, 'readiness'],
+    enabled: !!id && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('contract_signing_readiness' as never, { p_contract_id: id } as never);
+      if (error) throw error;
+      const r = (data ?? {}) as Partial<ContractReadiness>;
+      return { ready: r.ready !== false, blocking: Array.isArray(r.blocking) ? r.blocking : [], warnings: r.warnings } as ContractReadiness;
+    },
+  });
+}
+
+/** The open values as one sentence, for a refusal. */
+export function readinessText(r: ContractReadiness): string {
+  return r.blocking.map((b) => `${b.part}: ${(b.items ?? []).join(', ')}`).join('; ');
+}
+
 /** Generate / refresh public link, set status=pending_signature, snapshot version. */
 export function useSendContract() {
   const qc = useQueryClient();
@@ -125,6 +152,16 @@ export function useSendContract() {
     mutationFn: async (contract: Contract & { accept_token?: string | null; version?: number; body_markdown?: string | null }) => {
       if (!contract.body_markdown || !contract.body_markdown.trim()) {
         throw new Error('Contract body is empty — write the agreement first.');
+      }
+      // Asked before anything is written: a refused send used to leave a
+      // version snapshot behind, and the refusal was a long database error.
+      if (contract.status === 'draft') {
+        const { data: r, error: rErr } = await supabase.rpc('contract_signing_readiness' as never, { p_contract_id: contract.id } as never);
+        if (rErr) throw rErr;
+        const readiness = (r ?? {}) as Partial<ContractReadiness>;
+        if (readiness.ready === false) {
+          throw new Error(`Not ready to send — still open: ${readinessText({ ready: false, blocking: readiness.blocking ?? [] })}`);
+        }
       }
       const token = contract.accept_token || generateToken();
       const versionNum = await snapshotContract(contract, 'sent_for_signature');
