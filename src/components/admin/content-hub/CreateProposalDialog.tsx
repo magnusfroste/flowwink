@@ -164,7 +164,7 @@ export function CreateProposalDialog({ open, onOpenChange, onSuccess }: CreatePr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create Content Campaign</DialogTitle>
+          <DialogTitle>Create content campaign</DialogTitle>
           <DialogDescription>
             Create a new multi-channel content proposal. AI can help generate variations for each platform.
           </DialogDescription>

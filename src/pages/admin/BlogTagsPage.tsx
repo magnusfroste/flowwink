@@ -170,7 +170,7 @@ export default function BlogTagsPage() {
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Tag</DialogTitle>
+            <DialogTitle>Create tag</DialogTitle>
             <DialogDescription>
               Add a new tag to organize your blog posts
             </DialogDescription>
@@ -214,7 +214,7 @@ export default function BlogTagsPage() {
       <Dialog open={!!editTag} onOpenChange={() => closeEditDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Tag</DialogTitle>
+            <DialogTitle>Edit tag</DialogTitle>
             <DialogDescription>
               Update the tag name and slug
             </DialogDescription>

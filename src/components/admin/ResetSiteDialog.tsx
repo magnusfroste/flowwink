@@ -394,7 +394,7 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
                   <ShieldAlert className="h-6 w-6 text-destructive" />
                 </div>
                 <div>
-                  <DialogTitle>Reset Site</DialogTitle>
+                  <DialogTitle>Reset site</DialogTitle>
                   <DialogDescription>
                     This action cannot be undone
                   </DialogDescription>
@@ -546,7 +546,7 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
         {step === 'confirm' && (
           <>
             <DialogHeader>
-              <DialogTitle>Confirm Reset</DialogTitle>
+              <DialogTitle>Confirm reset</DialogTitle>
               <DialogDescription>
                 Type "RESET" to confirm you want to proceed
               </DialogDescription>
@@ -589,7 +589,7 @@ export function ResetSiteDialog({ open, onOpenChange }: ResetSiteDialogProps) {
         {step === 'password' && (
           <>
             <DialogHeader>
-              <DialogTitle>Password Verification</DialogTitle>
+              <DialogTitle>Password verification</DialogTitle>
               <DialogDescription>
                 Enter your password to confirm this action
               </DialogDescription>

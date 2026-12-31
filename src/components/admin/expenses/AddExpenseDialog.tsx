@@ -238,7 +238,7 @@ export function AddExpenseDialog({ open: controlledOpen, onOpenChange }: { open?
       )}
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add Expense</DialogTitle>
+          <DialogTitle>Add expense</DialogTitle>
         </DialogHeader>
 
         <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>

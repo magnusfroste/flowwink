@@ -437,7 +437,7 @@ export default function FormSubmissionsPage() {
       <Dialog open={!!selectedSubmission} onOpenChange={() => setSelectedSubmission(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Submission Details</DialogTitle>
+            <DialogTitle>Submission details</DialogTitle>
           </DialogHeader>
           {selectedSubmission && (
             <div className="space-y-4">
@@ -481,7 +481,7 @@ export default function FormSubmissionsPage() {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Submission?</AlertDialogTitle>
+            <AlertDialogTitle>Delete submission?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. The submission data will be permanently deleted.
             </AlertDialogDescription>

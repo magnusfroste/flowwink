@@ -92,7 +92,7 @@ export function CreateTicketDialog({ open: controlledOpen, onOpenChange, hideTri
       )}
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Create Ticket</DialogTitle>
+          <DialogTitle>Create ticket</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

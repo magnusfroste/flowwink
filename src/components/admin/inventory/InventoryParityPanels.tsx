@@ -103,7 +103,7 @@ export function TransfersPanel() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>New Transfer</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New transfer</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -281,7 +281,7 @@ export function NewReceiptButton() {
       <Button size="sm" onClick={() => setOpen(true)} className="gap-2"><Plus className="h-4 w-4" />New Receipt</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>New Receipt</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New receipt</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {lines.map((line, i) => (
               <div key={i} className="grid grid-cols-[1fr,120px] gap-2">

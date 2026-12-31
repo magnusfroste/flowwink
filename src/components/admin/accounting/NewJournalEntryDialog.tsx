@@ -137,7 +137,7 @@ export function NewJournalEntryDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Journal Entry</DialogTitle>
+          <DialogTitle>New journal entry</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">

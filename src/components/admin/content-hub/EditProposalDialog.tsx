@@ -124,7 +124,7 @@ export function EditProposalDialog({ open, onOpenChange, proposal, onSuccess }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Content Campaign</DialogTitle>
+          <DialogTitle>Edit content campaign</DialogTitle>
           <DialogDescription>
             Update your multi-channel content proposal.
           </DialogDescription>

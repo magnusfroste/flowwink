@@ -84,7 +84,7 @@ export default function BlogTagsTab() {
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Create Tag</DialogTitle><DialogDescription>Add a new tag to organize your blog posts</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Create tag</DialogTitle><DialogDescription>Add a new tag to organize your blog posts</DialogDescription></DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={(e) => { setName(e.target.value); if (!slug) setSlug(generateSlug(e.target.value)); }} placeholder="Tag name" /></div>
             <div className="space-y-2"><Label>Slug</Label><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="url-slug" /></div>
@@ -95,7 +95,7 @@ export default function BlogTagsTab() {
 
       <Dialog open={!!editTag} onOpenChange={() => { setEditTag(null); resetForm(); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Edit Tag</DialogTitle><DialogDescription>Update the tag name and slug</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Edit tag</DialogTitle><DialogDescription>Update the tag name and slug</DialogDescription></DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tag name" /></div>
             <div className="space-y-2"><Label>Slug</Label><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="url-slug" /></div>

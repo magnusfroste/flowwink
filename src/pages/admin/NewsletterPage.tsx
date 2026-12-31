@@ -469,7 +469,7 @@ export default function NewsletterPage() {
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>Create Newsletter</DialogTitle>
+                    <DialogTitle>Create newsletter</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -639,7 +639,7 @@ export default function NewsletterPage() {
                                   </DialogTrigger>
                                   <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
                                     <DialogHeader>
-                                      <DialogTitle>Edit Newsletter</DialogTitle>
+                                      <DialogTitle>Edit newsletter</DialogTitle>
                                     </DialogHeader>
                                     {editingNewsletter && (
                                       <div className="space-y-4">
@@ -704,7 +704,7 @@ export default function NewsletterPage() {
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>Send Newsletter?</AlertDialogTitle>
+                                      <AlertDialogTitle>Send newsletter?</AlertDialogTitle>
                                       <AlertDialogDescription>
                                         This will send "{newsletter.subject}" to{" "}
                                         {audienceReach(newsletter.audience_lists ?? [], newsletterLists, confirmedCount)}.
@@ -772,7 +772,7 @@ export default function NewsletterPage() {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Delete Newsletter?</AlertDialogTitle>
+                                    <AlertDialogTitle>Delete newsletter?</AlertDialogTitle>
                                     <AlertDialogDescription>
                                       This will permanently delete this newsletter.
                                     </AlertDialogDescription>
@@ -842,7 +842,7 @@ export default function NewsletterPage() {
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Delete All Subscriber Data?</AlertDialogTitle>
+                        <AlertDialogTitle>Delete all subscriber data?</AlertDialogTitle>
                         <AlertDialogDescription>
                           This will permanently delete all {countOf(subscribers.length, 'subscriber')} and their data.
                           This action cannot be undone and is typically used for GDPR compliance.
@@ -907,7 +907,7 @@ export default function NewsletterPage() {
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Remove Subscriber?</AlertDialogTitle>
+                                <AlertDialogTitle>Remove subscriber?</AlertDialogTitle>
                                 <AlertDialogDescription>
                                   This will remove {subscriber.email} from your newsletter list.
                                 </AlertDialogDescription>

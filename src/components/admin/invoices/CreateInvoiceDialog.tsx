@@ -66,7 +66,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Invoice</DialogTitle>
+          <DialogTitle>New invoice</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <CustomerPicker leads={leads} value={customer} onChange={setCustomer} />

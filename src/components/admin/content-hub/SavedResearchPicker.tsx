@@ -195,7 +195,7 @@ export function SavedResearchPicker({ onSelect, onClose }: SavedResearchPickerPr
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Research?</AlertDialogTitle>
+            <AlertDialogTitle>Delete research?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete this saved research. This action cannot be undone.
             </AlertDialogDescription>

@@ -103,7 +103,7 @@ export default function BlogCategoriesTab() {
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Create Category</DialogTitle><DialogDescription>Add a new category to organize your blog posts</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Create category</DialogTitle><DialogDescription>Add a new category to organize your blog posts</DialogDescription></DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={(e) => { setName(e.target.value); if (!slug) setSlug(generateSlug(e.target.value)); }} placeholder="Category name" /></div>
             <div className="space-y-2"><Label>Slug</Label><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="url-slug" /></div>
@@ -115,7 +115,7 @@ export default function BlogCategoriesTab() {
 
       <Dialog open={!!editingCategory} onOpenChange={() => setEditingCategory(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Edit Category</DialogTitle><DialogDescription>Update category details</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Edit category</DialogTitle><DialogDescription>Update category details</DialogDescription></DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2"><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Category name" /></div>
             <div className="space-y-2"><Label>Slug</Label><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="url-slug" /></div>
